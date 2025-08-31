@@ -1475,7 +1475,8 @@ static int server_connect(void)
 #include <servers/bootstrap.h>
 
 extern NTSTATUS apple_spawn_main_thread(void);
-static mach_port_t wineserver_port;
+static mach_port_t wineserver_port; /* port to send mach messages to wineserver */
+static mach_port_t message_port; /* port to receive mach messages from wineserver */
 
 static void send_mach_port( mach_port_t port, obj_handle_t handle )
 {
@@ -1517,7 +1518,14 @@ static void init_wineserver_port(void)
 
     mach_port_deallocate(mach_task_self(), bootstrap_port);
 
+    if (mach_port_allocate( mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &message_port ) != KERN_SUCCESS)
+        fatal_error( "Can't allocate port\n" );
+    if (mach_port_insert_right( mach_task_self(), message_port, message_port,
+                                MACH_MSG_TYPE_MAKE_SEND ) != KERN_SUCCESS)
+        fatal_error( "Error inserting rights\n" );
+
     send_mach_port( mach_task_self(), 1 );
+    send_mach_port( message_port, 2 );
 }
 
 /***********************************************************************

@@ -232,6 +232,7 @@ void init_process_tracing( struct process *process )
     int pid;
 
     process->process_port = thread_get_inflight_mach_port( current, 1 );
+    process->message_port = thread_get_inflight_mach_port( current, 2 );
 
     if (pid_for_task( process->process_port, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process != process)
     {
@@ -252,6 +253,11 @@ void finish_process_tracing( struct process *process )
     {
         mach_port_deallocate( mach_task_self(), process->process_port );
         process->process_port = 0;
+    }
+    if (process->message_port)
+    {
+        mach_port_deallocate( mach_task_self(), process->message_port );
+        process->message_port = 0;
     }
 }
 

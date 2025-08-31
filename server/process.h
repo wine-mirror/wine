@@ -85,6 +85,7 @@ struct process
     client_ptr_t         peb;             /* PEB address in client address space */
     struct dir_cache    *dir_cache;       /* map of client-side directory cache */
     mach_port_t          process_port;    /* mach port of the process task on macOS */
+    mach_port_t          message_port;    /* mach port to send mach messages to the process */
     struct rawinput_device *rawinput_devices;     /* list of registered rawinput devices */
     unsigned int         rawinput_device_count;   /* number of registered rawinput devices */
     const struct rawinput_device *rawinput_mouse; /* rawinput mouse device, if any */
