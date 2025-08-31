@@ -62,6 +62,7 @@ NTSYSAPI unsigned int wine_server_alloc_object_attributes( const OBJECT_ATTRIBUT
 # include <mach/mach_port.h>
 # include <mach/mach_init.h>
 NTSYSAPI void wine_server_send_mach_port( mach_port_t port );
+NTSYSAPI NTSTATUS wine_server_handle_to_mach_port( HANDLE handle, unsigned int access, mach_port_t *port );
 #endif /* __APPLE__ */
 
 #endif
