@@ -286,8 +286,8 @@ static int error_handler( Display *display, XErrorEvent *error_evt )
     }
     if (TRACE_ON(synchronous))
     {
-        ERR( "X protocol error: serial=%ld, request_code=%d - breaking into debugger\n",
-             error_evt->serial, error_evt->request_code );
+        ERR( "X protocol error: serial %ld, error %d, request_code %d - breaking into debugger\n",
+             error_evt->serial, error_evt->error_code, error_evt->request_code );
         assert( 0 );
     }
     old_error_handler( display, error_evt );
