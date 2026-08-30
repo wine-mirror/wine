@@ -437,6 +437,7 @@ static NTSTATUS macdrv_init(void *arg)
         return STATUS_UNSUCCESSFUL;
     }
 
+    macdrv_start_gcmouse_input();
     init_user_driver();
     return STATUS_SUCCESS;
 }

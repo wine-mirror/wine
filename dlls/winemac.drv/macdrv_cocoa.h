@@ -406,6 +406,8 @@ extern void macdrv_set_query_done(macdrv_query *query);
 extern int macdrv_register_hot_key(WineEventQueue *queue, unsigned int vkey, unsigned int mod_flags,
                                    unsigned int keycode, unsigned int modifiers);
 extern void macdrv_unregister_hot_key(WineEventQueue *queue, unsigned int vkey, unsigned int mod_flags);
+extern void macdrv_start_gcmouse_input(void);
+extern bool macdrv_gcmouse_input_active(void);
 
 
 /* window */

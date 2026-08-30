@@ -124,7 +124,7 @@ static const CFStringRef cocoa_cursor_names[] =
  * Send mouse input directly to win32u.
  */
 void macdrv_send_mouse_input(HWND hwnd, UINT flags, int x, int y,
-                             DWORD mouse_data, unsigned long time)
+                             DWORD mouse_data, unsigned long time, const struct raw_mouse *raw)
 {
     INPUT input;
 
@@ -134,11 +134,12 @@ void macdrv_send_mouse_input(HWND hwnd, UINT flags, int x, int y,
     input.mi.dx             = x;
     input.mi.dy             = y;
     input.mi.mouseData      = mouse_data;
-    input.mi.dwFlags        = flags | MOUSEEVENTF_MOVE_NOCOALESCE;
+    input.mi.dwFlags        = flags;
     input.mi.time           = time;
     input.mi.dwExtraInfo    = 0;
 
-    NtUserSendHardwareInput(hwnd, 0, &input, 0);
+    NtUserSendHardwareInput(hwnd, macdrv_gcmouse_input_active() ? SEND_HWMSG_RAWINPUT : 0,
+                            &input, (LPARAM)raw);
 }
 
 
