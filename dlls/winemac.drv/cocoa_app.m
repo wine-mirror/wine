@@ -1157,22 +1157,6 @@ static NSString* WineLocalizedString(unsigned int stringID)
             }
         }
 
-        if (ret)
-        {
-            WineEventQueue* queue;
-
-            // Discard all pending mouse move events.
-            [eventQueuesLock lock];
-            for (queue in eventQueues)
-            {
-                [queue discardEventsMatchingMask:event_mask_for_type(MOUSE_MOVED_RELATIVE) |
-                                                 event_mask_for_type(MOUSE_MOVED_ABSOLUTE)
-                                       forWindow:nil];
-                [queue resetMouseEventPositions:pos];
-            }
-            [eventQueuesLock unlock];
-        }
-
         return ret;
     }
 
@@ -1331,9 +1315,11 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
         if ([targetWindow isKindOfClass:[WineWindow class]])
         {
+            unsigned long time_ms = [self ticksForEventTime:[anEvent timestamp]];
             CGPoint point = CGEventGetLocation([anEvent CGEvent]);
-            macdrv_event* event;
+            unsigned int flags = 0;
             BOOL absolute;
+            int x, y;
 
             // If we recently warped the cursor (other than in our cursor-clipping
             // event tap), discard mouse move events until we see an event which is
@@ -1404,10 +1390,9 @@ static NSString* WineLocalizedString(unsigned int stringID)
                 if (self.clippingCursor)
                     [clipCursorHandler clipCursorLocation:&point];
                 point = cgpoint_win_from_mac(point);
-
-                event = macdrv_create_event(MOUSE_MOVED_ABSOLUTE, targetWindow);
-                event->mouse_moved.x = floor(point.x);
-                event->mouse_moved.y = floor(point.y);
+                x = floor(point.x);
+                y = floor(point.y);
+                flags |= MOUSEEVENTF_ABSOLUTE;
 
                 mouseMoveDeltaX = 0;
                 mouseMoveDeltaY = 0;
@@ -1421,24 +1406,15 @@ static NSString* WineLocalizedString(unsigned int stringID)
                 mouseMoveDeltaX += [anEvent deltaX];
                 mouseMoveDeltaY += [anEvent deltaY];
 
-                event = macdrv_create_event(MOUSE_MOVED_RELATIVE, targetWindow);
-                event->mouse_moved.x = mouseMoveDeltaX * scale;
-                event->mouse_moved.y = mouseMoveDeltaY * scale;
+                x = mouseMoveDeltaX * scale;
+                y = mouseMoveDeltaY * scale;
 
                 /* Keep the remainder after integer truncation. */
-                mouseMoveDeltaX -= event->mouse_moved.x / scale;
-                mouseMoveDeltaY -= event->mouse_moved.y / scale;
+                mouseMoveDeltaX -= x / scale;
+                mouseMoveDeltaY -= y / scale;
             }
 
-            if (event->type == MOUSE_MOVED_ABSOLUTE || event->mouse_moved.x || event->mouse_moved.y)
-            {
-                event->mouse_moved.time_ms = [self ticksForEventTime:[anEvent timestamp]];
-                event->mouse_moved.drag = drag;
-
-                [targetWindow.queue postEvent:event];
-            }
-
-            macdrv_release_event(event);
+            macdrv_send_mouse_input(macdrv_get_window_hwnd(targetWindow), flags, x, y, 0, time_ms);
 
             lastTargetWindow = targetWindow;
         }
@@ -1546,20 +1522,39 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
             if (process)
             {
-                macdrv_event* event;
-
+                unsigned int button = [theEvent buttonNumber], flags = MOUSEEVENTF_ABSOLUTE, data = 0;
+                unsigned long time_ms = [self ticksForEventTime:[theEvent timestamp]];
                 pt = cgpoint_win_from_mac(pt);
 
-                event = macdrv_create_event(MOUSE_BUTTON, window);
-                event->mouse_button.button = [theEvent buttonNumber];
-                event->mouse_button.pressed = pressed;
-                event->mouse_button.x = floor(pt.x);
-                event->mouse_button.y = floor(pt.y);
-                event->mouse_button.time_ms = [self ticksForEventTime:[theEvent timestamp]];
+                if (pressed)
+                {
+                    switch (button)
+                    {
+                    case 0: flags |= MOUSEEVENTF_LEFTDOWN; break;
+                    case 1: flags |= MOUSEEVENTF_RIGHTDOWN; break;
+                    case 2: flags |= MOUSEEVENTF_MIDDLEDOWN; break;
+                    default:
+                        flags |= MOUSEEVENTF_XDOWN;
+                        data = 1 << (button - 3);
+                        break;
+                    }
+                }
+                else
+                {
+                    switch (button)
+                    {
+                    case 0: flags |= MOUSEEVENTF_LEFTUP; break;
+                    case 1: flags |= MOUSEEVENTF_RIGHTUP; break;
+                    case 2: flags |= MOUSEEVENTF_MIDDLEUP; break;
+                    default:
+                        flags |= MOUSEEVENTF_XUP;
+                        data = 1 << (button - 3);
+                        break;
+                    }
+                }
 
-                [window.queue postEvent:event];
-
-                macdrv_release_event(event);
+                macdrv_send_mouse_input(macdrv_get_window_hwnd(window), flags, floor(pt.x), floor(pt.y),
+                                        data, time_ms);
             }
         }
 
@@ -1599,6 +1594,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) handleScrollWheel:(NSEvent*)theEvent
     {
+        int x_scroll = 0, y_scroll = 0;
         WineWindow* window;
 
         if (mouseCaptureWindow)
@@ -1608,6 +1604,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
         if ([window isKindOfClass:[WineWindow class]])
         {
+            unsigned long time_ms = [self ticksForEventTime:[theEvent timestamp]];
             CGEventRef cgevent = [theEvent CGEvent];
             CGPoint pt = CGEventGetLocation(cgevent);
             BOOL process;
@@ -1627,16 +1624,10 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
             if (process)
             {
-                macdrv_event* event;
                 double x, y;
                 BOOL continuous = FALSE;
 
                 pt = cgpoint_win_from_mac(pt);
-
-                event = macdrv_create_event(MOUSE_SCROLL, window);
-                event->mouse_scroll.x = floor(pt.x);
-                event->mouse_scroll.y = floor(pt.y);
-                event->mouse_scroll.time_ms = [self ticksForEventTime:[theEvent timestamp]];
 
                 if (CGEventGetIntegerValueField(cgevent, kCGScrollWheelEventIsContinuous))
                 {
@@ -1678,8 +1669,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
                 if (use_precise_scrolling)
                 {
-                    event->mouse_scroll.x_scroll = x;
-                    event->mouse_scroll.y_scroll = y;
+                    x_scroll = x;
+                    y_scroll = y;
 
                     if (!continuous)
                     {
@@ -1689,15 +1680,15 @@ static NSString* WineLocalizedString(unsigned int stringID)
                            scroll distance, the user is sure to get some action out of each click.
                            For example, this is important for rotating though weapons in a
                            first-person shooter. */
-                        if (0 < event->mouse_scroll.x_scroll && event->mouse_scroll.x_scroll < 120)
-                            event->mouse_scroll.x_scroll = 120;
-                        else if (-120 < event->mouse_scroll.x_scroll && event->mouse_scroll.x_scroll < 0)
-                            event->mouse_scroll.x_scroll = -120;
+                        if (0 < x_scroll && x_scroll < 120)
+                            x_scroll = 120;
+                        else if (-120 < x_scroll && x_scroll < 0)
+                            x_scroll = -120;
 
-                        if (0 < event->mouse_scroll.y_scroll && event->mouse_scroll.y_scroll < 120)
-                            event->mouse_scroll.y_scroll = 120;
-                        else if (-120 < event->mouse_scroll.y_scroll && event->mouse_scroll.y_scroll < 0)
-                            event->mouse_scroll.y_scroll = -120;
+                        if (0 < y_scroll && y_scroll < 120)
+                            y_scroll = 120;
+                        else if (-120 < y_scroll && y_scroll < 0)
+                            y_scroll = -120;
                     }
                 }
                 else
@@ -1726,22 +1717,26 @@ static NSString* WineLocalizedString(unsigned int stringID)
                     accumScrollY += y;
 
                     if (accumScrollX > 0 && x > 0)
-                        event->mouse_scroll.x_scroll = 120 * ceil(accumScrollX / 120);
+                        x_scroll = 120 * ceil(accumScrollX / 120);
                     if (accumScrollX < 0 && x < 0)
-                        event->mouse_scroll.x_scroll = 120 * -ceil(-accumScrollX / 120);
+                        x_scroll = 120 * -ceil(-accumScrollX / 120);
                     if (accumScrollY > 0 && y > 0)
-                        event->mouse_scroll.y_scroll = 120 * ceil(accumScrollY / 120);
+                        y_scroll = 120 * ceil(accumScrollY / 120);
                     if (accumScrollY < 0 && y < 0)
-                        event->mouse_scroll.y_scroll = 120 * -ceil(-accumScrollY / 120);
+                        y_scroll = 120 * -ceil(-accumScrollY / 120);
 
-                    accumScrollX -= event->mouse_scroll.x_scroll;
-                    accumScrollY -= event->mouse_scroll.y_scroll;
+                    accumScrollX -= x_scroll;
+                    accumScrollY -= y_scroll;
                 }
 
-                if (event->mouse_scroll.x_scroll || event->mouse_scroll.y_scroll)
-                    [window.queue postEvent:event];
-
-                macdrv_release_event(event);
+                if (y_scroll)
+                    macdrv_send_mouse_input(macdrv_get_window_hwnd(window),
+                                            MOUSEEVENTF_WHEEL | MOUSEEVENTF_ABSOLUTE,
+                                            floor(pt.x), floor(pt.y), y_scroll, time_ms);
+                if (x_scroll)
+                    macdrv_send_mouse_input(macdrv_get_window_hwnd(window),
+                                            MOUSEEVENTF_HWHEEL | MOUSEEVENTF_ABSOLUTE,
+                                            floor(pt.x), floor(pt.y), x_scroll, time_ms);
 
                 // Since scroll wheel events deliver absolute cursor position, the
                 // accumulating delta from move events is invalidated.  Make sure next

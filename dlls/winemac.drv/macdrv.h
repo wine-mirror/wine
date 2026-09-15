@@ -282,9 +282,8 @@ extern bool query_resize_size(HWND hwnd, macdrv_query *query);
 extern bool query_resize_start(HWND hwnd);
 extern bool query_min_max_info(HWND hwnd);
 
-extern void macdrv_mouse_button(HWND hwnd, const macdrv_event *event);
-extern void macdrv_mouse_moved(HWND hwnd, const macdrv_event *event);
-extern void macdrv_mouse_scroll(HWND hwnd, const macdrv_event *event);
+extern void macdrv_send_mouse_input(HWND hwnd, UINT flags, int x, int y,
+                                    DWORD mouse_data, unsigned long time);
 extern void macdrv_release_capture(HWND hwnd, const macdrv_event *event);
 
 extern void macdrv_compute_keyboard_layout(struct macdrv_thread_data *thread_data);

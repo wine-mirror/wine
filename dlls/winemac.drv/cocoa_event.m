@@ -199,7 +199,6 @@ static const OSType WineHotKeySignature = 'Wine';
     - (void) postEventObject:(MacDrvEvent*)event
     {
         NSIndexSet* indexes;
-        MacDrvEvent* lastEvent;
 
         [eventsLock lock];
 
@@ -208,33 +207,7 @@ static const OSType WineHotKeySignature = 'Wine';
         }];
         [events removeObjectsAtIndexes:indexes];
 
-        if ((event->event->type == MOUSE_MOVED_RELATIVE ||
-             event->event->type == MOUSE_MOVED_ABSOLUTE) &&
-            event->event->deliver == INT_MAX &&
-            (lastEvent = [events lastObject]) &&
-            (lastEvent->event->type == MOUSE_MOVED_RELATIVE ||
-             lastEvent->event->type == MOUSE_MOVED_ABSOLUTE) &&
-            lastEvent->event->deliver == INT_MAX &&
-            lastEvent->event->window == event->event->window &&
-            lastEvent->event->mouse_moved.drag == event->event->mouse_moved.drag)
-        {
-            if (event->event->type == MOUSE_MOVED_RELATIVE)
-            {
-                lastEvent->event->mouse_moved.x += event->event->mouse_moved.x;
-                lastEvent->event->mouse_moved.y += event->event->mouse_moved.y;
-            }
-            else
-            {
-                lastEvent->event->type = MOUSE_MOVED_ABSOLUTE;
-                lastEvent->event->mouse_moved.x = event->event->mouse_moved.x;
-                lastEvent->event->mouse_moved.y = event->event->mouse_moved.y;
-            }
-
-            lastEvent->event->mouse_moved.time_ms = event->event->mouse_moved.time_ms;
-        }
-        else
-            [events addObject:event];
-
+        [events addObject:event];
         [eventsLock unlock];
 
         [self signalEventAvailable];
@@ -344,31 +317,6 @@ static const OSType WineHotKeySignature = 'Wine';
     - (BOOL) query:(macdrv_query*)query timeout:(NSTimeInterval)timeout
     {
         return [self query:query timeout:timeout flags:0];
-    }
-
-    - (void) resetMouseEventPositions:(CGPoint)pos
-    {
-        MacDrvEvent* event;
-
-        pos = cgpoint_win_from_mac(pos);
-
-        [eventsLock lock];
-
-        for (event in events)
-        {
-            if (event->event->type == MOUSE_BUTTON)
-            {
-                event->event->mouse_button.x = pos.x;
-                event->event->mouse_button.y = pos.y;
-            }
-            else if (event->event->type == MOUSE_SCROLL)
-            {
-                event->event->mouse_scroll.x = pos.x;
-                event->event->mouse_scroll.y = pos.y;
-            }
-        }
-
-        [eventsLock unlock];
     }
 
     - (BOOL) postHotKeyEvent:(UInt32)hotKeyNumber time:(double)time

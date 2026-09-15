@@ -42,10 +42,6 @@ static const char *dbgstr_event(int type)
         "KEY_RELEASE",
         "KEYBOARD_CHANGED",
         "LOST_PASTEBOARD_OWNERSHIP",
-        "MOUSE_BUTTON",
-        "MOUSE_MOVED_RELATIVE",
-        "MOUSE_MOVED_ABSOLUTE",
-        "MOUSE_SCROLL",
         "QUERY_EVENT",
         "QUERY_EVENT_NO_PREEMPT_WAIT",
         "REASSERT_WINDOW_POSITION",
@@ -85,18 +81,6 @@ static macdrv_event_mask get_event_mask(DWORD mask)
         event_mask |= event_mask_for_type(KEY_PRESS);
         event_mask |= event_mask_for_type(KEY_RELEASE);
         event_mask |= event_mask_for_type(KEYBOARD_CHANGED);
-    }
-
-    if (mask & QS_MOUSEBUTTON)
-    {
-        event_mask |= event_mask_for_type(MOUSE_BUTTON);
-        event_mask |= event_mask_for_type(MOUSE_SCROLL);
-    }
-
-    if (mask & QS_MOUSEMOVE)
-    {
-        event_mask |= event_mask_for_type(MOUSE_MOVED_RELATIVE);
-        event_mask |= event_mask_for_type(MOUSE_MOVED_ABSOLUTE);
     }
 
     if (mask & QS_POSTMESSAGE)
@@ -324,16 +308,6 @@ void macdrv_handle_event(const macdrv_event *event)
         break;
     case LOST_PASTEBOARD_OWNERSHIP:
         macdrv_lost_pasteboard_ownership(hwnd);
-        break;
-    case MOUSE_BUTTON:
-        macdrv_mouse_button(hwnd, event);
-        break;
-    case MOUSE_MOVED_RELATIVE:
-    case MOUSE_MOVED_ABSOLUTE:
-        macdrv_mouse_moved(hwnd, event);
-        break;
-    case MOUSE_SCROLL:
-        macdrv_mouse_scroll(hwnd, event);
         break;
     case QUERY_EVENT:
     case QUERY_EVENT_NO_PREEMPT_WAIT:

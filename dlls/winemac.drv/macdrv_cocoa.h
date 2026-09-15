@@ -261,10 +261,6 @@ enum {
     KEY_RELEASE,
     KEYBOARD_CHANGED,
     LOST_PASTEBOARD_OWNERSHIP,
-    MOUSE_BUTTON,
-    MOUSE_MOVED_RELATIVE,
-    MOUSE_MOVED_ABSOLUTE,
-    MOUSE_SCROLL,
     QUERY_EVENT,
     QUERY_EVENT_NO_PREEMPT_WAIT,
     REASSERT_WINDOW_POSITION,
@@ -320,26 +316,6 @@ typedef struct macdrv_event {
             bool                        iso_keyboard;
             TISInputSourceRef           input_source;
         }                                           keyboard_changed;
-        struct {
-            int             button;
-            bool            pressed;
-            int             x;
-            int             y;
-            unsigned long   time_ms;
-        }                                           mouse_button;
-        struct {
-            int             x;
-            int             y;
-            bool            drag;
-            unsigned long   time_ms;
-        }                                           mouse_moved;
-        struct {
-            int             x_scroll;
-            int             y_scroll;
-            int             x;
-            int             y;
-            unsigned long   time_ms;
-        }                                           mouse_scroll;
         struct {
             struct macdrv_query *query;
         }                                           query_event;
