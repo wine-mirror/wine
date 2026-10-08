@@ -85,6 +85,48 @@ static void test_IXmlDocumentStatics(void)
     IActivationFactory_Release(factory);
 }
 
+static void test_CreateAttributeNS(void)
+{
+    static const WCHAR *doc_class_name = RuntimeClass_Windows_Data_Xml_Dom_XmlDocument;
+    IInspectable *object;
+    IXmlAttribute *attr;
+    HSTRING_HEADER hdr;
+    IXmlDocument *doc;
+    HSTRING str;
+    HRESULT hr;
+
+    WindowsCreateStringReference(doc_class_name, wcslen(doc_class_name), &hdr, &str);
+    hr = RoActivateInstance(str, (IInspectable **)&object);
+    todo_wine ok(hr == S_OK || broken(hr == REGDB_E_CLASSNOTREG), "got hr %#lx\n", hr);
+    if (hr == REGDB_E_CLASSNOTREG)
+    {
+        todo_wine win_skip("%s runtimeclass not registered, skipping.\n", debugstr_w(doc_class_name));
+        return;
+    }
+
+    hr = IInspectable_QueryInterface(object, &IID_IXmlDocument, (void **)&doc);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    IInspectable_Release(object);
+
+    attr = (void *)0x1;
+    hr = IXmlDocument_CreateAttributeNS(doc, NULL, NULL, &attr);
+    ok(hr == E_INVALIDARG, "Unexpected hr %#lx.\n", hr);
+    ok(!attr, "Unexpected value %p.\n", attr);
+
+    WindowsCreateStringReference(L"foo", wcslen(L"foo"), &hdr, &str);
+    hr = IXmlDocument_CreateAttributeNS(doc, NULL, str, &attr);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    check_interface(attr, &IID_IUnknown, TRUE);
+    check_interface(attr, &IID_IInspectable, TRUE);
+    check_interface(attr, &IID_IAgileObject, TRUE);
+    check_interface(attr, &IID_IXmlNode, TRUE);
+    check_interface(attr, &IID_IXmlNodeSelector, TRUE);
+    check_interface(attr, &IID_IXmlNodeSerializer, TRUE);
+    IXmlAttribute_Release(attr);
+
+    IXmlDocument_Release(doc);
+}
+
 START_TEST(winrt)
 {
     HRESULT hr;
@@ -93,6 +135,7 @@ START_TEST(winrt)
     ok(hr == S_OK, "RoInitialize() failed: %#lx.\n", hr);
 
     test_IXmlDocumentStatics();
+    test_CreateAttributeNS();
 
     RoUninitialize();
 }
