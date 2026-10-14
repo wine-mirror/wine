@@ -1715,6 +1715,14 @@ enum server_fd_type
 };
 
 
+/* Get a mach_port_t associated with an object */
+@REQ(get_handle_mach_port)
+    obj_handle_t handle;        /* handle to the object */
+@REPLY
+    unsigned int access;        /* handle access rights */
+@END
+
+
 /* Retrieve (or allocate) the client-side directory cache entry */
 @REQ(get_directory_cache_entry)
     obj_handle_t handle;        /* handle to the directory */

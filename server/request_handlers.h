@@ -56,6 +56,7 @@ DECL_HANDLER(open_file_object);
 DECL_HANDLER(alloc_file_handle);
 DECL_HANDLER(get_handle_unix_name);
 DECL_HANDLER(get_handle_fd);
+DECL_HANDLER(get_handle_mach_port);
 DECL_HANDLER(get_directory_cache_entry);
 DECL_HANDLER(flush);
 DECL_HANDLER(get_file_info);
@@ -366,6 +367,7 @@ static const req_handler req_handlers[REQ_NB_REQUESTS] =
     (req_handler)req_alloc_file_handle,
     (req_handler)req_get_handle_unix_name,
     (req_handler)req_get_handle_fd,
+    (req_handler)req_get_handle_mach_port,
     (req_handler)req_get_directory_cache_entry,
     (req_handler)req_flush,
     (req_handler)req_get_file_info,
@@ -1004,6 +1006,10 @@ C_ASSERT( offsetof(struct get_handle_fd_reply, cacheable) == 12 );
 C_ASSERT( offsetof(struct get_handle_fd_reply, access) == 16 );
 C_ASSERT( offsetof(struct get_handle_fd_reply, options) == 20 );
 C_ASSERT( sizeof(struct get_handle_fd_reply) == 24 );
+C_ASSERT( offsetof(struct get_handle_mach_port_request, handle) == 12 );
+C_ASSERT( sizeof(struct get_handle_mach_port_request) == 16 );
+C_ASSERT( offsetof(struct get_handle_mach_port_reply, access) == 8 );
+C_ASSERT( sizeof(struct get_handle_mach_port_reply) == 16 );
 C_ASSERT( offsetof(struct get_directory_cache_entry_request, handle) == 12 );
 C_ASSERT( sizeof(struct get_directory_cache_entry_request) == 16 );
 C_ASSERT( offsetof(struct get_directory_cache_entry_reply, entry) == 8 );

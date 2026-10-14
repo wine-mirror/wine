@@ -3145,6 +3145,23 @@ DECL_HANDLER(get_handle_fd)
     }
 }
 
+/* get a mach_port_t associated with an object */
+DECL_HANDLER(get_handle_mach_port)
+{
+    struct object *obj;
+    mach_port_t port;
+
+    if ((obj = get_handle_obj( current->process, req->handle, 0, NULL )))
+    {
+        if ((port = get_obj_mach_port( obj )))
+        {
+            reply->access = get_handle_access( current->process, req->handle );
+            send_client_mach_port( current->process, port, req->handle );
+        }
+        release_object( obj );
+    }
+}
+
 /* perform a read on a file object */
 DECL_HANDLER(read)
 {

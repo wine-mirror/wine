@@ -232,6 +232,13 @@ static inline int tkill( int tgid, int pid, int sig )
 #endif
 }
 
+/* send a mach port to a client process */
+int send_client_mach_port( struct process *process, mach_port_t port, obj_handle_t handle )
+{
+    set_error( STATUS_NOT_IMPLEMENTED );
+    return -1; /* not supported on this platform */
+}
+
 /* receive a mach port from a client process */
 mach_port_t thread_get_inflight_mach_port( struct thread *thread, mach_port_t client )
 {

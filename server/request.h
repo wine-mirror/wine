@@ -50,6 +50,7 @@ extern bool get_req_object_attributes( struct object_params *params );
 extern const void *get_req_data_after_objattr( const struct object_params *params, data_size_t *len );
 extern int receive_fd( struct process *process );
 extern int send_client_fd( struct process *process, int fd, obj_handle_t handle );
+extern int send_client_mach_port( struct process *process, mach_port_t port, obj_handle_t handle );
 extern void read_request( struct thread *thread );
 extern void write_reply( struct thread *thread );
 extern timeout_t monotonic_counter(void);

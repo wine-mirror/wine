@@ -110,6 +110,8 @@ struct object_ops
     int  (*signal)(struct object *,unsigned int,int);
     /* return an fd object that can be used to read/write from the object */
     struct fd *(*get_fd)(struct object *);
+    /* return the mach_port_t associated with the object */
+    mach_port_t (*get_mach_port)(struct object *);
     /* return a sync that can be used to wait/signal the object */
     struct object *(*get_sync)(struct object *);
     /* map access rights to the specific rights for this object */
@@ -194,6 +196,7 @@ extern struct object *find_object( const struct namespace *namespace, struct uni
 extern struct object *find_object_index( const struct namespace *namespace, unsigned int index );
 extern struct fd *get_obj_fd( struct object *obj );
 extern struct object *get_obj_sync( struct object *obj );
+extern mach_port_t get_obj_mach_port( struct object *obj );
 extern int default_set_sd( struct object *obj, const struct security_descriptor *sd, unsigned int set_info );
 extern int set_sd_defaults_from_token( struct object *obj, const struct security_descriptor *sd,
                                        unsigned int set_info, struct token *token );

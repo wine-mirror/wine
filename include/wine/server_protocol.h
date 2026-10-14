@@ -1996,6 +1996,20 @@ enum server_fd_type
 
 
 
+struct get_handle_mach_port_request
+{
+    struct request_header __header;
+    obj_handle_t handle;
+};
+struct get_handle_mach_port_reply
+{
+    struct reply_header __header;
+    unsigned int access;
+    char __pad_12[4];
+};
+
+
+
 struct get_directory_cache_entry_request
 {
     struct request_header __header;
@@ -6306,6 +6320,7 @@ enum request
     REQ_alloc_file_handle,
     REQ_get_handle_unix_name,
     REQ_get_handle_fd,
+    REQ_get_handle_mach_port,
     REQ_get_directory_cache_entry,
     REQ_flush,
     REQ_get_file_info,
@@ -6619,6 +6634,7 @@ union generic_request
     struct alloc_file_handle_request alloc_file_handle_request;
     struct get_handle_unix_name_request get_handle_unix_name_request;
     struct get_handle_fd_request get_handle_fd_request;
+    struct get_handle_mach_port_request get_handle_mach_port_request;
     struct get_directory_cache_entry_request get_directory_cache_entry_request;
     struct flush_request flush_request;
     struct get_file_info_request get_file_info_request;
@@ -6930,6 +6946,7 @@ union generic_reply
     struct alloc_file_handle_reply alloc_file_handle_reply;
     struct get_handle_unix_name_reply get_handle_unix_name_reply;
     struct get_handle_fd_reply get_handle_fd_reply;
+    struct get_handle_mach_port_reply get_handle_mach_port_reply;
     struct get_directory_cache_entry_reply get_directory_cache_entry_reply;
     struct flush_reply flush_reply;
     struct get_file_info_reply get_file_info_reply;
@@ -7189,6 +7206,6 @@ union generic_reply
     struct alpc_create_port_reply alpc_create_port_reply;
 };
 
-#define SERVER_PROTOCOL_VERSION 992
+#define SERVER_PROTOCOL_VERSION 993
 
 #endif /* __WINE_WINE_SERVER_PROTOCOL_H */

@@ -145,6 +145,32 @@ static void thread_add_inflight_mach_port( struct thread *thread, mach_port_t cl
     fatal_error( "%04x: inflight port array is full\n", thread->id );
 }
 
+/* send a mach port to a client process */
+int send_client_mach_port( struct process *process, mach_port_t port, obj_handle_t handle )
+{
+    struct
+    {
+        mach_msg_header_t header;
+        obj_handle_t      handle;
+    } msg;
+    mach_msg_return_t ret;
+
+    msg.header.msgh_bits        = MACH_MSGH_BITS_SET_PORTS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_COPY_SEND, 0);
+    msg.header.msgh_size        = sizeof(msg);
+    msg.header.msgh_remote_port = process->message_port;
+    msg.header.msgh_local_port  = port;
+    msg.handle = handle;
+
+    if ((ret = mach_msg_send( &msg.header )) != MACH_MSG_SUCCESS)
+    {
+        fprintf( stderr, "Protocol error: process %04x: ret 0x%08x", process->id, ret );
+        kill_process( process, 1 );
+        return -1;
+    }
+
+    return 0;
+}
+
 /* receive a mach port from a client process */
 static int receive_mach_port( struct process *process )
 {

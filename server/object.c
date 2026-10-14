@@ -650,6 +650,14 @@ struct object *get_obj_sync( struct object *obj )
     return grab_object( obj );
 }
 
+/* retrieve the mach port associated to an object, if any, MACH_PORT_NULL (0) otherwise */
+mach_port_t get_obj_mach_port( struct object *obj )
+{
+    if (obj->ops->get_mach_port) return obj->ops->get_mach_port( obj );
+    set_error( STATUS_OBJECT_TYPE_MISMATCH );
+    return 0;
+}
+
 /* functions for unimplemented/default object operations */
 
 int set_sd_defaults_from_token( struct object *obj, const struct security_descriptor *sd,
