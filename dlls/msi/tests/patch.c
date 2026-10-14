@@ -660,6 +660,367 @@ static void create_patch( const char *filename )
     IStorage_Release( stg );
 }
 
+static void version_patch_insert_storage( MSIHANDLE db, const char *name, const char *filename )
+{
+    MSIHANDLE view, record;
+    UINT r;
+
+    r = MsiDatabaseOpenViewA( db, "SELECT `Name`, `Data` FROM `_Storages`", &view );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    r = MsiViewExecute( view, 0 );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    record = MsiCreateRecord( 2 );
+    ok( record, "failed to create record\n" );
+
+    r = MsiRecordSetStringA( record, 1, name );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    r = MsiRecordSetStreamA( record, 2, filename );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    r = MsiViewModify( view, MSIMODIFY_INSERT, record );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiCloseHandle( record );
+    MsiViewClose( view );
+    MsiCloseHandle( view );
+}
+
+static void version_patch_insert_metadata( MSIHANDLE db, const char *property, const char *value )
+{
+    MSIHANDLE view, record;
+    UINT r;
+
+    r = MsiDatabaseOpenViewA( db, "SELECT `Company`,`Property`,`Value` FROM `MsiPatchMetadata`", &view );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    r = MsiViewExecute( view, 0 );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    record = MsiCreateRecord( 3 );
+    ok( record, "failed to create record\n" );
+
+    /* Leave Company NULL for the patch-wide metadata such as AllowRemoval. */
+    r = MsiRecordSetStringA( record, 2, property );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiRecordSetStringA( record, 3, value );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiViewModify( view, MSIMODIFY_INSERT, record );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiCloseHandle( record );
+    MsiViewClose( view );
+    MsiCloseHandle( view );
+}
+
+static void version_patch_execute( MSIHANDLE db, const char *query )
+{
+    MSIHANDLE view;
+    UINT r;
+
+    r = MsiDatabaseOpenViewA( db, query, &view );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    r = MsiViewExecute( view, 0 );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiViewClose( view );
+    MsiCloseHandle( view );
+}
+
+static void version_patch_temp_file( char *outpath )
+{
+    char temppath[MAX_PATH];
+
+    GetTempPathA( ARRAY_SIZE(temppath), temppath );
+    GetTempFileNameA( temppath, "msp", 0, outpath );
+    /* GetTempFileName creates an empty file. Keep only its unique name for the storage. */
+    DeleteFileA( outpath );
+}
+
+static void version_transform_write_stream( IStorage *storage, const WCHAR *name,
+                                            const void *data, DWORD size )
+{
+    IStream *wstream;
+    ULONG written;
+    HRESULT hr;
+
+    hr = IStorage_CreateStream( storage, name, STGM_WRITE|STGM_SHARE_EXCLUSIVE, 0, 0, &wstream );
+    ok( hr == S_OK, "got %#lx\n", hr );
+
+    hr = IStream_Write( wstream, data, size, &written );
+    ok( hr == S_OK, "got %#lx\n", hr );
+
+    IStream_Release( wstream );
+}
+
+static void create_version_transform( const char *filename, const char *product_code,
+                                      const char *upgrade_code, const char *version_from,
+                                      const char *version_to, UINT validation_flags )
+{
+    static const char property[] = "ProductVersion";
+    /* MSI table stream name 0x4840 followed by "Property" MSI-packed characters. */
+    static const WCHAR property_name[] = { 0x4840, 0x4559, 0x44f2, 0x4568, 0x4737, 0 };
+    /* 0x0002 updates the second column, 1 and 2 are string IDs for the key and value. */
+    static const WCHAR property_data[] = { 0x0002, 0x0001, 0x0002 };
+    static const CLSID transform_clsid =
+        {0xc1082, 0, 0, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
+    const DWORD mode = STGM_CREATE|STGM_READWRITE|STGM_DIRECT|STGM_SHARE_EXCLUSIVE;
+
+    IStorage *storage;
+    MSIHANDLE suminfo;
+    UINT r;
+    HRESULT hr;
+    WCHAR filenameW[MAX_PATH], stringpool[6];
+    char revnumber[512], stringdata[128];
+    unsigned int propertylen, versionlen, datalen;
+
+    propertylen = strlen( property );
+    versionlen = strlen( version_to );
+    datalen = propertylen + versionlen;
+
+    memcpy( stringdata, property, propertylen );
+    memcpy( propertylen + stringdata, version_to, versionlen );
+    /* The pool starts with a DWORD codepage (0 == CP_ACP), followed by WORD pairs
+     * (byte length, reference count). String IDs start at 1, and data has no terminators. */
+    stringpool[0] = 0;
+    stringpool[1] = 0;
+    stringpool[2] = propertylen;
+    stringpool[3] = 1;
+    stringpool[4] = versionlen;
+    stringpool[5] = 1;
+
+    MultiByteToWideChar( CP_ACP, 0, filename, -1, filenameW, ARRAY_SIZE(filenameW) );
+    hr = StgCreateDocfile( filenameW, mode, 0, &storage );
+    ok( hr == S_OK, "got %#lx\n", hr );
+    hr = IStorage_SetClass( storage, &transform_clsid );
+    ok( hr == S_OK, "got %#lx\n", hr );
+
+    version_transform_write_stream( storage, p_name2, stringdata, datalen );
+    version_transform_write_stream( storage, p_name3, stringpool, sizeof(stringpool) );
+    version_transform_write_stream( storage, property_name, property_data, sizeof(property_data) );
+    IStorage_Release( storage ); /* Close before the next exclusive access. */
+
+    /* Transform revision identifies the source and target product versions for validation. */
+    snprintf( revnumber, sizeof(revnumber), "%s%s;%s%s;%s",
+              product_code, version_from, product_code, version_to, upgrade_code );
+
+    r = MsiGetSummaryInformationA( 0, filename, 5, &suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_TEMPLATE, VT_LPSTR, 0, NULL, ";1033" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_REVNUMBER, VT_LPSTR, 0, NULL, revnumber );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_LASTAUTHOR, VT_LPSTR, 0, NULL, ";1033" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_PAGECOUNT, VT_I4, 100, NULL, NULL );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    /* Transform validation flags are in the upper WORD, error flags are in the lower WORD. */
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_CHARCOUNT,
+                                    VT_I4, validation_flags << 16, NULL, NULL );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoPersist( suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiCloseHandle( suminfo );
+}
+
+static void create_version_patch_transform( const char *filename, const char *patch_code,
+                                            const char *product_code, const char *upgrade_code,
+                                            const char *version, UINT validation_flags )
+{
+    /* This companion transform supplies Media and PatchPackage registration.
+     * Integer fields in these streams store the value biased by 0x8000. */
+    /* Disk 1, last sequence 1, vol label string id 5 (0x5, "DISK1"). */
+    static const WCHAR media_data[] = {
+        0x0601, 0x8001, 0x0001, 0x8000, 0x0000, 0x0000, 0x0005, 0x0000 };
+    /* Add "PatchId" (0x7) and "Media_" (0x8) columns to PatchPackage (0x6 in both columns). */
+    static const WCHAR columns_data[] = {
+        0x0401, 0x0006, 0x0000, 0x0007, 0xad26,
+        0x0401, 0x0006, 0x0000, 0x0008, 0x8502 };
+    /* Add PatchPackage (0x6) to _Tables. */
+    static const WCHAR tables_data[] = { 0x0101, 0x0006 };
+    /* Property rows string ids 1 -> 2 and 3 -> 4. */
+    static const WCHAR property_data[] = {
+        0x0201, 0x0001, 0x0002, 0x0201, 0x0003, 0x0004 };
+    /* PatchPackage row "PatchId" string id 2, "Media_" int 1. */
+    static const WCHAR patch_package_data[] = { 0x0201, 0x0002, 0x8001 };
+    static const CLSID transform_clsid =
+        {0xc1082, 0, 0, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
+    const char *strings[] =
+    {
+        "PATCHNEWPACKAGECODE", patch_code, "PATCHNEWSUMMARYCOMMENTS",
+        "Wine test version patch", "DISK1", "PatchPackage", "PatchId", "Media_"
+    };
+    /* Count of string occurences, e. g. patch_code (2nd) occurs in Property and PatchPackage. */
+    static const WORD refcounts[] = { 1, 2, 1, 1, 1, 3, 1, 1 };
+    const DWORD mode = STGM_CREATE|STGM_READWRITE|STGM_DIRECT|STGM_SHARE_EXCLUSIVE;
+
+    IStorage *storage;
+    MSIHANDLE suminfo;
+    UINT r;
+    HRESULT hr;
+    WCHAR filenameW[MAX_PATH], stringpool[ARRAY_SIZE(strings) * 2 + 2];
+    char revnumber[512], stringdata[256];
+    unsigned int i, offset;
+
+    stringpool[0] = stringpool[1] = 0;
+
+    for (i = 0, offset = 0; i < ARRAY_SIZE(strings); i++)
+    {
+        const char *string = strings[i];
+        unsigned int len = strlen( string );
+
+        memcpy( stringdata + offset, string, len );
+        offset += len;
+
+        /* Skip the two header WORDs, each other string has a (length, refs) pair. */
+        stringpool[2 + i * 2] = len;
+        stringpool[3 + i * 2] = refcounts[i];
+    }
+
+    MultiByteToWideChar( CP_ACP, 0, filename, -1, filenameW, ARRAY_SIZE(filenameW) );
+    hr = StgCreateDocfile( filenameW, mode, 0, &storage );
+    ok( hr == S_OK, "got %#lx\n", hr );
+    hr = IStorage_SetClass( storage, &transform_clsid );
+    ok( hr == S_OK, "got %#lx\n", hr );
+    version_transform_write_stream( storage, t2_name1, media_data, sizeof(media_data) );
+    version_transform_write_stream( storage, t2_name2, columns_data, sizeof(columns_data) );
+    version_transform_write_stream( storage, t2_name3, tables_data, sizeof(tables_data) );
+    version_transform_write_stream( storage, t2_name4, property_data, sizeof(property_data) );
+    version_transform_write_stream( storage, t2_name5, patch_package_data, sizeof(patch_package_data) );
+    version_transform_write_stream( storage, p_name2, stringdata, offset );
+    version_transform_write_stream( storage, p_name3, stringpool, sizeof(stringpool) );
+    /* Close before the next STGM_SHARE_EXCLUSIVE access in the nearest MsiGetSummaryInformationA(). */
+    IStorage_Release( storage );
+
+    /* The companion transform sees the target version after the primary transform. */
+    snprintf( revnumber, sizeof(revnumber), "%s%s;%s%s;%s",
+              product_code, version, product_code, version, upgrade_code );
+
+    r = MsiGetSummaryInformationA( 0, filename, 5, &suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_TEMPLATE, VT_LPSTR, 0, NULL, ";1033" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_REVNUMBER, VT_LPSTR, 0, NULL, revnumber );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_LASTAUTHOR, VT_LPSTR, 0, NULL, ";1033" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_PAGECOUNT, VT_I4, 100, NULL, NULL );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    /* Transform validation flags are in the upper WORD, error flags are in the lower WORD. */
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_CHARCOUNT, VT_I4,
+                                      (validation_flags << 16) | MSITRANSFORM_ERROR_ADDEXISTINGROW | MSITRANSFORM_ERROR_ADDEXISTINGTABLE,
+                                    NULL, NULL );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoPersist( suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiCloseHandle( suminfo );
+}
+
+static void create_version_patch( const char *mspfile, const char *patch_code,
+                                  const char *product_code, const char *upgrade_code,
+                                  const char *version_from, const char *version_to,
+                                  int validation_flags )
+{
+    static const char storage_name[] = "targetToupgraded";
+    static const char patch_storage_name[] = "#targetToupgraded";
+
+    MSIHANDLE patch_db, view, record, suminfo;
+    UINT r;
+    char transform_file[MAX_PATH], patch_transform_file[MAX_PATH];
+    char family[35], lastauthor[128];
+
+    version_patch_temp_file( transform_file );
+    version_patch_temp_file( patch_transform_file );
+    DeleteFileA( mspfile );
+
+    create_version_transform( transform_file, product_code, upgrade_code,
+                              version_from, version_to, validation_flags );
+
+    create_version_patch_transform( patch_transform_file, patch_code, product_code,
+                                    upgrade_code, version_to, validation_flags );
+
+    /* PatchFamily is an MSI identifier, so strip out the GUID braces/hyphens. */
+    sprintf( family, "PF%.8s%.4s%.4s%.4s%.12s", upgrade_code + 1, upgrade_code + 10,
+             upgrade_code + 15, upgrade_code + 20, upgrade_code + 25 );
+
+    r = MsiOpenDatabaseA( mspfile, (LPCSTR)(MSIDBOPEN_CREATE + MSIDBOPEN_PATCHFILE), &patch_db );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    version_patch_execute( patch_db,
+        "CREATE TABLE `MsiPatchMetadata` (`Company` CHAR(72), `Property` CHAR(72) NOT NULL, "
+        "`Value` LONGCHAR NOT NULL PRIMARY KEY `Company`, `Property`)" );
+    version_patch_execute( patch_db,
+        "CREATE TABLE `MsiPatchSequence` (`PatchFamily` CHAR(72) NOT NULL, "
+        "`ProductCode` CHAR(38), `Sequence` CHAR(72) NOT NULL, `Attributes` LONG "
+        "PRIMARY KEY `PatchFamily`, `ProductCode`)" );
+
+    version_patch_insert_metadata( patch_db, "AllowRemoval", "1" );
+    version_patch_insert_metadata( patch_db, "Classification", "Update" );
+    version_patch_insert_metadata( patch_db, "Description", "Wine test version patch" );
+    version_patch_insert_metadata( patch_db, "DisplayName", "Wine test version patch" );
+    version_patch_insert_metadata( patch_db, "ManufacturerName", "WineHQ" );
+    version_patch_insert_metadata( patch_db, "TargetProductName", "msitest" );
+
+    record = MsiCreateRecord( 4 );
+    ok( record, "failed to create record\n" );
+    r = MsiDatabaseOpenViewA( patch_db, "SELECT `PatchFamily`,`ProductCode`,`Sequence`,`Attributes` FROM `MsiPatchSequence`", &view );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiViewExecute( view, 0 );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiRecordSetStringA( record, 1, family );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiRecordSetStringA( record, 3, version_to );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiRecordSetInteger( record, 4, 0 );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiViewModify( view, MSIMODIFY_INSERT, record );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    MsiCloseHandle( record );
+    MsiViewClose( view );
+    MsiCloseHandle( view );
+
+    version_patch_insert_storage( patch_db, storage_name, transform_file );
+    version_patch_insert_storage( patch_db, patch_storage_name, patch_transform_file );
+    r = MsiDatabaseCommit( patch_db );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    MsiCloseHandle( patch_db );
+
+    r = MsiGetSummaryInformationA( 0, mspfile, 9, &suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    /* PID_LASTAUTHOR lists both embedded transforms, ':' is for a MSP substorage. */
+    snprintf( lastauthor, sizeof(lastauthor), ":%s;:%s", storage_name, patch_storage_name );
+
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_TITLE, VT_LPSTR, 0, NULL, "Patch Package" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_SUBJECT, VT_LPSTR, 0, NULL, "PatchSourceList" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_AUTHOR, VT_LPSTR, 0, NULL, "WineHQ" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_COMMENTS, VT_LPSTR, 0, NULL, "Wine test version patch" );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_TEMPLATE, VT_LPSTR, 0, NULL, product_code );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_LASTAUTHOR, VT_LPSTR, 0, NULL, lastauthor );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_REVNUMBER, VT_LPSTR, 0, NULL, patch_code );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoSetPropertyA( suminfo, PID_WORDCOUNT, VT_I4, 5, NULL, NULL );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+    r = MsiSummaryInfoPersist( suminfo );
+    ok( r == ERROR_SUCCESS, "got %u\n", r );
+
+    MsiCloseHandle( suminfo );
+    DeleteFileA( transform_file );
+    DeleteFileA( patch_transform_file );
+}
+
 static void test_simple_patch( void )
 {
     UINT r;
@@ -1322,6 +1683,94 @@ cleanup:
     RemoveDirectoryA( "msitest" );
 }
 
+static void test_patch_transform_validation( void )
+{
+    static const char product_code[] = "{913B8D18-FBB6-4CAC-A239-C74C11E3FA74}";
+    static const char upgrade_code[] = "{A2E3D643-4E2C-477F-A309-F76F552D5F43}";
+    static const char patch_code[] = "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}";
+    static const struct transform_validation_data
+    {
+        const char *version;
+        const char *version_to;
+        const char *expected_version;
+        UINT validation_flags;
+    } tests[] = {
+        { "9.9.9", "10.2.1", "10.2.1",  0 },
+        { "2.1.1", "10.2.1", "10.2.1",  MSITRANSFORM_VALIDATE_MAJORVERSION },
+        { "1.2.1", "10.2.1", "10.2.1",  MSITRANSFORM_VALIDATE_MINORVERSION },
+        { "1.1.2", "10.2.1", "10.2.1",  MSITRANSFORM_VALIDATE_UPDATEVERSION },
+        { "9.9.9", "10.2.1", "10.2.1",  MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION },
+        { "1.2.3", "10.2.1", "10.2.1",
+            MSITRANSFORM_VALIDATE_MAJORVERSION | MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION },
+        { "1.1.2", "10.2.1", "10.2.1",
+            MSITRANSFORM_VALIDATE_MINORVERSION | MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION },
+        { "1.1.1", "10.2.1", "10.2.1",
+            MSITRANSFORM_VALIDATE_UPDATEVERSION | MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION },
+        { "1.1.1.9", "10.2.1", "10.2.1",
+            MSITRANSFORM_VALIDATE_UPDATEVERSION | MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION },
+    };
+    char path[MAX_PATH], buffer[32];
+    MSIHANDLE package;
+    DWORD bufsize;
+    UINT i, r;
+
+    if (!is_process_elevated())
+    {
+        skip( "process is limited\n" );
+        return;
+    }
+
+    strcpy( path, CURR_DIR );
+    strcat( path, "\\" );
+    strcat( path, msifile );
+    MsiSetInternalUI( INSTALLUILEVEL_NONE, NULL );
+    CreateDirectoryA( "msitest", NULL );
+
+    for (i = 0; i < ARRAY_SIZE(tests); i++)
+    {
+        struct transform_validation_data t = tests[i];
+
+        create_file( "msitest\\patch.txt", 1000 );
+        create_database_suminfo( msifile, tables, ARRAY_SIZE(tables) );
+
+        r = MsiInstallProductA( msifile, "DISABLE_FEATURE=1" );
+        ok( r == ERROR_SUCCESS, "MsiInstallProduct failed %u (#%u: ver %s -> %s, val_flags 0x%08X)\n",
+            r, i, t.version, t.version_to, t.validation_flags );
+
+        create_version_patch( mspfile, patch_code, product_code, upgrade_code,
+                              t.version, t.version_to, t.validation_flags );
+        r = MsiApplyPatchA( mspfile, NULL, INSTALLTYPE_DEFAULT, NULL );
+        ok( r == ERROR_SUCCESS,
+            "MsiApplyPatch returned %u (#%u: ver %s -> %s, val_flags 0x%08X)\n",
+            r, i, t.version, t.version_to, t.validation_flags );
+
+        r = MsiOpenPackageA( path, &package );
+        ok( r == ERROR_SUCCESS, "MsiOpenPackage failed %u (#%u: ver %s -> %s, val_flags 0x%08X)\n",
+            r, i, t.version, t.version_to, t.validation_flags );
+
+        bufsize = sizeof(buffer);
+        buffer[0] = 0;
+        r = MsiGetPropertyA( package, "ProductVersion", buffer, &bufsize );
+        ok( r == ERROR_SUCCESS, "MsiGetProperty failed %u (#%u: ver %s -> %s, val_flags 0x%08X)\n",
+            r, i, t.version, t.version_to, t.validation_flags );
+
+        ok( !strcmp( buffer, t.expected_version ),
+            "expected version %s, got %s (#%u: ver %s -> %s, val_flags 0x%08X)\n",
+            t.expected_version, buffer, i, t.version, t.version_to, t.validation_flags );
+
+        MsiCloseHandle( package );
+
+        r = MsiInstallProductA( msifile, "REMOVE=ALL" );
+        ok( r == ERROR_SUCCESS, "MsiInstallProduct removing failed %u (after test #%u)\n", r, i );
+
+        DeleteFileA( msifile );
+        DeleteFileA( mspfile );
+        DeleteFileA( "msitest\\patch.txt" );
+    }
+
+    RemoveDirectoryA( "msitest" );
+}
+
 START_TEST(patch)
 {
     DWORD len;
@@ -1346,6 +1795,7 @@ START_TEST(patch)
     test_MsiOpenDatabase();
     test_system_tables();
     test_patch_registration();
+    test_patch_transform_validation();
 
     SetCurrentDirectoryA( prev_path );
 }
