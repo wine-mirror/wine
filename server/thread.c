@@ -245,7 +245,7 @@ static void apply_thread_priority( struct thread *thread )
     int throughput_qos, latency_qos;
     struct thread_extended_policy thread_extended_policy;
     struct thread_precedence_policy thread_precedence_policy;
-    mach_port_t thread_port, process_port = thread->process->trace_data;
+    mach_port_t thread_port, process_port = thread->process->process_port;
     int effective_priority = get_effective_thread_priority( thread );
 
     if (!process_port) return;

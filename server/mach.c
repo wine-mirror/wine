@@ -68,11 +68,6 @@ static void mach_set_error(kern_return_t mach_error)
     }
 }
 
-static mach_port_t get_process_port( struct process *process )
-{
-    return process->trace_data;
-}
-
 static int is_rosetta( void )
 {
     static int rosetta_status, did_check = 0;
@@ -236,11 +231,11 @@ void init_process_tracing( struct process *process )
     struct thread *thread;
     int pid;
 
-    process->trace_data = thread_get_inflight_mach_port( current, 1 );
+    process->process_port = thread_get_inflight_mach_port( current, 1 );
 
-    if (pid_for_task( process->trace_data, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process != process)
+    if (pid_for_task( process->process_port, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process != process)
     {
-        fprintf( stderr, "Protocol error: process %04x: invalid process port %d", process->id, process->trace_data );
+        fprintf( stderr, "Protocol error: process %04x: invalid process port %d", process->id, process->process_port );
         kill_process( process, 1 );
         return;
     }
@@ -253,10 +248,10 @@ void init_process_tracing( struct process *process )
 /* terminate the per-process tracing mechanism */
 void finish_process_tracing( struct process *process )
 {
-    if (process->trace_data)
+    if (process->process_port)
     {
-        mach_port_deallocate( mach_task_self(), process->trace_data );
-        process->trace_data = 0;
+        mach_port_deallocate( mach_task_self(), process->process_port );
+        process->process_port = 0;
     }
 }
 
@@ -272,7 +267,7 @@ void get_thread_context( struct thread *thread, struct context_data *context, un
     x86_debug_state_t state;
     mach_msg_type_number_t count = sizeof(state) / sizeof(int);
     mach_msg_type_name_t type;
-    mach_port_t port, process_port = get_process_port( thread->process );
+    mach_port_t port, process_port = thread->process->process_port;
     kern_return_t ret;
     unsigned long dr[8];
 
@@ -358,7 +353,7 @@ void set_thread_context( struct thread *thread, const struct context_data *conte
     x86_debug_state_t state;
     mach_msg_type_number_t count = sizeof(state) / sizeof(int);
     mach_msg_type_name_t type;
-    mach_port_t port, process_port = get_process_port( thread->process );
+    mach_port_t port, process_port = thread->process->process_port;
     unsigned long dr[8];
     kern_return_t ret;
 
@@ -455,7 +450,7 @@ extern int __pthread_kill( mach_port_t, int );
 int send_thread_signal( struct thread *thread, int sig )
 {
     int ret = -1;
-    mach_port_t process_port = get_process_port( thread->process );
+    mach_port_t process_port = thread->process->process_port;
 
     if (thread->unix_pid != -1 && process_port)
     {
@@ -486,7 +481,7 @@ int read_process_memory( struct process *process, client_ptr_t ptr, data_size_t 
 {
     kern_return_t ret;
     mach_vm_size_t bytes_read;
-    mach_port_t process_port = get_process_port( process );
+    mach_port_t process_port = process->process_port;
 
     if (!process_port)
     {
@@ -509,7 +504,7 @@ int write_process_memory( struct process *process, client_ptr_t ptr, data_size_t
                           data_size_t *written )
 {
     kern_return_t ret;
-    mach_port_t process_port = get_process_port( process );
+    mach_port_t process_port = process->process_port;
     mach_vm_offset_t data;
 
     if (written) *written = 0;

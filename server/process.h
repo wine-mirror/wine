@@ -84,7 +84,7 @@ struct process
     struct rb_tree       views_tree;      /* rbtree of memory views */
     client_ptr_t         peb;             /* PEB address in client address space */
     struct dir_cache    *dir_cache;       /* map of client-side directory cache */
-    unsigned int         trace_data;      /* opaque data used by the process tracing mechanism */
+    mach_port_t          process_port;    /* mach port of the process task on macOS */
     struct rawinput_device *rawinput_devices;     /* list of registered rawinput devices */
     unsigned int         rawinput_device_count;   /* number of registered rawinput devices */
     const struct rawinput_device *rawinput_mouse; /* rawinput mouse device, if any */

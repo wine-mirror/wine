@@ -23,13 +23,6 @@
 
 #include "object.h"
 
-#ifdef __APPLE__
-# include <mach/mach_init.h>
-# include <mach/mach_port.h>
-#else /* __APPLE__ */
-typedef unsigned int mach_port_t;
-#endif /* __APPLE__ */
-
 /* thread structure */
 
 struct process;
