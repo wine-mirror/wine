@@ -925,7 +925,7 @@ static void create_version_patch_transform( const char *filename, const char *pa
 static void create_version_patch( const char *mspfile, const char *patch_code,
                                   const char *product_code, const char *upgrade_code,
                                   const char *version_from, const char *version_to,
-                                  int validation_flags )
+                                  UINT validation_flags, BOOL target_rtm )
 {
     static const char storage_name[] = "targetToupgraded";
     static const char patch_storage_name[] = "#targetToupgraded";
@@ -966,6 +966,8 @@ static void create_version_patch( const char *mspfile, const char *patch_code,
     version_patch_insert_metadata( patch_db, "DisplayName", "Wine test version patch" );
     version_patch_insert_metadata( patch_db, "ManufacturerName", "WineHQ" );
     version_patch_insert_metadata( patch_db, "TargetProductName", "msitest" );
+    if (target_rtm)
+        version_patch_insert_metadata( patch_db, "MinorUpdateTargetRTM", "1" );
 
     record = MsiCreateRecord( 4 );
     ok( record, "failed to create record\n" );
@@ -1738,7 +1740,7 @@ static void test_patch_transform_validation( void )
             r, i, t.version, t.version_to, t.validation_flags );
 
         create_version_patch( mspfile, patch_code, product_code, upgrade_code,
-                              t.version, t.version_to, t.validation_flags );
+                              t.version, t.version_to, t.validation_flags, FALSE );
         r = MsiApplyPatchA( mspfile, NULL, INSTALLTYPE_DEFAULT, NULL );
         ok( r == ERROR_SUCCESS,
             "MsiApplyPatch returned %u (#%u: ver %s -> %s, val_flags 0x%08X)\n",
@@ -1771,6 +1773,83 @@ static void test_patch_transform_validation( void )
     RemoveDirectoryA( "msitest" );
 }
 
+/* Both patches target the original version. Reopening the package exercises
+ * replay of the registered patches on the base MSI. */
+static void test_cumulative_patches( void )
+{
+    static const char product_code[] = "{913B8D18-FBB6-4CAC-A239-C74C11E3FA74}";
+    static const char upgrade_code[] = "{A2E3D643-4E2C-477F-A309-F76F552D5F43}";
+    static const UINT patch_validation_flags = MSITRANSFORM_VALIDATE_PRODUCT |
+        MSITRANSFORM_VALIDATE_MINORVERSION | MSITRANSFORM_VALIDATE_NEWEQUALBASEVERSION;
+
+    char path[MAX_PATH], buffer[32];
+    DWORD size;
+    MSIHANDLE hpackage;
+    UINT r;
+
+    if (!is_process_elevated())
+    {
+        skip( "process is limited\n" );
+        return;
+    }
+
+    CreateDirectoryA( "msitest", NULL );
+    create_file( "msitest\\patch.txt", 1000 );
+    create_database_suminfo( msifile, tables, ARRAY_SIZE(tables) );
+
+    MsiSetInternalUI( INSTALLUILEVEL_NONE, NULL );
+
+    r = MsiInstallProductA( msifile, "DISABLE_FEATURE=1" );
+    if (r != ERROR_SUCCESS)
+    {
+        skip( "Product installation failed with error code %u\n", r );
+        goto cleanup;
+    }
+
+    create_version_patch( "winetest-patchA.msp",
+        "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEE122}",
+        product_code, upgrade_code,
+        "1.1.1", "1.2.2", patch_validation_flags,
+        FALSE );
+
+    r = MsiApplyPatchA( "winetest-patchA.msp", NULL, INSTALLTYPE_DEFAULT, NULL );
+    ok( r == ERROR_SUCCESS, "MsiApplyPatch A failed %u\n", r );
+
+    create_version_patch( "winetest-patchB.msp",
+        "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEE133}",
+        product_code, upgrade_code,
+        "1.1.1", "1.3.3", patch_validation_flags,
+        TRUE );
+
+    r = MsiApplyPatchA( "winetest-patchB.msp", NULL, INSTALLTYPE_DEFAULT, NULL );
+    ok( r == ERROR_SUCCESS, "MsiApplyPatch B failed %u\n", r );
+
+    strcpy( path, CURR_DIR );
+    strcat( path, "\\" );
+    strcat( path, msifile );
+
+    r = MsiOpenPackageA( path, &hpackage );
+    ok( r == ERROR_SUCCESS, "MsiOpenPackage failed %u\n", r );
+
+    buffer[0] = 0;
+    size = sizeof(buffer);
+    r = MsiGetPropertyA( hpackage, "ProductVersion", buffer, &size );
+    ok( r == ERROR_SUCCESS, "MsiGetProperty failed %u\n", r );
+    todo_wine ok( !strcmp( buffer, "1.3.3" ), "expected ProductVersion '1.3.3', got '%s'\n", buffer );
+
+    MsiCloseHandle( hpackage );
+
+    r = MsiInstallProductA( msifile, "REMOVE=ALL" );
+    ok( r == ERROR_SUCCESS, "MsiInstallProduct removing failed %u\n", r );
+
+cleanup:
+    DeleteFileA( msifile );
+    DeleteFileA( "winetest-patchA.msp" );
+    DeleteFileA( "winetest-patchB.msp" );
+    DeleteFileA( "msitest\\patch.txt" );
+    RemoveDirectoryA( "msitest" );
+}
+
 START_TEST(patch)
 {
     DWORD len;
@@ -1796,6 +1875,7 @@ START_TEST(patch)
     test_system_tables();
     test_patch_registration();
     test_patch_transform_validation();
+    test_cumulative_patches();
 
     SetCurrentDirectoryA( prev_path );
 }
