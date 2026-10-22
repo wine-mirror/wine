@@ -931,12 +931,48 @@ static HRESULT WINAPI performance_ReferenceToMusicTime(IDirectMusicPerformance8 
 }
 
 static HRESULT WINAPI performance_IsPlaying(IDirectMusicPerformance8 *iface,
-        IDirectMusicSegment *pSegment, IDirectMusicSegmentState *pSegState)
+        IDirectMusicSegment *segment, IDirectMusicSegmentState *state)
 {
-        struct performance *This = impl_from_IDirectMusicPerformance8(iface);
+    struct performance *This = impl_from_IDirectMusicPerformance8(iface);
+    struct message *message;
+    MUSIC_TIME time;
+    HRESULT hr;
 
-	FIXME("(%p, %p, %p): stub\n", This, pSegment, pSegState);
-	return S_FALSE;
+    TRACE("(%p, %p, %p)\n", This, segment, state);
+
+    if (FAILED(hr = IDirectMusicPerformance_GetTime(iface, NULL, &time)))
+        return hr;
+
+    if (!segment && !state)
+        return E_POINTER;
+
+    EnterCriticalSection(&This->safe);
+
+    LIST_FOR_EACH_ENTRY(message, &This->messages, struct message, entry)
+    {
+        IDirectMusicSegmentState *message_state;
+        MUSIC_TIME start_time;
+
+        if (message->msg.dwType != DMUS_PMSGT_INTERNAL_SEGMENT_TICK
+                && message->msg.dwType != DMUS_PMSGT_INTERNAL_SEGMENT_END)
+            continue;
+
+        message_state = (IDirectMusicSegmentState *)message->msg.punkUser;
+
+        if ((!state || message_state != state)
+               && (!segment || !segment_state_has_segment(message_state, segment)))
+            continue;
+
+        if (FAILED(IDirectMusicSegmentState_GetStartTime(message_state, &start_time))) continue;
+        if (time < start_time) continue;
+
+        LeaveCriticalSection(&This->safe);
+        return S_OK;
+    }
+
+    LeaveCriticalSection(&This->safe);
+
+    return S_FALSE;
 }
 
 static HRESULT WINAPI performance_GetTime(IDirectMusicPerformance8 *iface, REFERENCE_TIME *time, MUSIC_TIME *music_time)
