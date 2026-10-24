@@ -22,4 +22,5 @@ SOURCES = \
 	sprite_batch.c \
 	state_block.c \
 	stroke.c \
+	svg.c \
 	wic_render_target.c

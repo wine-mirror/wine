@@ -3190,10 +3190,19 @@ static HRESULT STDMETHODCALLTYPE d2d_device_context_GetSvgGlyphImage(ID2D1Device
 static HRESULT STDMETHODCALLTYPE d2d_device_context_CreateSvgDocument(ID2D1DeviceContext6 *iface,
         IStream *input_xml_stream, D2D1_SIZE_F viewport_size, ID2D1SvgDocument **svg_document)
 {
-    FIXME("iface %p, input_xml_stream %p, svg_document %p stub!\n", iface, input_xml_stream,
-            svg_document);
+    struct d2d_device_context *context = impl_from_ID2D1DeviceContext(iface);
+    struct d2d_svg_doc *object;
+    HRESULT hr;
 
-    return E_NOTIMPL;
+    TRACE("iface %p, input_xml_stream %p, viewport_size {%f, %f}, svg_document %p.\n",
+            iface, input_xml_stream, viewport_size.width, viewport_size.height, svg_document);
+
+    if (SUCCEEDED(hr = d2d_svg_doc_create(context, input_xml_stream, viewport_size, &object)))
+        *svg_document = &object->ID2D1SvgDocument_iface;
+    else
+        *svg_document = NULL;
+
+    return hr;
 }
 
 static void STDMETHODCALLTYPE d2d_device_context_DrawSvgDocument(ID2D1DeviceContext6 *iface,

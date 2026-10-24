@@ -417,6 +417,7 @@ struct d2d1_test_context
     IDXGISurface *surface;
     ID2D1RenderTarget *rt;
     ID2D1DeviceContext *context;
+    ID2D1DeviceContext5 *context5;
     ID2D1Factory *factory;
     ID2D1Factory1 *factory1;
     ID2D1Factory2 *factory2;
@@ -1457,6 +1458,8 @@ static void release_test_context_(unsigned int line, struct d2d1_test_context *c
         ID2D1Factory2_Release(ctx->factory2);
     if (ctx->factory1)
         ID2D1Factory1_Release(ctx->factory1);
+    if (ctx->context5)
+        ID2D1DeviceContext5_Release(ctx->context5);
     ID2D1DeviceContext_Release(ctx->context);
     ID2D1RenderTarget_Release(ctx->rt);
     ref = ID2D1Factory_Release(ctx->factory);
@@ -1507,6 +1510,7 @@ static BOOL init_test_context_(unsigned int line, struct d2d1_test_context *ctx,
 
     hr = ID2D1RenderTarget_QueryInterface(ctx->rt, &IID_ID2D1DeviceContext, (void **)&ctx->context);
     ok_(__FILE__, line)(hr == S_OK, "Failed to get device context, hr %#lx.\n", hr);
+    ID2D1DeviceContext_QueryInterface(ctx->context, &IID_ID2D1DeviceContext5, (void **)&ctx->context5);
 
     ID2D1RenderTarget_GetFactory(ctx->rt, &ctx->factory);
     ID2D1Factory_QueryInterface(ctx->factory, &IID_ID2D1Factory1, (void **)&ctx->factory1);
@@ -18561,6 +18565,68 @@ static void test_sprite_batch(BOOL d3d11)
     release_test_context(&ctx);
 }
 
+static void test_svg_document(BOOL d3d11)
+{
+    struct d2d1_test_context ctx;
+    ID2D1SvgDocument *document;
+    D2D1_SIZE_F vp_size;
+    HRESULT hr;
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    if (!ctx.context5)
+    {
+        win_skip("SVG document is not supported.\n");
+        release_test_context(&ctx);
+        return;
+    }
+
+    set_size_f(&vp_size, 800.0f, -600.0f);
+    document = (void *)0xdeadbeef;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!document, "Got unexpected document %p.\n", document);
+    set_size_f(&vp_size, 800.0f, 0.0f);
+    document = (void *)0xdeadbeef;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!document, "Got unexpected document %p.\n", document);
+    set_size_f(&vp_size, 800.0f, 600.0f);
+    document = NULL;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!document, "Got unexpected document %p.\n", document);
+
+    /* Crashes on Windows. */
+    if (0)
+    {
+        ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, NULL);
+    }
+
+    /* Test init/get/set of viewport size. */
+    set_size_f(&vp_size, 0.0f, 0.0f);
+    vp_size = ID2D1SvgDocument_GetViewportSize(document);
+    ok(vp_size.width == 800.0f && vp_size.height == 600.0f,
+            "Got unexpected size {%f, %f}.\n", vp_size.width, vp_size.height);
+    set_size_f(&vp_size, 400.0f, -300.0f);
+    hr = ID2D1SvgDocument_SetViewportSize(document, vp_size);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    set_size_f(&vp_size, 400.0f, 0.0f);
+    hr = ID2D1SvgDocument_SetViewportSize(document, vp_size);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    set_size_f(&vp_size, 400.0f, 300.0f);
+    hr = ID2D1SvgDocument_SetViewportSize(document, vp_size);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    set_size_f(&vp_size, 0.0f, 0.0f);
+    vp_size = ID2D1SvgDocument_GetViewportSize(document);
+    ok(vp_size.width == 400.0f && vp_size.height == 300.0f,
+            "Got unexpected size {%f, %f}.\n", vp_size.width, vp_size.height);
+
+    ID2D1SvgDocument_Release(document);
+    release_test_context(&ctx);
+}
+
 START_TEST(d2d1)
 {
     HMODULE d2d1_dll = GetModuleHandleA("d2d1.dll");
@@ -18691,6 +18757,7 @@ START_TEST(d2d1)
     queue_d3d10_test(test_transformed_geometry);
     queue_d3d10_test(test_glyph_run_world_bounds);
     queue_test(test_sprite_batch);
+    queue_d3d10_test(test_svg_document);
 
     run_queued_tests();
 }
