@@ -1,0 +1,275 @@
+/*
+ * Copyright 2025-2026 Jeff Smith
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+ */
+
+import "d2d1.idl";
+
+typedef enum D2D1_SVG_ATTRIBUTE_POD_TYPE
+{
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_FLOAT = 0,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_COLOR = 1,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_FILL_MODE = 2,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_DISPLAY = 3,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_OVERFLOW = 4,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_LINE_CAP = 5,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_LINE_JOIN = 6,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_VISIBILITY = 7,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_MATRIX = 8,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_UNIT_TYPE = 9,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_EXTEND_MODE = 10,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_PRESERVE_ASPECT_RATIO = 11,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_VIEWBOX = 12,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_LENGTH = 13,
+    D2D1_SVG_ATTRIBUTE_POD_TYPE_FORCE_DWORD = 0xffffffff
+} D2D1_SVG_ATTRIBUTE_POD_TYPE;
+
+typedef enum D2D1_SVG_ATTRIBUTE_STRING_TYPE
+{
+    D2D1_SVG_ATTRIBUTE_STRING_TYPE_SVG = 0,
+    D2D1_SVG_ATTRIBUTE_STRING_TYPE_ID = 1,
+    D2D1_SVG_ATTRIBUTE_STRING_TYPE_FORCE_DWORD = 0xffffffff
+} D2D1_SVG_ATTRIBUTE_STRING_TYPE;
+
+typedef enum D2D1_SVG_LENGTH_UNITS
+{
+    D2D1_SVG_LENGTH_UNITS_NUMBER = 0,
+    D2D1_SVG_LENGTH_UNITS_PERCENTAGE = 1,
+    D2D1_SVG_LENGTH_UNITS_FORCE_DWORD = 0xffffffff
+} D2D1_SVG_LENGTH_UNITS;
+
+typedef enum D2D1_SVG_PAINT_TYPE
+{
+    D2D1_SVG_PAINT_TYPE_NONE = 0,
+    D2D1_SVG_PAINT_TYPE_COLOR = 1,
+    D2D1_SVG_PAINT_TYPE_CURRENT_COLOR = 2,
+    D2D1_SVG_PAINT_TYPE_URI = 3,
+    D2D1_SVG_PAINT_TYPE_URI_NONE = 4,
+    D2D1_SVG_PAINT_TYPE_URI_COLOR = 5,
+    D2D1_SVG_PAINT_TYPE_URI_CURRENT_COLOR = 6,
+    D2D1_SVG_PAINT_TYPE_FORCE_DWORD = 0xffffffff
+} D2D1_SVG_PAINT_TYPE;
+
+typedef enum D2D1_SVG_PATH_COMMAND
+{
+    D2D1_SVG_PATH_COMMAND_CLOSE_PATH = 0,
+    D2D1_SVG_PATH_COMMAND_MOVE_ABSOLUTE = 1,
+    D2D1_SVG_PATH_COMMAND_MOVE_RELATIVE = 2,
+    D2D1_SVG_PATH_COMMAND_LINE_ABSOLUTE = 3,
+    D2D1_SVG_PATH_COMMAND_LINE_RELATIVE = 4,
+    D2D1_SVG_PATH_COMMAND_CUBIC_ABSOLUTE = 5,
+    D2D1_SVG_PATH_COMMAND_CUBIC_RELATIVE = 6,
+    D2D1_SVG_PATH_COMMAND_QUADRADIC_ABSOLUTE = 7,
+    D2D1_SVG_PATH_COMMAND_QUADRADIC_RELATIVE = 8,
+    D2D1_SVG_PATH_COMMAND_ARC_ABSOLUTE = 9,
+    D2D1_SVG_PATH_COMMAND_ARC_RELATIVE = 10,
+    D2D1_SVG_PATH_COMMAND_HORIZONTAL_ABSOLUTE = 11,
+    D2D1_SVG_PATH_COMMAND_HORIZONTAL_RELATIVE = 12,
+    D2D1_SVG_PATH_COMMAND_VERTICAL_ABSOLUTE = 13,
+    D2D1_SVG_PATH_COMMAND_VERTICAL_RELATIVE = 14,
+    D2D1_SVG_PATH_COMMAND_CUBIC_SMOOTH_ABSOLUTE = 15,
+    D2D1_SVG_PATH_COMMAND_CUBIC_SMOOTH_RELATIVE = 16,
+    D2D1_SVG_PATH_COMMAND_QUADRADIC_SMOOTH_ABSOLUTE = 17,
+    D2D1_SVG_PATH_COMMAND_QUADRADIC_SMOOTH_RELATIVE = 18,
+    D2D1_SVG_PATH_COMMAND_FORCE_DWORD = 0xffffffff
+} D2D1_SVG_PATH_COMMAND;
+
+typedef struct D2D1_SVG_LENGTH
+{
+    float value;
+    D2D1_SVG_LENGTH_UNITS units;
+} D2D1_SVG_LENGTH;
+
+interface ID2D1SvgDocument;
+
+interface ID2D1SvgAttribute;
+interface ID2D1SvgPaint;
+interface ID2D1SvgStrokeDashArray;
+interface ID2D1SvgPointCollection;
+interface ID2D1SvgPathData;
+
+[
+    local,
+    object,
+    uuid(ac7b67a6-183e-49c1-a823-0ebe40b0db29)
+]
+interface ID2D1SvgElement : ID2D1Resource
+{
+    void GetDocument(
+        [out] ID2D1SvgDocument **document
+    );
+    HRESULT GetTagName(
+        [out] WCHAR *name,
+        [in] UINT32 name_count
+    );
+    UINT32 GetTagNameLength();
+    BOOL IsTextContent();
+    void GetParent(
+        [out] ID2D1SvgElement **parent
+    );
+    BOOL HasChildren();
+    void GetFirstChild(
+        [out] ID2D1SvgElement **child
+    );
+    void GetLastChild(
+        [out] ID2D1SvgElement **child
+    );
+    HRESULT GetPreviousChild(
+        [in] ID2D1SvgElement *ref_child,
+        [out] ID2D1SvgElement **prev_child
+    );
+    HRESULT GetNextChild(
+        [in] ID2D1SvgElement *ref_child,
+        [out] ID2D1SvgElement **next_child
+    );
+    HRESULT InsertChildBefore(
+        [in] ID2D1SvgElement *new_child,
+        [in, optional] ID2D1SvgElement *ref_child
+    );
+    HRESULT AppendChild(
+        [in] ID2D1SvgElement *new_child
+    );
+    HRESULT ReplaceChild(
+        [in] ID2D1SvgElement *new_child,
+        [in] ID2D1SvgElement *old_child
+    );
+    HRESULT RemoveChild(
+        [in] ID2D1SvgElement *old_child
+    );
+    HRESULT CreateChild(
+        [in] const WCHAR *tag_name,
+        [out] ID2D1SvgElement **new_child
+    );
+    BOOL IsAttributeSpecified(
+        [in] const WCHAR *name,
+        [out, optional] BOOL *inherited
+    );
+    UINT32 GetSpecifiedAttributeCount();
+    HRESULT GetSpecifiedAttributeName(
+        [in] UINT32 index,
+        [out] WCHAR *name,
+        [in] UINT32 name_count,
+        [out, optional] BOOL *inherited
+    );
+    HRESULT GetSpecifiedAttributeNameLength(
+        [in] UINT32 index,
+        [out] UINT32 *name_length,
+        [out, optional] BOOL *inherited
+    );
+    HRESULT RemoveAttribute(
+        [in] const WCHAR *name
+    );
+    HRESULT SetTextValue(
+        [in] const WCHAR *text,
+        [in] UINT32 text_count
+    );
+    HRESULT GetTextValue(
+        [out] WCHAR *text,
+        [in] UINT32 text_count
+    );
+    UINT32 GetTextValueLength();
+    HRESULT SetAttributeValue(
+        [in] const WCHAR *name,
+        [in] D2D1_SVG_ATTRIBUTE_STRING_TYPE type,
+        [in] const WCHAR *value
+    );
+    HRESULT GetAttributeValue(
+        [in] const WCHAR *name,
+        [in] D2D1_SVG_ATTRIBUTE_STRING_TYPE type,
+        [out] WCHAR *value,
+        [in] UINT32 value_count
+    );
+    HRESULT GetAttributeValueLength(
+        [in] const WCHAR *name,
+        [in] D2D1_SVG_ATTRIBUTE_STRING_TYPE type,
+        [out] UINT32 *value_length
+    );
+    HRESULT SetAttributeValue(
+        [in] const WCHAR *name,
+        [in] D2D1_SVG_ATTRIBUTE_POD_TYPE type,
+        [in] const void *value,
+        [in] UINT32 value_size
+    );
+    HRESULT GetAttributeValue(
+        [in] const WCHAR *name,
+        [in] D2D1_SVG_ATTRIBUTE_POD_TYPE type,
+        [out] void *value,
+        [in] UINT32 value_size
+    );
+    HRESULT SetAttributeValue(
+        [in] const WCHAR *name,
+        [in] ID2D1SvgAttribute *value
+    );
+    HRESULT GetAttributeValue(
+        [in] const WCHAR *name,
+        [in] REFIID riid,
+        [out] void **value
+    );
+}
+
+[
+    local,
+    object,
+    uuid(86b88e4d-afa4-4d7b-88e4-68a51c4a0aec),
+]
+interface ID2D1SvgDocument : ID2D1Resource
+{
+    HRESULT SetViewportSize(
+        [in] D2D1_SIZE_F viewport_size
+    );
+    D2D1_SIZE_F GetViewportSize();
+    HRESULT SetRoot(
+        [in, optional] ID2D1SvgElement *root
+    );
+    void GetRoot(
+        [out] ID2D1SvgElement **root
+    );
+    HRESULT FindElementById(
+        [in] const WCHAR *id,
+        [out] ID2D1SvgElement **element
+    );
+    HRESULT Serialize(
+        [in] IStream *output_xml_stream,
+        [in, optional] ID2D1SvgElement *subtree
+    );
+    HRESULT Deserialize(
+        [in] IStream *input_xml_stream,
+        [out] ID2D1SvgElement **subtree
+    );
+    HRESULT CreatePaint(
+        [in] D2D1_SVG_PAINT_TYPE paint_type,
+        [in, optional] const D2D1_COLOR_F *color,
+        [in, optional] const WCHAR *id,
+        [out] ID2D1SvgPaint **paint
+    );
+    HRESULT CreateStrokeDashArray(
+        [in, optional] const D2D1_SVG_LENGTH *dashes,
+        [in] UINT32 dashes_count,
+        [out] ID2D1SvgStrokeDashArray **stroke_dash_array
+    );
+    HRESULT CreatePointCollection(
+        [in, optional] const D2D1_POINT_2F *points,
+        [in] UINT32 points_count,
+        [out] ID2D1SvgPointCollection **point_collection
+    );
+    HRESULT CreatePathData(
+        [in, optional] const float *segment_data,
+        [in] UINT32 segment_data_count,
+        [in, optional] const D2D1_SVG_PATH_COMMAND *commands,
+        [in] UINT32 commands_count,
+        [out] ID2D1SvgPathData **path_data
+    );
+}
