@@ -912,6 +912,11 @@ static BOOL nulldrv_CreateWindowSurface( HWND hwnd, BOOL layered, const RECT *su
     return FALSE;
 }
 
+static D3DKMT_HANDLE nulldrv_CreateD3DKMTResource( D3DDDIFORMAT format, SIZE size, D3DKMT_HANDLE *global )
+{
+    return -1; /* use default implementation */
+}
+
 static void nulldrv_MoveWindowBits( HWND hwnd, const struct window_rects *old_rects,
                                     const struct window_rects *new_rects, const RECT *valid_rects )
 {
@@ -1331,6 +1336,7 @@ static const struct user_driver_funcs lazy_load_driver =
     nulldrv_GetWindowStyleMasks,
     nulldrv_GetWindowStateUpdates,
     nulldrv_CreateClientSurface,
+    nulldrv_CreateD3DKMTResource,
     nulldrv_CreateWindowSurface,
     nulldrv_MoveWindowBits,
     nulldrv_WindowPosChanged,
@@ -1431,6 +1437,7 @@ void __wine_set_user_driver( const struct user_driver_funcs *funcs, UINT version
     SET_USER_FUNC(GetWindowStyleMasks);
     SET_USER_FUNC(GetWindowStateUpdates);
     SET_USER_FUNC(CreateClientSurface);
+    SET_USER_FUNC(CreateD3DKMTResource);
     SET_USER_FUNC(CreateWindowSurface);
     SET_USER_FUNC(MoveWindowBits);
     SET_USER_FUNC(WindowPosChanged);

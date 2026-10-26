@@ -3948,8 +3948,11 @@ D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd )
 
     for (UINT i = 0; i < ARRAY_SIZE(resources); i++)
     {
-        funcs->p_glTexStorage2D( GL_TEXTURE_2D, 1, GL_RGBA8, size.cx, size.cy );
-        resources[i] = driver_funcs->p_texture_export( texture, &global );
+        if ((resources[i] = user_driver->pCreateD3DKMTResource( D3DDDIFMT_X8R8G8B8, size, &global )) == -1)
+        {
+            funcs->p_glTexStorage2D( GL_TEXTURE_2D, 1, GL_RGBA8, size.cx, size.cy );
+            resources[i] = driver_funcs->p_texture_export( texture, &global );
+        }
         if (!resources[i]) goto failed;
     }
 
