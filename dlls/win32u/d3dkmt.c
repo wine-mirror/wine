@@ -834,6 +834,36 @@ NTSTATUS WINAPI NtGdiDdDDIEscape( const D3DKMT_ESCAPE *desc )
         return STATUS_SUCCESS;
     }
 
+    case D3DKMT_ESCAPE_GET_MACH_PORT_WINE:
+#ifdef __APPLE__
+    {
+        struct d3dkmt_object *object;
+        mach_port_t port;
+        NTSTATUS status;
+
+        TRACE( "D3DKMT_ESCAPE_GET_MACH_PORT_WINE hContext %#x, pPrivateDriverData %p, PrivateDriverDataSize %#x\n",
+               desc->hContext, desc->pPrivateDriverData, desc->PrivateDriverDataSize );
+
+        if (desc->PrivateDriverDataSize != sizeof(port)) return STATUS_INVALID_PARAMETER;
+        if (!(object = get_d3dkmt_object( desc->hContext, -1 ))) return STATUS_INVALID_PARAMETER;
+        /* We currently attach the fds to the resources directly, use the resource if an allocation handle is queried */
+        if (object->type == D3DKMT_ALLOCATION) object = get_allocation_resource_object( object );
+        if (object->fd_desc.type != FD_MACH_PORT) return STATUS_INVALID_PARAMETER;
+
+        if ((status = wine_server_handle_to_mach_port( object->handle, GENERIC_ALL, &port )))
+        {
+            WARN( "Failed to receive object %p/%#x fd, status %#x\n", object, desc->hContext, status );
+            return status;
+        }
+
+        *(mach_port_t *)desc->pPrivateDriverData = port;
+        return STATUS_SUCCESS;
+    }
+#else
+        ERR( "D3DKMT_ESCAPE_GET_MACH_PORT_WINE not supported\n" );
+        return STATUS_NOT_SUPPORTED;
+#endif /* __APPLE__ */
+
     default:
         FIXME( "(%p): stub\n", desc );
         return STATUS_NO_MEMORY;

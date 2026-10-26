@@ -48,6 +48,7 @@ struct d3dkmt_object
 
 static void d3dkmt_object_dump( struct object *obj, int verbose );
 static struct fd *d3dkmt_object_get_fd( struct object *obj );
+static mach_port_t d3dkmt_object_get_mach_port( struct object *obj );
 static void d3dkmt_object_destroy( struct object *obj );
 
 static const struct object_ops d3dkmt_object_ops =
@@ -56,6 +57,7 @@ static const struct object_ops d3dkmt_object_ops =
     .type    = &no_type,
     .dump    = d3dkmt_object_dump,
     .get_fd  = d3dkmt_object_get_fd,
+    .get_mach_port = d3dkmt_object_get_mach_port,
     .destroy = d3dkmt_object_destroy,
 };
 
@@ -328,6 +330,18 @@ static struct fd *d3dkmt_object_get_fd( struct object *obj )
 
     set_error( STATUS_NO_SUCH_FILE );
     return NULL;
+}
+
+static mach_port_t d3dkmt_object_get_mach_port( struct object *obj )
+{
+#ifdef __APPLE__
+    struct d3dkmt_object *object = (struct d3dkmt_object *)obj;
+    assert( obj->ops == &d3dkmt_object_ops );
+
+    if (object->mach_port) return object->mach_port;
+#endif
+    set_error( STATUS_NO_SUCH_FILE );
+    return 0;
 }
 
 static void d3dkmt_object_destroy( struct object *obj )
