@@ -3613,7 +3613,7 @@ void macdrv_view_release_metal_view(WineMetalView *view)
 
 @end
 
-@interface MetalViewSwapChain : NSObject <WineMetalSwapChain>
+@interface WineMetalViewSwapChain : NSObject <WineMetalSwapChain>
 {
     id<MTLDevice> device;
     WineMetalView *metal_view;
@@ -3623,7 +3623,7 @@ void macdrv_view_release_metal_view(WineMetalView *view)
 
 @end
 
-@implementation MetalViewSwapChain
+@implementation WineMetalViewSwapChain
 
 - (instancetype) initWithView:(WineContentView *)view
 {
@@ -3659,7 +3659,7 @@ void macdrv_view_release_metal_view(WineMetalView *view)
 
 @end
 
-@interface CAContextSwapChain : NSObject <WineMetalSwapChain>
+@interface WineCAContextSwapChain : NSObject <WineMetalSwapChain>
 {
     void* hwnd;
     id<MTLDevice> device;
@@ -3672,7 +3672,7 @@ void macdrv_view_release_metal_view(WineMetalView *view)
 
 @end
 
-@implementation CAContextSwapChain
+@implementation WineCAContextSwapChain
 
 - (instancetype) initWithHwnd:(void*)newHwnd bounds:(CGRect)bounds
 {
@@ -3750,7 +3750,7 @@ id<WineMetalSwapChain> macdrv_create_view_swapchain(WineContentView *view)
 {
 @autoreleasepool
 {
-    return [[MetalViewSwapChain alloc] initWithView:view];
+    return [[WineMetalViewSwapChain alloc] initWithView:view];
 }
 }
 
@@ -3758,7 +3758,7 @@ id<WineMetalSwapChain> macdrv_create_offscreen_swapchain(void* hwnd, CGRect boun
 {
 @autoreleasepool
 {
-    return [[CAContextSwapChain alloc] initWithHwnd:hwnd bounds:bounds];
+    return [[WineCAContextSwapChain alloc] initWithHwnd:hwnd bounds:bounds];
 }
 }
 
