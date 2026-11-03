@@ -14577,6 +14577,70 @@ static void test_effect_3d_transform(BOOL d3d11)
     release_test_context(&ctx);
 }
 
+static void test_effect_atlas(BOOL d3d11)
+{
+    static const struct effect_property properties[] =
+    {
+        { L"InputRect", D2D1_ATLAS_PROP_INPUT_RECT, D2D1_PROPERTY_TYPE_VECTOR4 },
+        { L"InputPaddingRect", D2D1_ATLAS_PROP_INPUT_PADDING_RECT, D2D1_PROPERTY_TYPE_VECTOR4 },
+    };
+    struct d2d1_test_context ctx;
+    unsigned int count, i;
+    ID2D1Effect *effect;
+    D2D_VECTOR_4F vec4;
+    WCHAR name[64];
+    HRESULT hr;
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    hr = ID2D1DeviceContext_CreateEffect(ctx.context, &CLSID_D2D1Atlas, &effect);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    check_system_properties(effect);
+
+    count = ID2D1Effect_GetPropertyCount(effect);
+    ok(count == ARRAY_SIZE(properties), "Got unexpected property count %u.\n", count);
+    count = ID2D1Effect_GetInputCount(effect);
+    ok(count == 1, "Unexpected input count %u.\n", count);
+
+    for (i = 0; i < ARRAY_SIZE(properties); ++i)
+    {
+        hr = ID2D1Effect_GetPropertyName(effect, properties[i].index, name, ARRAY_SIZE(name));
+        ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+        ok(!wcscmp(name, properties[i].name), "Unexpected name %s.\n", wine_dbgstr_w(name));
+        ok(ID2D1Effect_GetType(effect, properties[i].index) == properties[i].type,
+                "Unexpected property type.\n");
+    }
+
+    vec4 = effect_get_vec4_prop(effect, D2D1_ATLAS_PROP_INPUT_RECT);
+    ok(vec4.x == 0.0f && vec4.y == 0.0f && vec4.z == INFINITY && vec4.w == INFINITY,
+            "Unexpected value {%.8e,%.8e,%.8e,%.8e}.\n", vec4.x, vec4.y, vec4.z, vec4.w);
+
+    set_vec4(&vec4, 1.0f, 2.0f, 3.0f, 4.0f);
+    hr = ID2D1Effect_SetValue(effect, D2D1_ATLAS_PROP_INPUT_RECT, D2D1_PROPERTY_TYPE_VECTOR4,
+            (const BYTE *)&vec4, sizeof(vec4));
+    ok(hr == S_OK, "Got unexpected hr %#lx, iteration %u.\n", hr, i);
+    vec4 = effect_get_vec4_prop(effect, D2D1_ATLAS_PROP_INPUT_RECT);
+    ok(vec4.x == 1.0f && vec4.y == 2.0f && vec4.z == 3.0f && vec4.w == 4.0f,
+            "Unexpected value {%.8e,%.8e,%.8e,%.8e}.\n", vec4.x, vec4.y, vec4.z, vec4.w);
+
+    vec4 = effect_get_vec4_prop(effect, D2D1_ATLAS_PROP_INPUT_PADDING_RECT);
+    ok(vec4.x == 0.0f && vec4.y == 0.0f && vec4.z == INFINITY && vec4.w == INFINITY,
+            "Unexpected value {%.8e,%.8e,%.8e,%.8e}.\n", vec4.x, vec4.y, vec4.z, vec4.w);
+
+    set_vec4(&vec4, 1.0f, 2.0f, 3.0f, 4.0f);
+    hr = ID2D1Effect_SetValue(effect, D2D1_ATLAS_PROP_INPUT_PADDING_RECT,
+            D2D1_PROPERTY_TYPE_VECTOR4, (const BYTE *)&vec4, sizeof(vec4));
+    ok(hr == S_OK, "Got unexpected hr %#lx, iteration %u.\n", hr, i);
+    vec4 = effect_get_vec4_prop(effect, D2D1_ATLAS_PROP_INPUT_PADDING_RECT);
+    ok(vec4.x == 1.0f && vec4.y == 2.0f && vec4.z == 3.0f && vec4.w == 4.0f,
+            "Unexpected value {%.8e,%.8e,%.8e,%.8e}.\n", vec4.x, vec4.y, vec4.z, vec4.w);
+
+    ID2D1Effect_Release(effect);
+    release_test_context(&ctx);
+}
+
 static void test_effect_color_management(BOOL d3d11)
 {
     static const struct effect_property properties[] =
@@ -18550,6 +18614,7 @@ START_TEST(d2d1)
     queue_d3d10_test(test_effect_premultiply);
     queue_d3d10_test(test_effect_3d_transform);
     queue_d3d10_test(test_effect_color_management);
+    queue_d3d10_test(test_effect_atlas);
     queue_test(test_transform_graph);
     queue_test(test_offset_transform);
     queue_test(test_blend_transform);

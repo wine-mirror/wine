@@ -1966,6 +1966,45 @@ static HRESULT __stdcall color_management_factory(IUnknown **effect)
     return d2d_effect_create_impl(effect, &properties, sizeof(properties));
 }
 
+static const WCHAR atlas_description[] =
+L"<?xml version='1.0'?>                                         \
+  <Effect>                                                      \
+    <Property name='DisplayName' type='string' value='Atlas'/>  \
+    <Property name='Author'      type='string' value='The Wine Project'/> \
+    <Property name='Category'    type='string' value='Stub'/>   \
+    <Property name='Description' type='string' value='Atlas'/>  \
+    <Inputs>                                                    \
+      <Input name='Source'/>                                    \
+    </Inputs>                                                   \
+    <Property name='InputRect' type='vector4' />                \
+    <Property name='InputPaddingRect' type='vector4' />         \
+  </Effect>";
+
+struct atlas_properties
+{
+    D2D1_VECTOR_4F input_rect;
+    D2D1_VECTOR_4F input_padding_rect;
+};
+
+EFFECT_PROPERTY_RW(atlas, input_rect, VECTOR4)
+EFFECT_PROPERTY_RW(atlas, input_padding_rect, VECTOR4)
+
+static const D2D1_PROPERTY_BINDING atlas_bindings[] =
+{
+    { L"InputRect", BINDING_RW(atlas, input_rect) },
+    { L"InputPaddingRect", BINDING_RW(atlas, input_padding_rect) },
+};
+
+static HRESULT __stdcall atlas_factory(IUnknown **effect)
+{
+    static const struct atlas_properties properties =
+    {
+        .input_rect = { 0.0f, 0.0f, INFINITY, INFINITY },
+        .input_padding_rect = { 0.0f, 0.0f, INFINITY, INFINITY },
+    };
+    return d2d_effect_create_impl(effect, &properties, sizeof(properties));
+}
+
 void d2d_effects_init_builtins(struct d2d_factory *factory)
 {
     static const struct builtin_description
@@ -2000,6 +2039,7 @@ void d2d_effects_init_builtins(struct d2d_factory *factory)
         { &CLSID_D2D1Premultiply, X(premultiply) },
         { &CLSID_D2D13DTransform, X2(_3d_transform) },
         { &CLSID_D2D1ColorManagement, X2(color_management) },
+        { &CLSID_D2D1Atlas, X2(atlas) },
 #undef X2
 #undef X
     };
