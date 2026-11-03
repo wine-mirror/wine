@@ -2005,6 +2005,40 @@ static HRESULT __stdcall atlas_factory(IUnknown **effect)
     return d2d_effect_create_impl(effect, &properties, sizeof(properties));
 }
 
+static const WCHAR tile_description[] =
+L"<?xml version='1.0'?>                                         \
+  <Effect>                                                      \
+    <Property name='DisplayName' type='string' value='Tile'/>   \
+    <Property name='Author'      type='string' value='The Wine Project'/> \
+    <Property name='Category'    type='string' value='Stub'/>   \
+    <Property name='Description' type='string' value='Tile'/>   \
+    <Inputs>                                                    \
+      <Input name='Source'/>                                    \
+    </Inputs>                                                   \
+    <Property name='Rect' type='vector4' />                     \
+  </Effect>";
+
+struct tile_properties
+{
+    D2D1_VECTOR_4F rect;
+};
+
+EFFECT_PROPERTY_RW(tile, rect, VECTOR4)
+
+static const D2D1_PROPERTY_BINDING tile_bindings[] =
+{
+    { L"Rect", BINDING_RW(tile, rect) },
+};
+
+static HRESULT __stdcall tile_factory(IUnknown **effect)
+{
+    static const struct tile_properties properties =
+    {
+        .rect = { 0.0f, 0.0f, 100.0f, 100.0f },
+    };
+    return d2d_effect_create_impl(effect, &properties, sizeof(properties));
+}
+
 void d2d_effects_init_builtins(struct d2d_factory *factory)
 {
     static const struct builtin_description
@@ -2040,6 +2074,7 @@ void d2d_effects_init_builtins(struct d2d_factory *factory)
         { &CLSID_D2D13DTransform, X2(_3d_transform) },
         { &CLSID_D2D1ColorManagement, X2(color_management) },
         { &CLSID_D2D1Atlas, X2(atlas) },
+        { &CLSID_D2D1Tile, X2(tile) },
 #undef X2
 #undef X
     };
