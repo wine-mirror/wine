@@ -251,7 +251,7 @@ HRESULT __RPC_STUB IParentAndItem_GetParentAndItem_Proxy(
 HRESULT CALLBACK IEnumObjects_Next_Proxy(IEnumObjects *This, ULONG celt, REFIID riid, void **rgelt, ULONG *pceltFetched)
 {
     ULONG fetched;
-    TRACE("(%p)->(%ld, %p, %p, %p)\n", This, celt, debugstr_guid(riid), rgelt, pceltFetched);
+    TRACE("(%p)->(%ld, %s, %p, %p)\n", This, celt, debugstr_guid(riid), rgelt, pceltFetched);
     if (!pceltFetched) pceltFetched = &fetched;
     return IEnumObjects_RemoteNext_Proxy(This, celt, riid, rgelt, pceltFetched);
 }
@@ -259,7 +259,7 @@ HRESULT CALLBACK IEnumObjects_Next_Proxy(IEnumObjects *This, ULONG celt, REFIID 
 HRESULT __RPC_STUB IEnumObjects_Next_Stub(IEnumObjects *This, ULONG celt, REFIID riid, void **rgelt, ULONG *pceltFetched)
 {
     HRESULT hr;
-    TRACE("(%p)->(%ld, %p, %p, %p)\n", This, celt, debugstr_guid(riid), rgelt, pceltFetched);
+    TRACE("(%p)->(%ld, %s, %p, %p)\n", This, celt, debugstr_guid(riid), rgelt, pceltFetched);
     *pceltFetched = 0;
     hr = IEnumObjects_Next(This, celt, riid, rgelt, pceltFetched);
     return hr;
