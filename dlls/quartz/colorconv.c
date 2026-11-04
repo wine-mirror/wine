@@ -38,6 +38,8 @@ struct color_converter
     struct strmbase_sink sink;
 
     struct SwsContext *sws_ctx;
+    AVFrame input_frame;
+    AVFrame output_frame;
 };
 
 struct subtype
@@ -142,6 +144,25 @@ static HRESULT color_sink_connect(struct strmbase_sink *iface, IPin *peer, const
         return VFW_E_INVALIDMEDIATYPE;
 }
 
+static void color_converter_cleanup(struct color_converter *filter)
+{
+    av_frame_unref(&filter->output_frame);
+    av_frame_unref(&filter->input_frame);
+    sws_free_context(&filter->sws_ctx);
+}
+
+static void video_frame_init_from_format(AVFrame *frame, enum AVPixelFormat format, int width, int height)
+{
+    frame->format = format;
+    frame->width = width;
+    frame->height = height;
+    frame->color_range = AVCOL_RANGE_UNSPECIFIED;
+    frame->color_primaries = AVCOL_PRI_UNSPECIFIED;
+    frame->color_trc = AVCOL_TRC_UNSPECIFIED;
+    frame->colorspace = AVCOL_SPC_UNSPECIFIED;
+    frame->chroma_location = AVCHROMA_LOC_UNSPECIFIED;
+}
+
 static HRESULT create_context(struct color_converter *filter)
 {
     const struct subtype *sink_subtype, *source_subtype;
@@ -161,6 +182,14 @@ static HRESULT create_context(struct color_converter *filter)
     if (!sws_ctx)
         return E_OUTOFMEMORY;
 
+    video_frame_init_from_format(&filter->input_frame, sink_subtype->ff_fmt, width, height);
+    if ((ret = av_frame_get_buffer(&filter->input_frame, 0)) < 0)
+        goto failed;
+
+    video_frame_init_from_format(&filter->output_frame, source_subtype->ff_fmt, width, height);
+    if ((ret = av_frame_get_buffer(&filter->output_frame, 0)) < 0)
+        goto failed;
+
     av_opt_set(sws_ctx, "sws_flags", "neighbor", 0);
     av_opt_set_int(sws_ctx, "threads", 0, 0);
     av_opt_set_int(sws_ctx, "srcw", width, 0);
@@ -179,6 +208,11 @@ static HRESULT create_context(struct color_converter *filter)
     }
 
     return S_OK;
+
+failed:
+    ERR("ret %d\n", ret);
+    color_converter_cleanup(filter);
+    return E_FAIL;
 }
 
 static HRESULT WINAPI color_source_DecideBufferSize(
@@ -205,84 +239,179 @@ static HRESULT WINAPI color_source_DecideBufferSize(
 
 static void media_sample_release(void *opaque, uint8_t *data)
 {
-    IMediaSample_Release((IMediaSample *)opaque);
+    IMediaSample *media_sample = opaque;
+
+    IMediaSample_Release(media_sample);
 }
 
 static AVBufferRef *buffer_from_media_sample(IMediaSample *media_sample, int flags)
 {
-    BYTE *buff;
-    LONG size;
+    AVBufferRef *buffer;
+    HRESULT hr;
+    DWORD size;
+    BYTE *data;
 
-    if (FAILED(IMediaSample_GetPointer(media_sample, (BYTE **)&buff)))
+    if (FAILED(hr = IMediaSample_GetPointer(media_sample, &data)))
         return NULL;
 
     size = IMediaSample_GetSize(media_sample);
+
+    if (!(buffer = av_buffer_create(data, size, media_sample_release, media_sample, flags)))
+        return NULL;
+
     IMediaSample_AddRef(media_sample);
-    return av_buffer_create(buff, size, media_sample_release, media_sample, flags);
+
+    return buffer;
 }
 
-static HRESULT create_av_frame(AVFrame **ret_frame, IMediaSample *media_sample, int flags,
-        const AM_MEDIA_TYPE *media_type, LONG height)
+static int fill_arrays_with_format(uint8_t *planes[4], int strides[4], AVBufferRef *buffer,
+        const AM_MEDIA_TYPE *mt)
+{
+    const struct subtype *subtype;
+    enum AVPixelFormat pix_fmt;
+    BITMAPINFOHEADER *header;
+    UINT width, height;
+    int size;
+
+    subtype = get_subtype(mt);
+    header = &((VIDEOINFOHEADER *)mt->pbFormat)->bmiHeader;
+    pix_fmt = subtype->ff_fmt;
+    width = header->biWidth;
+    height = labs(header->biHeight);
+
+    size = av_image_fill_arrays(planes, strides, buffer->data, pix_fmt, width, height, 1);
+    TRACE("buffer %p / %#Ix size %d, planes %p,%p,%p strides %d,%d,%d\n", buffer->data, buffer->size,
+            size, planes[0], planes[1], planes[2], strides[0], strides[1], strides[2]);
+    if (size > buffer->size)
+    {
+        ERR("linesize %u,%u,%u,%u size %#x buffer %#Ix\n", strides[0], strides[1],
+                strides[2], strides[3], size, buffer->size);
+        return -1;
+    }
+
+    if (header->biHeight > 0)
+    {
+        planes[0] = planes[0] + strides[0] * (height - 1);
+        strides[0] = -strides[0];
+    }
+
+    TRACE("buffer %p / %#Ix size %d, planes %p,%p,%p strides %d,%d,%d\n", buffer->data, buffer->size,
+            size, planes[0], planes[1], planes[2], strides[0], strides[1], strides[2]);
+    return size;
+}
+
+static BOOL check_buffer_padding(const AVBufferRef *buffer, int image_size, int padding_size)
+{
+    SYSTEM_INFO sys_info;
+    DWORD page_mask;
+
+    if (av_buffer_is_writable(buffer))
+        return TRUE;
+
+    if (buffer->size >= image_size + padding_size)
+        return TRUE;
+
+    GetSystemInfo(&sys_info);
+    page_mask = sys_info.dwPageSize - 1;
+
+    return (((uintptr_t)buffer->data + image_size - 1) & ~page_mask)
+            == (((uintptr_t)buffer->data + image_size + padding_size - 1) & ~page_mask);
+}
+
+static BOOL check_arrays_alignment(uint8_t *planes[4], int strides[4], int size, int align)
+{
+    if (size % align)
+        return FALSE;
+    for (int i = 0; i < 4; i++)
+        if ((UINT_PTR)planes[i] % align)
+            return FALSE;
+    for (int i = 0; i < 4; i++)
+        if (strides[i] % align)
+            return FALSE;
+    return TRUE;
+}
+
+static const char *debugstr_avframe(AVFrame *frame)
+{
+    return wine_dbg_sprintf("fmt %s %dx%d stride %d", av_get_pix_fmt_name(frame->format),
+            frame->width, frame->height, frame->linesize[0]);
+}
+
+static int video_frame_wrap_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt, LONG height, AVBufferRef *buffer)
 {
     const struct subtype *subtype;
     BITMAPINFOHEADER *header;
-    AVBufferRef *buffer;
-    AVFrame *frame;
-    int ret;
+    int size;
 
-    frame = av_frame_alloc();
-    if (!frame)
-        return E_OUTOFMEMORY;
+    TRACE("frame %p, mt %p, buffer %p\n", frame, mt, buffer);
 
-    *ret_frame = frame;
+    subtype = get_subtype(mt);
+    header = &((VIDEOINFOHEADER *)mt->pbFormat)->bmiHeader;
 
-    if (!(buffer = buffer_from_media_sample(media_sample, flags)))
+    video_frame_init_from_format(frame, subtype->ff_fmt, header->biWidth, height);
+
+    if ((size = fill_arrays_with_format(frame->data, frame->linesize, buffer, mt)) < 0)
+        return size;
+    /* swscale requires 16byte padding on the input buffer */
+    if (!check_buffer_padding(buffer, size, 16))
     {
-        av_frame_free(ret_frame);
-        return E_OUTOFMEMORY;
+        ERR("frame %s isn't padded with 16 bytes\n", debugstr_avframe(frame));
+        return -1;
+    }
+    /* swscale requires 16byte alignment for data pointers when SSE2 optimizations are used. */
+    if (!check_arrays_alignment(frame->data, frame->linesize, size, 16))
+    {
+        ERR("frame %s isn't aligned to 16 bytes\n", debugstr_avframe(frame));
+        return -1;
     }
 
-    header = &((VIDEOINFOHEADER *)media_type->pbFormat)->bmiHeader;
-    subtype = get_subtype(media_type);
+    frame->opaque = (void *)-1;
+    frame->buf[0] = av_buffer_ref(buffer);
+    frame->extended_data = frame->data;
+    return size;
+}
 
-    frame->buf[0] = buffer;
-    frame->format = subtype->ff_fmt;
-    frame->width = header->biWidth;
-    frame->height = height;
+static int video_frame_copy_from_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt, AVBufferRef *buffer)
+{
+    int size, input_strides[4];
+    UINT8 *input_planes[4];
 
-    if ((ret = av_image_fill_arrays((uint8_t **)frame->data, (int *)frame->linesize, frame->buf[0]->data, frame->format,
-            frame->width, frame->height, 4)) < 0)
-    {
-        av_frame_free(ret_frame);
-        ERR("av_image_fill_arrays returned %d.\n", ret);
-        return E_FAIL;
-    }
+    ERR("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
 
-    /* Move to first scan line, as Windows always blits from/to the top left rect */
-    if (header->biHeight > 0)
-    {
-        frame->data[0] += frame->linesize[0] * (header->biHeight - 1);
-        frame->linesize[0] = -frame->linesize[0];
-    }
+    size = fill_arrays_with_format(input_planes, input_strides, buffer, mt);
+    av_image_copy(frame->data, frame->linesize, (const UINT8 **)input_planes, input_strides,
+            frame->format, frame->width, frame->height);
 
-    return S_OK;
+    return size;
+}
+
+static int video_frame_copy_to_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt, AVBufferRef *buffer)
+{
+    int size, output_strides[4];
+    UINT8 *output_planes[4];
+
+    ERR("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
+
+    size = fill_arrays_with_format(output_planes, output_strides, buffer, mt);
+    av_image_copy(output_planes, output_strides, (const UINT8 **)frame->data, frame->linesize,
+            frame->format, frame->width, frame->height);
+
+    return size;
 }
 
 static HRESULT WINAPI color_sink_Receive(struct strmbase_sink *iface, IMediaSample *src_sample)
 {
     struct color_converter *filter = impl_from_strmbase_filter(iface->pin.filter);
     BITMAPINFOHEADER *sink_header, *source_header;
+    AVFrame input_frame = {0}, output_frame = {0};
     LONG output_image_size, dst_stride, height;
-    AVFrame *input_frame, *output_frame;
     IMediaSample *dst_sample;
     LONGLONG start, stop;
+    AVBufferRef *buffer;
     AM_MEDIA_TYPE *mt;
-    BYTE *dst_buff;
     LONG dst_size;
+    int ret, size;
     HRESULT hr;
-    int ret;
-
-    input_frame = output_frame = NULL;
 
     /* We do not expect pin connection state to change while the filter is
      * running. This guarantee is necessary, since otherwise we would have to
@@ -336,12 +465,6 @@ static HRESULT WINAPI color_sink_Receive(struct strmbase_sink *iface, IMediaSamp
         return hr;
     }
 
-    if (FAILED(hr = IMediaSample_GetPointer(dst_sample, (BYTE **)&dst_buff)))
-    {
-        ERR("Failed to get output buffer pointer, hr %#lx.\n", hr);
-        goto out;
-    }
-
     /* Handle dynamic format change of output sample. */
     if ((hr = IMediaSample_GetMediaType(dst_sample, &mt)) == S_OK)
     {
@@ -351,7 +474,7 @@ static HRESULT WINAPI color_sink_Receive(struct strmbase_sink *iface, IMediaSamp
             FreeMediaType(&filter->source.pin.mt);
             filter->source.pin.mt = *mt;
             CoTaskMemFree(mt);
-            sws_freeContext(filter->sws_ctx);
+            color_converter_cleanup(filter);
             if (FAILED(hr = create_context(filter)))
             {
                 ERR("Failed create context %#lx.\n", hr);
@@ -390,20 +513,52 @@ static HRESULT WINAPI color_sink_Receive(struct strmbase_sink *iface, IMediaSamp
     else
         IMediaSample_SetTime(dst_sample, NULL, NULL);
 
-    if (FAILED(hr = create_av_frame(&input_frame, src_sample, AV_BUFFER_FLAG_READONLY, &filter->sink.pin.mt, height)))
+    if (!(buffer = buffer_from_media_sample(src_sample, AV_BUFFER_FLAG_READONLY)))
+    {
+        hr = E_OUTOFMEMORY;
         goto out;
+    }
 
-    if (FAILED(hr = create_av_frame(&output_frame, dst_sample, 0, &filter->source.pin.mt, height)))
-        goto out;
-
-    ret = sws_scale_frame(filter->sws_ctx, output_frame, input_frame);
-
-    av_frame_free(&input_frame);
-    av_frame_free(&output_frame);
+    if ((ret = video_frame_wrap_buffer(&input_frame, &filter->sink.pin.mt, height, buffer)) < 0)
+    {
+        ret = video_frame_copy_from_buffer(&filter->input_frame, &filter->sink.pin.mt, buffer);
+        av_frame_move_ref(&input_frame, &filter->input_frame);
+    }
+    av_buffer_unref(&buffer);
 
     if (ret < 0)
     {
-        ERR("sws_scale_frame returned %d.\n", ret);
+        ERR("video_frame_copy_from_buffer ret %d (%s)\n", -ret, av_err2str(ret));
+        hr = E_FAIL;
+        goto out;
+    }
+
+    if (!(buffer = buffer_from_media_sample(dst_sample, 0)))
+    {
+        hr = E_OUTOFMEMORY;
+        goto out;
+    }
+    if ((size = video_frame_wrap_buffer(&output_frame, &filter->source.pin.mt, height, buffer)) < 0)
+        av_frame_move_ref(&output_frame, &filter->output_frame);
+
+    TRACE("input %s output %s\n", debugstr_avframe(&input_frame), debugstr_avframe(&output_frame));
+
+    if ((ret = sws_scale_frame(filter->sws_ctx, &output_frame, &input_frame)) < 0)
+    {
+        ERR("sws_scale_frame ret %d (%s)\n", -ret, av_err2str(ret));
+        hr = E_FAIL;
+        av_buffer_unref(&buffer);
+        goto out;
+    }
+
+    if (size < 0)
+        ret = video_frame_copy_to_buffer(&output_frame, &filter->source.pin.mt, buffer);
+
+    av_buffer_unref(&buffer);
+
+    if (ret < 0)
+    {
+        ERR("video_frame_copy_to_buffer ret %d (%s)\n", -ret, av_err2str(ret));
         hr = E_FAIL;
         goto out;
     }
@@ -420,8 +575,16 @@ static HRESULT WINAPI color_sink_Receive(struct strmbase_sink *iface, IMediaSamp
 
 out:
     IMediaSample_Release(dst_sample);
-    av_frame_free(&input_frame);
-    av_frame_free(&output_frame);
+
+    if (input_frame.opaque)
+        av_frame_unref(&input_frame);
+    else if (input_frame.buf[0])
+        av_frame_move_ref(&filter->input_frame, &input_frame);
+
+    if (output_frame.opaque)
+        av_frame_unref(&output_frame);
+    else if (output_frame.buf[0])
+        av_frame_move_ref(&filter->output_frame, &output_frame);
 
     return hr;
 }
@@ -623,7 +786,7 @@ static HRESULT color_cleanup_stream(struct strmbase_filter *iface)
     if (!filter->source.pin.peer)
         return S_OK;
 
-    sws_freeContext(filter->sws_ctx);
+    color_converter_cleanup(filter);
 
     IMemAllocator_Decommit(filter->source.pAllocator);
 
