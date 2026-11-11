@@ -34,16 +34,22 @@ static CRITICAL_SECTION_DEBUG random_debug =
 };
 static CRITICAL_SECTION random_cs = { &random_debug, -1, 0, 0, 0, 0 };
 
-#define MAX_CPUS 256
-static char random_buf[sizeof(SYSTEM_INTERRUPT_INFORMATION) * MAX_CPUS];
+static char *random_buf;
 static ULONG random_len;
 static ULONG random_pos;
 
 /* FIXME: assumes interrupt information provides sufficient randomness */
+/* caller must hold random_cs */
 static BOOL fill_random_buffer(void)
 {
-    ULONG len = sizeof(SYSTEM_INTERRUPT_INFORMATION) * min( NtCurrentTeb()->Peb->NumberOfProcessors, MAX_CPUS );
+    ULONG len = sizeof(SYSTEM_INTERRUPT_INFORMATION) * NtCurrentTeb()->Peb->NumberOfProcessors;
     NTSTATUS status;
+
+    if (!random_buf && !(random_buf = malloc( len )))
+    {
+        ERR( "failed to allocate %lu bytes for random buffer\n", len );
+        return FALSE;
+    }
 
     if ((status = NtQuerySystemInformation( SystemInterruptInformation, random_buf, len, NULL )))
     {
@@ -53,6 +59,15 @@ static BOOL fill_random_buffer(void)
     random_len = len;
     random_pos = 0;
     return TRUE;
+}
+
+static void free_random_buffer(void)
+{
+    if (!random_buf)
+        return;
+
+    SecureZeroMemory( random_buf, random_len );
+    free( random_buf );
 }
 
 /******************************************************************************
@@ -136,4 +151,19 @@ NTSTATUS WINAPI SystemFunction041( void *memory, ULONG length, ULONG flags )
 {
     FIXME( "(%p, %lu, %#lx): stub [RtlDecryptMemory]\n", memory, length, flags );
     return STATUS_SUCCESS;
+}
+
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, PVOID reserved)
+{
+    switch (reason)
+    {
+        case DLL_PROCESS_ATTACH:
+            DisableThreadLibraryCalls(instance);
+            break;
+        case DLL_PROCESS_DETACH:
+            if (reserved) break;
+            free_random_buffer();
+            break;
+    }
+    return TRUE;
 }
