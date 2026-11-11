@@ -22,6 +22,8 @@
 
 #include "windef.h"
 #include "winbase.h"
+#include "mstcpip.h"
+#include "ws2tcpip.h"
 #include "wine/debug.h"
 
 WINE_DEFAULT_DEBUG_CHANNEL(fwpuclnt);
@@ -128,4 +130,11 @@ DWORD WINAPI FwpmFilterAdd0(HANDLE engineHandle, void* filter, PSECURITY_DESCRIP
 {
     FIXME("(%p, %p, %p, %p) stub\n", engineHandle, filter, security, pFilterId);
     return RPC_S_CANNOT_SUPPORT;
+}
+
+int WINAPI WSASetSocketSecurity(SOCKET socket, const SOCKET_SECURITY_SETTINGS *settings, ULONG len,
+  LPWSAOVERLAPPED overlapped, LPWSAOVERLAPPED_COMPLETION_ROUTINE completion)
+{
+    FIXME("(%p, %lu, %p, %p)\n", settings, len, overlapped, completion);
+    return 0;
 }

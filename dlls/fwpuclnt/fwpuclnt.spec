@@ -135,7 +135,7 @@
 @ stub WSAQuerySocketSecurity
 @ stub WSARevertImpersonation
 @ stub WSASetSocketPeerTargetName
-@ stub WSASetSocketSecurity
+@ stdcall WSASetSocketSecurity(ptr ptr long ptr ptr)
 @ stub WfpClearIpsecProposal
 @ stub WfpFillIkeProposal
 @ stub WfpFillIpsecProposal
