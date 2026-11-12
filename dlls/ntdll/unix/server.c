@@ -1520,6 +1520,16 @@ static void init_wineserver_port(void)
     send_mach_port( mach_task_self(), 1 );
 }
 
+/***********************************************************************
+ *           wine_server_send_mach_port
+ *
+ * Send a mach port to the server.
+ */
+void wine_server_send_mach_port( mach_port_t port )
+{
+    send_mach_port( port, port );
+}
+
 #endif  /* __APPLE__ */
 
 

@@ -113,6 +113,43 @@ void init_tracing_mechanism(void)
     mach_port_deallocate( mach_task_self(), bp );
 }
 
+static struct inflight_port *find_inflight_port( struct thread *thread, mach_port_t client )
+{
+    struct inflight_port *it, *ports = thread->inflight_ports;
+    for (it = ports; it < ports + MAX_INFLIGHT_PORTS; it++) if (it->client == client) return it;
+    return NULL;
+}
+
+/* add a mach port to the inflight list */
+static void thread_add_inflight_mach_port( struct thread *thread, mach_port_t client, mach_port_t server )
+{
+    struct inflight_port *port, new = { .client = client, .server = server };
+
+    if (!MACH_PORT_VALID(server)) return;
+    if (!MACH_PORT_VALID(client))
+    {
+        mach_port_deallocate( mach_task_self(), server );
+        return;
+    }
+
+    /* first check if we already have an entry for this port */
+    if ((port = find_inflight_port( thread, client )))
+    {
+        mach_port_deallocate( mach_task_self(), port->server );
+        *port = new;
+        return;
+    }
+
+    /* now find a free spot to store it */
+    if ((port = find_inflight_port( thread, MACH_PORT_NULL )))
+    {
+        *port = new;
+        return;
+    }
+
+    fatal_error( "%04x: inflight port array is full\n", thread->id );
+}
+
 /* receive a mach port from a client process */
 static int receive_mach_port( struct process *process )
 {
@@ -143,7 +180,7 @@ static int receive_mach_port( struct process *process )
     if (msg.header.msgh_size != offsetof(typeof(msg), trailer)) return 0;
     if (!MACH_PORT_VALID(port = msg.header.msgh_remote_port)) return 0;
 
-    if (!(thread = get_thread_from_id( msg.tid )) || thread->process->trace_data)
+    if (!(thread = get_thread_from_id( msg.tid )) || thread->process != process || thread->state == TERMINATED)
     {
         if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d bad thread id\n", msg.tid, msg.handle, port );
         mach_port_deallocate( mach_task_self(), port );
@@ -151,10 +188,46 @@ static int receive_mach_port( struct process *process )
     else
     {
         if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d\n", thread->id, msg.handle, port );
-        thread->process->trace_data = port;
+        thread_add_inflight_mach_port( thread, msg.handle, port );
     }
     if (thread) release_object( thread );
     return 0;
+}
+
+static void clear_inflight_port( struct inflight_port *port )
+{
+    port->client = port->server = MACH_PORT_NULL;
+}
+
+/* get an inflight mach port and purge it from the list */
+/* the mach port must be closed when no longer used */
+mach_port_t thread_get_inflight_mach_port( struct thread *thread, mach_port_t client )
+{
+    struct inflight_port *port;
+
+    if (!MACH_PORT_VALID(client)) return MACH_PORT_NULL;
+
+    do
+    {
+        if ((port = find_inflight_port( thread, client )))
+        {
+            mach_port_t ret = port->server;
+            clear_inflight_port( port );
+            return ret;
+        }
+    } while (!receive_mach_port( thread->process ));  /* in case it is still in the socket buffer */
+    return MACH_PORT_NULL;
+}
+
+/* close and reset any pending inflight mach port */
+void thread_clear_mach_ports( struct thread *thread )
+{
+    for (int i = 0; i < MAX_INFLIGHT_PORTS; i++)
+    {
+        mach_port_t port = thread->inflight_ports[i].server;
+        if (MACH_PORT_VALID(port)) mach_port_deallocate( mach_task_self(), port );
+        clear_inflight_port( thread->inflight_ports + i );
+    }
 }
 
 /* initialize the per-process tracing mechanism */
@@ -163,7 +236,7 @@ void init_process_tracing( struct process *process )
     struct thread *thread;
     int pid;
 
-    while (!process->trace_data && !receive_mach_port( process )) /* nothing */;
+    process->trace_data = thread_get_inflight_mach_port( current, 1 );
 
     if (pid_for_task( process->trace_data, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process != process)
     {
