@@ -1475,11 +1475,12 @@ static int server_connect(void)
 #include <servers/bootstrap.h>
 
 extern NTSTATUS apple_spawn_main_thread(void);
+static mach_port_t wineserver_port;
 
 /* send our task port to the server */
-static void send_server_task_port(void)
+static void init_wineserver_port(void)
 {
-    mach_port_t bootstrap_port, wineserver_port;
+    mach_port_t bootstrap_port;
     mach_msg_return_t mret;
     kern_return_t kret;
 
@@ -1509,8 +1510,6 @@ static void send_server_task_port(void)
     mret = mach_msg_send(&msg.header);
     if (mret != MACH_MSG_SUCCESS)
         server_protocol_error( "mach_msg_send failed: 0x%08x\n", mret );
-
-    mach_port_deallocate(mach_task_self(), wineserver_port);
 }
 #endif  /* __APPLE__ */
 
@@ -1740,7 +1739,7 @@ void server_init_process_done(void)
     close( initial_cwd );
 
 #ifdef __APPLE__
-    send_server_task_port();
+    init_wineserver_port();
     if ((status = apple_spawn_main_thread()))
         ERR("Failed to spawn main thread, status %x\n", status);
 #endif
