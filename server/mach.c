@@ -113,42 +113,50 @@ void init_tracing_mechanism(void)
     mach_port_deallocate( mach_task_self(), bp );
 }
 
-/* initialize the per-process tracing mechanism */
-void init_process_tracing( struct process *process )
+/* receive a mach port from a client process */
+static int receive_mach_port( struct process *process )
 {
-    mach_msg_return_t ret;
     int pid;
     struct
     {
         mach_msg_header_t           header;
         mach_msg_trailer_t          trailer; /* only present on receive */
     } msg;
+    struct thread *thread;
+    mach_msg_return_t ret;
+    mach_port_t port;
 
-    for (;;)
+    ret = mach_msg( &msg.header, MACH_RCV_MSG|MACH_RCV_TIMEOUT, 0, sizeof(msg),
+                    server_mach_port, 0, 0 );
+    if (ret)
     {
-        ret = mach_msg( &msg.header, MACH_RCV_MSG|MACH_RCV_TIMEOUT, 0, sizeof(msg),
-                        server_mach_port, 0, 0 );
-        if (ret)
-        {
-            if (ret != MACH_RCV_TIMED_OUT && debug_level)
-                fprintf( stderr, "warning: mach port receive failed with %x\n", ret );
-            return;
-        }
-
-        /* if anything in the message is invalid, ignore it */
-        if (msg.header.msgh_size != offsetof(typeof(msg), trailer)) continue;
-        if (!MACH_PORT_VALID(msg.header.msgh_remote_port)) continue;
-
-        if (!pid_for_task( msg.header.msgh_remote_port, &pid ))
-        {
-            struct thread *thread = get_thread_from_pid( pid );
-
-            if (thread && !thread->process->trace_data)
-                thread->process->trace_data = msg.header.msgh_remote_port;
-            else
-                mach_port_deallocate( mach_task_self(), msg.header.msgh_remote_port );
-        }
+        if (ret != MACH_RCV_TIMED_OUT && debug_level)
+            fprintf( stderr, "warning: mach port receive failed with %x\n", ret );
+        return -1;
     }
+
+    /* if anything in the message is invalid, ignore it */
+    if (msg.header.msgh_size != offsetof(typeof(msg), trailer)) return 0;
+    if (!MACH_PORT_VALID(port = msg.header.msgh_remote_port)) return 0;
+
+    if (pid_for_task( port, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process->trace_data)
+    {
+        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d bad thread id\n", pid, 0, port );
+        mach_port_deallocate( mach_task_self(), port );
+    }
+    else
+    {
+        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d\n", thread->id, 0, port );
+        thread->process->trace_data = port;
+    }
+    return 0;
+}
+
+/* initialize the per-process tracing mechanism */
+void init_process_tracing( struct process *process )
+{
+    while (!receive_mach_port( process )) /* nothing */;
+
     /* On Mach thread priorities depend on having the process port available, so
      * reapply all thread priorities here after process tracing is initialized */
     set_process_base_priority( process, process->base_priority );
