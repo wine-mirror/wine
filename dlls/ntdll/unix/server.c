@@ -1477,16 +1477,27 @@ static int server_connect(void)
 extern NTSTATUS apple_spawn_main_thread(void);
 static mach_port_t wineserver_port;
 
+static void send_mach_port( mach_port_t port )
+{
+    struct
+    {
+        mach_msg_header_t           header;
+    } msg;
+    mach_msg_return_t ret;
+
+    msg.header.msgh_bits        = MACH_MSGH_BITS_SET_PORTS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_COPY_SEND, 0);
+    msg.header.msgh_size        = sizeof(msg);
+    msg.header.msgh_remote_port = wineserver_port;
+    msg.header.msgh_local_port  = port;
+
+    if ((ret = mach_msg_send( &msg.header ))) server_protocol_error( "mach_msg_send failed: 0x%08x\n", ret );
+}
+
 /* send our task port to the server */
 static void init_wineserver_port(void)
 {
     mach_port_t bootstrap_port;
-    mach_msg_return_t mret;
     kern_return_t kret;
-
-    struct {
-        mach_msg_header_t           header;
-    } msg;
 
     if (task_get_bootstrap_port(mach_task_self(), &bootstrap_port) != KERN_SUCCESS) return;
 
@@ -1502,15 +1513,9 @@ static void init_wineserver_port(void)
 
     mach_port_deallocate(mach_task_self(), bootstrap_port);
 
-    msg.header.msgh_bits        = MACH_MSGH_BITS_SET_PORTS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_COPY_SEND, 0);
-    msg.header.msgh_size        = sizeof(msg);
-    msg.header.msgh_remote_port = wineserver_port;
-    msg.header.msgh_local_port  = mach_task_self();
-
-    mret = mach_msg_send(&msg.header);
-    if (mret != MACH_MSG_SUCCESS)
-        server_protocol_error( "mach_msg_send failed: 0x%08x\n", mret );
+    send_mach_port( mach_task_self() );
 }
+
 #endif  /* __APPLE__ */
 
 
