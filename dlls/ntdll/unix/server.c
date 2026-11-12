@@ -1477,11 +1477,13 @@ static int server_connect(void)
 extern NTSTATUS apple_spawn_main_thread(void);
 static mach_port_t wineserver_port;
 
-static void send_mach_port( mach_port_t port )
+static void send_mach_port( mach_port_t port, obj_handle_t handle )
 {
     struct
     {
         mach_msg_header_t           header;
+        obj_handle_t                handle;
+        unsigned int                tid;
     } msg;
     mach_msg_return_t ret;
 
@@ -1489,6 +1491,8 @@ static void send_mach_port( mach_port_t port )
     msg.header.msgh_size        = sizeof(msg);
     msg.header.msgh_remote_port = wineserver_port;
     msg.header.msgh_local_port  = port;
+    msg.handle = handle;
+    msg.tid = GetCurrentThreadId();
 
     if ((ret = mach_msg_send( &msg.header ))) server_protocol_error( "mach_msg_send failed: 0x%08x\n", ret );
 }
@@ -1513,7 +1517,7 @@ static void init_wineserver_port(void)
 
     mach_port_deallocate(mach_task_self(), bootstrap_port);
 
-    send_mach_port( mach_task_self() );
+    send_mach_port( mach_task_self(), 1 );
 }
 
 #endif  /* __APPLE__ */

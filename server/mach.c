@@ -116,10 +116,11 @@ void init_tracing_mechanism(void)
 /* receive a mach port from a client process */
 static int receive_mach_port( struct process *process )
 {
-    int pid;
     struct
     {
         mach_msg_header_t           header;
+        obj_handle_t                handle;
+        unsigned int                tid;
         mach_msg_trailer_t          trailer; /* only present on receive */
     } msg;
     struct thread *thread;
@@ -142,23 +143,34 @@ static int receive_mach_port( struct process *process )
     if (msg.header.msgh_size != offsetof(typeof(msg), trailer)) return 0;
     if (!MACH_PORT_VALID(port = msg.header.msgh_remote_port)) return 0;
 
-    if (pid_for_task( port, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process->trace_data)
+    if (!(thread = get_thread_from_id( msg.tid )) || thread->process->trace_data)
     {
-        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d bad thread id\n", pid, 0, port );
+        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d bad thread id\n", msg.tid, msg.handle, port );
         mach_port_deallocate( mach_task_self(), port );
     }
     else
     {
-        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d\n", thread->id, 0, port );
+        if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d\n", thread->id, msg.handle, port );
         thread->process->trace_data = port;
     }
+    if (thread) release_object( thread );
     return 0;
 }
 
 /* initialize the per-process tracing mechanism */
 void init_process_tracing( struct process *process )
 {
+    struct thread *thread;
+    int pid;
+
     while (!process->trace_data && !receive_mach_port( process )) /* nothing */;
+
+    if (pid_for_task( process->trace_data, &pid ) || !(thread = get_thread_from_pid( pid )) || thread->process != process)
+    {
+        fprintf( stderr, "Protocol error: process %04x: invalid process port %d", process->id, process->trace_data );
+        kill_process( process, 1 );
+        return;
+    }
 
     /* On Mach thread priorities depend on having the process port available, so
      * reapply all thread priorities here after process tracing is initialized */
