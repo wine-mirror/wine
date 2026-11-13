@@ -108,13 +108,13 @@ static void run_cocoa_app(void* info)
  *
  * Tells the main thread to transform itself into a Cocoa application.
  *
- * Returns 0 on success, non-zero on failure.
+ * Returns true on success, false on failure.
  */
-int macdrv_start_cocoa_app(unsigned long long tickcount)
+bool macdrv_start_cocoa_app(unsigned long long tickcount)
 {
 @autoreleasepool
 {
-    int ret = -1;
+    bool ret = false;
     CFRunLoopSourceRef source;
     struct cocoa_app_startup_info startup_info;
     uint64_t uptime_mach = mach_absolute_time();
@@ -150,7 +150,7 @@ int macdrv_start_cocoa_app(unsigned long long tickcount)
         if ([startup_info.lock lockWhenCondition:COCOA_APP_RUNNING beforeDate:timeLimit])
         {
             [startup_info.lock unlock];
-            ret = !startup_info.success;
+            ret = startup_info.success;
         }
     }
 
