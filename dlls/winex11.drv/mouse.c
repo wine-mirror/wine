@@ -532,8 +532,11 @@ void ungrab_clipping_window(void)
     data->clipping_cursor = FALSE;
 
 #ifdef HAVE_X11_EXTENSIONS_XINPUT2_H
-    XIClearMask( data->root_mask, XI_ButtonPress );
-    pXISelectEvents( data->display, DefaultRootWindow( data->display ), &data->root_events, 1 );
+    if (xinput2_available)
+    {
+        XIClearMask( data->root_mask, XI_ButtonPress );
+        pXISelectEvents( data->display, DefaultRootWindow( data->display ), &data->root_events, 1 );
+    }
 #endif
 }
 
