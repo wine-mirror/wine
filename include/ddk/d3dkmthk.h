@@ -756,6 +756,28 @@ typedef struct _D3DKMT_SETQUEUEDLIMIT
     } DUMMYUNIONNAME;
 } D3DKMT_SETQUEUEDLIMIT;
 
+typedef enum _D3DKMT_FD_TYPE_WINE
+{
+    D3DKMT_FD_NONE_WINE    = 0,
+    D3DKMT_FD_OPAQUE_WINE  = 1,
+    D3DKMT_FD_DMA_BUF_WINE = 2,
+} D3DKMT_FD_TYPE_WINE;
+
+typedef struct _D3DKMT_FD_DESC_WINE
+{
+    D3DKMT_FD_TYPE_WINE Type;
+    union
+    {
+        struct
+        {
+            UINT FourCC;
+            UINT64 Modifier;
+            INT Offset;
+            INT Stride;
+        } DUMMYSTRUCTNAME;
+    } DUMMYUNIONNAME;
+} D3DKMT_FD_DESC_WINE;
+
 typedef enum _D3DKMT_ESCAPETYPE
 {
     D3DKMT_ESCAPE_DRIVERPRIVATE,
@@ -768,9 +790,11 @@ typedef enum _D3DKMT_ESCAPETYPE
     D3DKMT_ESCAPE_SETDRIVERUPDATESTATUS,
     D3DKMT_ESCAPE_DRT_TEST,
     D3DKMT_ESCAPE_DIAGNOSTICS,
-    /* Wine-specific escape codes */
-    D3DKMT_ESCAPE_UPDATE_RESOURCE_WINE = 0x80000000,
-    D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE = 0x80000001,
+    /* Wine-specific escape codes, used by third-party libraries */
+    D3DKMT_ESCAPE_UPDATE_RESOURCE_WINE   = 0x80000000,
+    D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE  = 0x80000001,
+    D3DKMT_ESCAPE_GET_FD_DESC_WINE       = 0x80000002, /* writes a `D3DKMT_FD_DESC_WINE` into caller-provided pPrivateDriverData */
+    D3DKMT_ESCAPE_GET_UNIX_FD_WINE       = 0x80000003, /* writes the `int fd` unix file descriptor backing the D3DKMT object into pPrivateDriverData */
 } D3DKMT_ESCAPETYPE;
 
 typedef struct _D3DKMT_ESCAPE

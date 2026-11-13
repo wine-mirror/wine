@@ -1275,6 +1275,17 @@ static void win32u_set_root_context( struct opengl_context *root )
     else make_thread_context_current( root, NULL );
 }
 
+/* use NtGdiDdDDIEscape as a reference for third-party libraries and to avoid dead code */
+static int get_d3dkmt_unix_fd( D3DKMT_HANDLE local )
+{
+    D3DKMT_ESCAPE escape = { .Type = D3DKMT_ESCAPE_GET_UNIX_FD_WINE, .hContext = local };
+    int fd;
+
+    escape.PrivateDriverDataSize = sizeof(fd);
+    escape.pPrivateDriverData = (void *)&fd;
+    return NtGdiDdDDIEscape( &escape ) ? -1 : fd;
+}
+
 #ifdef SONAME_LIBEGL
 
 static const struct opengl_drawable_funcs egldrv_pbuffer_funcs;
@@ -1707,12 +1718,24 @@ failed:
     return 0;
 }
 
+/* use NtGdiDdDDIEscape as a reference for third-party libraries and to avoid dead code */
+static struct fd_desc get_d3dkmt_fd_desc( D3DKMT_HANDLE local )
+{
+    D3DKMT_ESCAPE escape = { .Type = D3DKMT_ESCAPE_GET_FD_DESC_WINE, .hContext = local };
+    D3DKMT_FD_DESC_WINE desc;
+
+    escape.PrivateDriverDataSize = sizeof(desc);
+    escape.pPrivateDriverData = (void *)&desc;
+    NtGdiDdDDIEscape( &escape );
+    return wine_server_fd_desc_from_d3dkmt( desc );
+}
+
 static BOOL egldrv_texture_import( GLuint texture, D3DKMT_HANDLE local, SIZE size )
 {
     const struct opengl_funcs *funcs = &display_funcs;
     const struct egl_platform *egl = &display_egl;
     struct opengl_context *context = NtCurrentTeb()->glReserved2;
-    struct fd_desc desc = d3dkmt_object_get_fd_desc( local );
+    struct fd_desc desc = get_d3dkmt_fd_desc( local );
     int fd = -1;
 
     TRACE( "texture %u local %#x size %s\n", texture, local, debugstr_size(&size) );
@@ -1735,7 +1758,7 @@ static BOOL egldrv_texture_import( GLuint texture, D3DKMT_HANDLE local, SIZE siz
         };
         EGLImage *image;
 
-        if ((fd = attribs[1] = d3dkmt_object_get_fd( local )) == -1) break;
+        if ((fd = attribs[1] = get_d3dkmt_unix_fd( local )) == -1) break;
 
         if (!egl->extensions[EGL_EXT_image_dma_buf_import] || !egl->extensions[EGL_EXT_image_dma_buf_import_modifiers] ||
             !context->extensions[GL_EXT_EGL_image_storage])
@@ -3552,7 +3575,7 @@ static GLenum import_memory( GLuint memory, GLuint64 size, GLenum type, void *ha
     {
     case FD_OPAQUE:
     {
-        int fd = d3dkmt_object_get_fd( local );
+        int fd = get_d3dkmt_unix_fd( local );
         d3dkmt_destroy_resource( local );
         if (fd < 0) return GL_INVALID_VALUE;
 
@@ -3613,7 +3636,7 @@ static GLenum import_semaphore( GLuint semaphore, GLenum type, void *handle )
     {
     case FD_OPAQUE:
     {
-        int fd = d3dkmt_object_get_fd( local );
+        int fd = get_d3dkmt_unix_fd( local );
         d3dkmt_destroy_sync( local );
         if (fd < 0) return GL_INVALID_VALUE;
 

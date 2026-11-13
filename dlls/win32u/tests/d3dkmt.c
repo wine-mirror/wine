@@ -6739,6 +6739,8 @@ static void test_escape(void)
 {
     D3DKMT_ESCAPE escape = {0};
     RECT rect = {0};
+    char desc[128];
+    int fd;
 
     todo_wine ok_nt( STATUS_INVALID_PARAMETER, D3DKMTEscape( &escape ) );
 
@@ -6749,6 +6751,18 @@ static void test_escape(void)
     escape.Type = D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE;
     escape.PrivateDriverDataSize = sizeof(rect);
     escape.pPrivateDriverData = (void *)&rect;
+    escape.hContext = 0x1eadbeed;
+    ok_nt( STATUS_INVALID_PARAMETER, D3DKMTEscape( &escape ) );
+
+    escape.Type = D3DKMT_ESCAPE_GET_FD_DESC_WINE;
+    escape.PrivateDriverDataSize = sizeof(desc);
+    escape.pPrivateDriverData = (void *)desc;
+    escape.hContext = 0x1eadbeed;
+    ok_nt( STATUS_INVALID_PARAMETER, D3DKMTEscape( &escape ) );
+
+    escape.Type = D3DKMT_ESCAPE_GET_UNIX_FD_WINE;
+    escape.PrivateDriverDataSize = sizeof(fd);
+    escape.pPrivateDriverData = (void *)&fd;
     escape.hContext = 0x1eadbeed;
     ok_nt( STATUS_INVALID_PARAMETER, D3DKMTEscape( &escape ) );
 }
