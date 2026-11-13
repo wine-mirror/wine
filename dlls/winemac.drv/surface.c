@@ -52,7 +52,7 @@ struct macdrv_window_surface
 
 static struct macdrv_window_surface *get_mac_surface(struct window_surface *surface);
 
-static IOSurfaceRef create_io_surface(int width, int height)
+IOSurfaceRef create_io_surface(int width, int height)
 {
     CFStringRef keys[] = { kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfacePixelFormat };
     CFNumberRef values[4];

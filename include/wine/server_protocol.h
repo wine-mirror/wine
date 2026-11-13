@@ -6047,11 +6047,19 @@ struct fd_desc
             int offset;
             int stride;
         } dma_buf;
+        struct
+        {
+            unsigned int plane;
+            unsigned int width;
+            unsigned int height;
+            unsigned int levels;
+        } mach_port;
     };
 };
 #define FD_NONE       0
 #define FD_OPAQUE     1
 #define FD_DMA_BUF    2
+#define FD_MACH_PORT  3
 
 
 
@@ -7181,6 +7189,6 @@ union generic_reply
     struct alpc_create_port_reply alpc_create_port_reply;
 };
 
-#define SERVER_PROTOCOL_VERSION 991
+#define SERVER_PROTOCOL_VERSION 992
 
 #endif /* __WINE_WINE_SERVER_PROTOCOL_H */

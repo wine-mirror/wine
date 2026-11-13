@@ -337,6 +337,14 @@ static NTSTATUS d3dkmt_object_create( struct d3dkmt_object *object, int fd, stru
 {
     NTSTATUS status;
 
+#ifdef __APPLE__
+    if (fd_desc.type == FD_MACH_PORT)
+    {
+        if (!MACH_PORT_VALID(fd)) return STATUS_INVALID_PARAMETER;
+        wine_server_send_mach_port( fd );
+    }
+    else
+#endif /* __APPLE__ */
     if (fd_desc.type) wine_server_send_fd( fd );
 
     SERVER_START_REQ( d3dkmt_object_create )
@@ -706,6 +714,14 @@ static D3DKMT_FD_DESC_WINE wine_server_get_d3dkmt_fd_desc( struct fd_desc desc )
         d3dkmt.Offset = desc.dma_buf.offset;
         d3dkmt.Stride = desc.dma_buf.stride;
         return d3dkmt;
+    case FD_MACH_PORT:
+        d3dkmt.Type = D3DKMT_MACH_PORT_WINE;
+        d3dkmt.Format = desc.format;
+        d3dkmt.Plane = desc.mach_port.plane;
+        d3dkmt.Width = desc.mach_port.width;
+        d3dkmt.Height = desc.mach_port.height;
+        d3dkmt.Levels = desc.mach_port.levels;
+        return d3dkmt;
     }
 
     FIXME( "Unsupported fd_desc type %#x\n", desc.type );
@@ -726,6 +742,14 @@ struct fd_desc wine_server_fd_desc_from_d3dkmt( D3DKMT_FD_DESC_WINE d3dkmt )
         desc.dma_buf.modifier = d3dkmt.Modifier;
         desc.dma_buf.offset = d3dkmt.Offset;
         desc.dma_buf.stride = d3dkmt.Stride;
+        return desc;
+    case D3DKMT_MACH_PORT_WINE:
+        desc.type = FD_MACH_PORT;
+        desc.format = d3dkmt.Format;
+        desc.mach_port.plane = d3dkmt.Plane;
+        desc.mach_port.width = d3dkmt.Width;
+        desc.mach_port.height = d3dkmt.Height;
+        desc.mach_port.levels = d3dkmt.Levels;
         return desc;
     }
 
@@ -798,6 +822,7 @@ NTSTATUS WINAPI NtGdiDdDDIEscape( const D3DKMT_ESCAPE *desc )
         /* We currently attach the fds to the resources directly, use the resource if an allocation handle is queried */
         if (object->type == D3DKMT_ALLOCATION) object = get_allocation_resource_object( object );
         if (object->fd_desc.type == FD_NONE) return STATUS_INVALID_PARAMETER;
+        if (object->fd_desc.type == FD_MACH_PORT) return STATUS_INVALID_PARAMETER;
 
         if ((status = wine_server_handle_to_fd( object->handle, GENERIC_ALL, &fd, NULL )))
         {

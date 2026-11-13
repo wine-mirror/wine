@@ -4223,7 +4223,7 @@ enum inproc_sync_type
 struct fd_desc
 {
     int type;                           /* fd type, see below */
-    int format;                         /* DMA-BUF fourcc */
+    int format;                         /* Metal pixel format / DMA-BUF fourcc */
     union
     {
         struct
@@ -4232,17 +4232,25 @@ struct fd_desc
             int offset;                 /* plane offset */
             int stride;                 /* plane stride */
         } dma_buf;
+        struct
+        {
+            unsigned int plane;         /* IOSurface plane number */
+            unsigned int width;         /* Metal texture width */
+            unsigned int height;        /* Metal texture height */
+            unsigned int levels;        /* mipmap level count */
+        } mach_port;
     };
 };
 #define FD_NONE       0                 /* object has no fd */
 #define FD_OPAQUE     1                 /* object uses Vulkan OPAQUE_FD */
 #define FD_DMA_BUF    2                 /* object uses Linux DMA-BUF fd */
+#define FD_MACH_PORT  3                 /* object uses macOS mach_port_t / id<MTLTexture> */
 
 
 /* Create a global d3dkmt object */
 @REQ(d3dkmt_object_create)
     unsigned int        type;           /* d3dkmt object type */
-    int                 fd;             /* host specific fd */
+    int                 fd;             /* client unix fd / mach_port_t */
     struct fd_desc      fd_desc;        /* fd-specific metadata */
     unsigned __int64    value;          /* initial value for keyed mutex */
     VARARG(runtime,bytes);              /* client runtime data */

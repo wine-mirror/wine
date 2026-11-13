@@ -264,6 +264,7 @@ static const struct user_driver_funcs macdrv_funcs =
     .pWindowPosChanging = macdrv_WindowPosChanging,
     .pGetWindowStyleMasks = macdrv_GetWindowStyleMasks,
     .pCreateClientSurface = macdrv_CreateClientSurface,
+    .pCreateD3DKMTResource = macdrv_CreateD3DKMTResource,
     .pCreateWindowSurface = macdrv_CreateWindowSurface,
     .pVulkanInit = macdrv_VulkanInit,
     .pOpenGLInit = macdrv_OpenGLInit,

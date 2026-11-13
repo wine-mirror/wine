@@ -188,6 +188,10 @@ static void dump_fd_desc( const char *prefix, const struct fd_desc *desc )
         dump_uint64( ",modifier=", &desc->dma_buf.modifier );
         fprintf( stderr, ",offset=%d,stride=%d", desc->dma_buf.offset, desc->dma_buf.stride );
         break;
+    case FD_MACH_PORT:
+        fprintf( stderr, ",plane=%#x,width=%u,height=%u,levels=%u", desc->mach_port.plane,
+                 desc->mach_port.width, desc->mach_port.height, desc->mach_port.levels );
+        break;
     }
 
     fprintf( stderr, "}" );

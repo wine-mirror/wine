@@ -761,6 +761,7 @@ typedef enum _D3DKMT_FD_TYPE_WINE
     D3DKMT_FD_NONE_WINE    = 0,
     D3DKMT_FD_OPAQUE_WINE  = 1,
     D3DKMT_FD_DMA_BUF_WINE = 2,
+    D3DKMT_MACH_PORT_WINE  = 3,
 } D3DKMT_FD_TYPE_WINE;
 
 typedef struct _D3DKMT_FD_DESC_WINE
@@ -775,6 +776,14 @@ typedef struct _D3DKMT_FD_DESC_WINE
             INT Offset;
             INT Stride;
         } DUMMYSTRUCTNAME;
+        struct
+        {
+            UINT Format;
+            UINT Plane;
+            UINT Width;
+            UINT Height;
+            UINT Levels;
+        } DUMMYSTRUCTNAME2;
     } DUMMYUNIONNAME;
 } D3DKMT_FD_DESC_WINE;
 

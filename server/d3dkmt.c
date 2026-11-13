@@ -43,6 +43,7 @@ struct d3dkmt_object
     data_size_t         runtime_size;   /* size of client runtime data */
     struct fd          *fd;             /* fd object for unix fds */
     struct fd_desc      fd_desc;        /* host specific fd metadata */
+    mach_port_t         mach_port;      /* mach port on macOS */
 };
 
 static void d3dkmt_object_dump( struct object *obj, int verbose );
@@ -336,6 +337,9 @@ static void d3dkmt_object_destroy( struct object *obj )
 
     if (object->global) free_object_handle( object->global );
     if (object->fd) release_object( object->fd );
+#ifdef __APPLE__
+    if (object->mach_port) mach_port_deallocate( mach_task_self(), object->mach_port );
+#endif /* __APPLE__ */
     free( object->runtime );
 }
 
@@ -348,6 +352,7 @@ static struct d3dkmt_object *d3dkmt_object_create( enum d3dkmt_type type, data_s
     object->global          = 0;
     object->runtime_size    = runtime_size;
     object->fd              = NULL;
+    object->mach_port       = 0;
 
     if (!(object->runtime = memdup( runtime, runtime_size )) ||
         !(object->global = alloc_object_handle( object )))
@@ -394,6 +399,7 @@ static struct d3dkmt_object *d3dkmt_mutex_create( unsigned __int64 key_value, da
     object->base.global          = 0;
     object->base.runtime_size    = runtime_size;
     object->base.fd              = NULL;
+    object->base.mach_port       = 0;
     object->key_value            = key_value;
     object->fence_value          = 0;
     object->abandoned            = false;
@@ -530,6 +536,7 @@ static struct d3dkmt_object *d3dkmt_sync_create( data_size_t runtime_size, const
     object->base.global          = 0;
     object->base.runtime_size    = runtime_size;
     object->base.fd              = NULL;
+    object->base.mach_port       = 0;
     object->fence_value          = 0;
     list_init( &object->waits );
 
@@ -591,8 +598,11 @@ DECL_HANDLER(d3dkmt_object_create)
 {
     struct d3dkmt_object *object;
     struct fd *fd = NULL;
+    mach_port_t port = 0;
 
-    if (req->fd >= 0)
+    if (req->fd_desc.type == FD_MACH_PORT)
+        port = thread_get_inflight_mach_port( current, req->fd );
+    else if (req->fd_desc.type)
     {
         int unix_fd;
         if ((unix_fd = thread_get_inflight_fd( current, req->fd )) < 0) return;
@@ -618,6 +628,8 @@ DECL_HANDLER(d3dkmt_object_create)
         object->fd = (struct fd *)grab_object( fd );
     }
     object->fd_desc = req->fd_desc;
+    object->mach_port = port;
+    port = 0;
 
     reply->handle = alloc_handle( current->process, object, STANDARD_RIGHTS_ALL, OBJ_INHERIT );
     reply->global = object->global;
@@ -625,6 +637,9 @@ DECL_HANDLER(d3dkmt_object_create)
 
 done:
     if (fd) release_object( fd );
+#ifdef __APPLE__
+    if (port) mach_port_deallocate( mach_task_self(), port );
+#endif /* __APPLE__ */
 }
 
 /* update a global d3dkmt object */

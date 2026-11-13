@@ -28,6 +28,8 @@
 
 #include <dlfcn.h>
 
+#include <CoreVideo/CoreVideo.h>
+
 WINE_DEFAULT_DEBUG_CHANNEL(wgl);
 
 struct gl_info {
@@ -2300,3 +2302,30 @@ static const struct opengl_drawable_funcs macdrv_surface_funcs =
     .flush = macdrv_surface_flush,
     .swap = macdrv_surface_swap,
 };
+
+D3DKMT_HANDLE macdrv_CreateD3DKMTResource( D3DDDIFORMAT format, SIZE size, D3DKMT_HANDLE *global )
+{
+    struct fd_desc desc = { .type = FD_MACH_PORT };
+    IOSurfaceRef surface;
+    D3DKMT_HANDLE local;
+    mach_port_t port;
+
+    if (format != D3DDDIFMT_X8R8G8B8) FIXME( "Unsupported format %#x\n", format );
+
+    if (!(surface = create_io_surface( size.cx, size.cy ))) return 0;
+    port = IOSurfaceCreateMachPort( surface );
+    CFRelease( surface );
+
+    desc.format = kCVPixelFormatType_32BGRA;
+    desc.mach_port.plane = 0;
+    desc.mach_port.width = size.cx;
+    desc.mach_port.height = size.cy;
+    desc.mach_port.levels = 1;
+
+    local = d3dkmt_create_resource( port, desc, global );
+    mach_port_deallocate( mach_task_self(), port );
+
+    TRACE( "Created d3dkmt resource %#x/%#x with format %#x size %s\n", local, *global, format,
+           debugstr_size( &size ) );
+    return local;
+}
