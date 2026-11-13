@@ -2744,7 +2744,8 @@ static int get_hardware_message( struct thread *thread, unsigned int hw_id, user
             {
                 /* wake the other thread */
                 set_queue_bits( win_thread->queue, msg_bit );
-                got_one = 1;
+                /* only wait for it with non-internal messages */
+                if (msg_bit != QS_HARDWARE) got_one = 1;
             }
             else
             {
@@ -2758,7 +2759,7 @@ static int get_hardware_message( struct thread *thread, unsigned int hw_id, user
         }
         release_object( win_thread );
 
-        /* if we already got a message for another thread, or if it doesn't
+        /* if we already got a non-internal message for another thread, or if it doesn't
          * match the filter we skip it */
         if (got_one || !check_hw_message_filter( win, msg_code, filter_win, first, last ))
         {
