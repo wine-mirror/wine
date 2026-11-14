@@ -15973,6 +15973,147 @@ static void test_bitmap_create(BOOL d3d11)
     release_test_context(&ctx);
 }
 
+static void test_bitmap_brush_dpi_units(BOOL d3d11)
+{
+    struct d2d1_test_context ctx;
+    ID2D1DeviceContext *context;
+    D2D1_SIZE_U pixel_size;
+    D2D1_BITMAP_PROPERTIES1 bitmap_desc;
+    HRESULT hr;
+
+    D2D1_BITMAP_BRUSH_PROPERTIES1 bitmap_brush_desc;
+    ID2D1Bitmap1 *bitmap;
+    D2D1_BRUSH_PROPERTIES brush_desc;
+    ID2D1BitmapBrush1 *bitmap_brush;
+
+    D2D1_UNIT_MODE unit_mode;
+    D2D1_RECT_F rect;
+
+    struct resource_readback rb;
+    unsigned int x, y;
+    D2D1_SIZE_F size;
+    DWORD color;
+    BOOL is_equal;
+
+    static const DWORD bitmap_testdata[] =
+    {
+        0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff,
+        0xff000000, 0xff0000ff, 0xff00ff00, 0xffff0000,
+        0xff000000, 0xff0000ff, 0xff00ff00, 0xffff0000,
+        0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff,
+    };
+
+    static const DWORD expected_output[4][4] =
+    {
+        { 0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff },
+        { 0xff000000, 0xff0000ff, 0xff00ff00, 0xffff0000 },
+        { 0xff000000, 0xff0000ff, 0xff00ff00, 0xffff0000 },
+        { 0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff },
+    };
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    context = ctx.context;
+    pixel_size.width = 4;
+    pixel_size.height = 4;
+
+    bitmap_desc.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    bitmap_desc.pixelFormat.alphaMode = D2D1_ALPHA_MODE_IGNORE;
+    /* non-default DPI (anything but 96 to test unit mode) */
+    bitmap_desc.dpiX = 150.0f;
+    bitmap_desc.dpiY = 150.0f;
+    bitmap_desc.bitmapOptions = D2D1_BITMAP_OPTIONS_NONE;
+    bitmap_desc.colorContext = NULL;
+    hr = ID2D1DeviceContext_CreateBitmap(context, pixel_size, bitmap_testdata, 4 * sizeof(*bitmap_testdata),
+            &bitmap_desc, &bitmap);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    bitmap_brush_desc.extendModeX = D2D1_EXTEND_MODE_CLAMP;
+    bitmap_brush_desc.extendModeY = D2D1_EXTEND_MODE_CLAMP;
+    bitmap_brush_desc.interpolationMode = D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR;
+    set_matrix_identity(&brush_desc.transform);
+    brush_desc.opacity = 1.0f;
+    hr = ID2D1DeviceContext_CreateBitmapBrush(context, (ID2D1Bitmap *)bitmap, &bitmap_brush_desc, &brush_desc, &bitmap_brush);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    ID2D1DeviceContext_SetAntialiasMode(context, D2D1_ANTIALIAS_MODE_ALIASED);
+
+    unit_mode = ID2D1DeviceContext_GetUnitMode(context);
+    /* (The default unit mode is DIP according to docs for DrawingStateDescription1) */
+    ok(unit_mode == D2D1_UNIT_MODE_DIPS, "Got unexpected unit mode %#x.\n", unit_mode);
+
+    ID2D1DeviceContext_SetUnitMode(context, D2D1_UNIT_MODE_PIXELS);
+    ID2D1DeviceContext_BeginDraw(context);
+    ID2D1DeviceContext_Clear(context, 0);
+    set_rect(&rect, 0.0f, 0.0f, 4.0f, 4.0f);
+    ID2D1DeviceContext_FillRectangle(context, &rect, (ID2D1Brush *)bitmap_brush);
+    hr = ID2D1DeviceContext_EndDraw(context, NULL, NULL);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    is_equal = TRUE;
+    get_surface_readback(&ctx, &rb);
+    for (y = 0; y < 4; ++y)
+    {
+        for (x = 0; x < 4; ++x)
+        {
+            color = get_readback_colour(&rb, x, y);
+            if (!compare_colour(color, expected_output[y][x], 1))
+            {
+                is_equal = FALSE;
+            }
+        }
+    }
+    release_resource_readback(&rb);
+    todo_wine
+    ok(is_equal, "Brush pixels do not match expected output.\n");
+
+    ID2D1DeviceContext_BeginDraw(context);
+    ID2D1DeviceContext_Clear(context, 0);
+    set_rect(&rect, 0.0f, 0.0f, 4.0f, 4.0f);
+    ID2D1DeviceContext_DrawBitmap(context, (ID2D1Bitmap *)bitmap, &rect, 1.0f, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR, NULL, NULL);
+    hr = ID2D1DeviceContext_EndDraw(context, NULL, NULL);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    is_equal = TRUE;
+    get_surface_readback(&ctx, &rb);
+    for (y = 0; y < 4; ++y)
+    {
+        for (x = 0; x < 4; ++x)
+        {
+            color = get_readback_colour(&rb, x, y);
+            if (!compare_colour(color, expected_output[y][x], 1))
+            {
+                is_equal = FALSE;
+            }
+        }
+    }
+    release_resource_readback(&rb);
+    ok(is_equal, "Bitmap pixels do not match expected output.\n");
+
+    ID2D1DeviceContext_SetUnitMode(context, D2D1_UNIT_MODE_DIPS);
+    size = ID2D1Bitmap_GetSize((ID2D1Bitmap *)bitmap);
+    ID2D1DeviceContext_BeginDraw(context);
+    ID2D1DeviceContext_Clear(context, 0);
+    set_rect(&rect, 0.0f, 0.0f, size.width, size.height);
+    ID2D1DeviceContext_FillRectangle(context, &rect, (ID2D1Brush *)bitmap_brush);
+    hr = ID2D1DeviceContext_EndDraw(context, NULL, NULL);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    /* Check first pixel color (only this pixel because other pixels might yield different data for different DPI) */
+    get_surface_readback(&ctx, &rb);
+    color = get_readback_colour(&rb, 0, 0);
+    ok(compare_colour(color, expected_output[0][0], 1), "In DIP mode, brush pixel 0,0 got unexpected color %#08lx, expected %#08lx.\n",
+            color, expected_output[0][0]);
+    release_resource_readback(&rb);
+
+    ID2D1DeviceContext_SetUnitMode(context, unit_mode);
+    ID2D1BitmapBrush1_Release(bitmap_brush);
+    ID2D1Bitmap1_Release(bitmap);
+
+    release_test_context(&ctx);
+}
+
 static void test_hwnd_target_is_supported(BOOL d3d11)
 {
     static const unsigned int target_types[] =
@@ -18419,6 +18560,7 @@ START_TEST(d2d1)
     queue_test(test_image_bounds);
     queue_test(test_bitmap_map);
     queue_test(test_bitmap_create);
+    queue_test(test_bitmap_brush_dpi_units);
     queue_test(test_effect_custom_pixel_shader);
     queue_d3d10_test(test_get_effect_properties);
     queue_test(test_effect_vertex_buffer);
