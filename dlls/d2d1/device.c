@@ -790,9 +790,9 @@ static HRESULT d2d_device_context_update_ps_cb(struct d2d_device_context *contex
     cb_data->is_arc = is_arc;
     cb_data->pad[0] = 0;
     cb_data->pad[1] = 0;
-    if (!d2d_brush_fill_cb(brush, &cb_data->colour_brush))
+    if (!d2d_brush_fill_cb(brush, context, &cb_data->colour_brush))
         WARN("Failed to initialize colour brush buffer.\n");
-    if (!d2d_brush_fill_cb(opacity_brush, &cb_data->opacity_brush))
+    if (!d2d_brush_fill_cb(opacity_brush, context, &cb_data->opacity_brush))
         WARN("Failed to initialize opacity brush buffer.\n");
 
     ID3D11DeviceContext_Unmap(d3d_context, (ID3D11Resource *)context->ps_cb, 0);
@@ -1185,13 +1185,33 @@ static void d2d_device_context_draw_bitmap(struct d2d_device_context *context, I
     D2D1_BRUSH_PROPERTIES brush_desc;
     struct d2d_brush *brush;
     D2D1_SIZE_F size;
+    D2D_SIZE_U pixel_size;
     D2D1_RECT_F s, d;
     HRESULT hr;
 
     if (perspective_transform)
         FIXME("Perspective transform is ignored.\n");
 
-    size = ID2D1Bitmap_GetSize(bitmap);
+    switch (context->drawing_state.unitMode)
+    {
+
+        case D2D1_UNIT_MODE_PIXELS:
+            pixel_size = ID2D1Bitmap_GetPixelSize(bitmap);
+            size.width = pixel_size.width;
+            size.height = pixel_size.height;
+            break;
+
+        case D2D1_UNIT_MODE_DIPS:
+            size = ID2D1Bitmap_GetSize(bitmap);
+            break;
+
+        default:
+            WARN("Unknown unit mode %#x.\n", context->drawing_state.unitMode);
+            size.width = 0.0f;
+            size.height = 0.0f;
+            break;
+    }
+
     d2d_rect_set(&s, 0.0f, 0.0f, size.width, size.height);
     if (src_rect && src_rect->left <= src_rect->right
             && src_rect->top <= src_rect->bottom)

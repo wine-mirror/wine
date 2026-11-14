@@ -16065,7 +16065,6 @@ static void test_bitmap_brush_dpi_units(BOOL d3d11)
         }
     }
     release_resource_readback(&rb);
-    todo_wine
     ok(is_equal, "Brush pixels do not match expected output.\n");
 
     ID2D1DeviceContext_BeginDraw(context);
