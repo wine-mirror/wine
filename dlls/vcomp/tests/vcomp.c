@@ -87,7 +87,10 @@ static void  (CDECL   *p_vcomp_enter_critsect)(CRITICAL_SECTION **critsect);
 static void  (CDECL   *p_vcomp_flush)(void);
 static void  (CDECL   *p_vcomp_for_dynamic_init)(unsigned int flags, unsigned int first, unsigned int last,
                                                  int step, unsigned int chunksize);
+static void  (CDECL   *p_vcomp_for_dynamic_init_i8)(unsigned int flags, ULONG64 first, ULONG64 last,
+                                                    LONG64 step, ULONG64 chunksize);
 static int   (CDECL   *p_vcomp_for_dynamic_next)(unsigned int *begin, unsigned int *end);
+static int   (CDECL   *p_vcomp_for_dynamic_next_i8)(ULONG64 *begin, ULONG64 *end);
 static void  (CDECL   *p_vcomp_for_static_end)(void);
 static void  (CDECL   *p_vcomp_for_static_init)(int first, int last, int step, int chunksize, unsigned int *loops,
                                                 int *begin, int *end, int *next, int *lastchunk);
@@ -329,7 +332,9 @@ static BOOL init_vcomp(void)
     VCOMP_GET_PROC(_vcomp_enter_critsect);
     VCOMP_GET_PROC(_vcomp_flush);
     VCOMP_GET_PROC(_vcomp_for_dynamic_init);
+    VCOMP_GET_PROC(_vcomp_for_dynamic_init_i8);
     VCOMP_GET_PROC(_vcomp_for_dynamic_next);
+    VCOMP_GET_PROC(_vcomp_for_dynamic_next_i8);
     VCOMP_GET_PROC(_vcomp_for_static_end);
     VCOMP_GET_PROC(_vcomp_for_static_init);
     VCOMP_GET_PROC(_vcomp_for_static_init_i8);
@@ -1537,6 +1542,132 @@ static void CDECL for_dynamic_static_cb(void)
     ok(end == my_end, "expected end == %u, got %u\n", my_end, end);
     ret = p_vcomp_for_dynamic_next(&begin, &end);
     ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = 0xdeadbeef;
+    my_for_static_simple_init(TRUE, -10, 10, 1, TRUE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, -10, 10, 1, 1);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %u, got %u\n", my_begin, begin);
+    ok(end == my_end, "expected end == %u, got %u\n", my_end, end);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = 0xdeadbeef;
+    my_for_static_simple_init(TRUE, 10, -10, 1, FALSE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_STATIC, 10, -10, 1, 1);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %u, got %u\n", my_begin, begin);
+    ok(end == my_end, "expected end == %u, got %u\n", my_end, end);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = 0xdeadbeef;
+    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 0, 1);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+    ok(begin == 0xdeadbeef, "expected begin == 0xdeadbeef, got %u\n", begin);
+    ok(end == 0xdeadbeef, "expected end == 0xdeadbeef, got %u\n", end);
+
+    begin = end = 0xdeadbeef;
+    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, -1, 1);
+    ret = p_vcomp_for_dynamic_next(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+    ok(begin == 0xdeadbeef, "expected begin == 0xdeadbeef, got %u\n", begin);
+    ok(end == 0xdeadbeef, "expected end == 0xdeadbeef, got %u\n", end);
+}
+
+static void CDECL for_dynamic_static_i8_cb(void)
+{
+    ULONG64 my_begin, my_end, begin, end;
+    int ret;
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, 0, 1000, 7, TRUE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, 1000, 0, 7, FALSE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC, 1000, 0, 7, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, 0, 1000, 7, TRUE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 5);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, 1000, 0, 7, FALSE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC, 1000, 0, 7, 5);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, -10, 10, 1, TRUE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, -10, 10, 1, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    my_for_static_simple_init_i8(TRUE, 10, -10, 1, FALSE, &my_begin, &my_end);
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC, 10, -10, 1, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == TRUE, "expected ret == TRUE, got %d\n", ret);
+    ok(begin == my_begin, "expected begin == %s, got %s\n",
+       wine_dbgstr_longlong(my_begin), wine_dbgstr_longlong(begin));
+    ok(end == my_end, "expected end == %s, got %s\n",
+       wine_dbgstr_longlong(my_end), wine_dbgstr_longlong(end));
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+
+    begin = end = -0xdeadbeef;
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 0, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+    ok(begin == -0xdeadbeef, "expected begin == -0xdeadbeef, got %s\n", wine_dbgstr_longlong(begin));
+    ok(end == -0xdeadbeef, "expected end == -0xdeadbeef, got %s\n", wine_dbgstr_longlong(end));
+
+    begin = end = -0xdeadbeef;
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_STATIC | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, -1, 1);
+    ret = p_vcomp_for_dynamic_next_i8(&begin, &end);
+    ok(ret == FALSE, "expected ret == FALSE, got %d\n", ret);
+    ok(begin == -0xdeadbeef, "expected begin == -0xdeadbeef, got %s\n", wine_dbgstr_longlong(begin));
+    ok(end == -0xdeadbeef, "expected end == -0xdeadbeef, got %s\n", wine_dbgstr_longlong(end));
 }
 
 static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
@@ -1573,6 +1704,59 @@ static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         if (begin == 20) ok(end == 0, "expected end == 0, got %u\n", end);
         else ok(begin - 28 == end, "expected begin - 28 == end, got %u and %u\n", begin - 28, end);
         InterlockedExchangeAdd(d, begin);
+    }
+}
+
+static void CDECL for_dynamic_chunked_i8_cb(LONG *a, LONG *b, LONG *c, LONG *d)
+{
+    ULONG64 base = ULL(1, 0);
+    ULONG64 begin, end;
+
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        if (begin == 994)
+            ok(end == 1000, "expected end == 1000, got %s\n", wine_dbgstr_longlong(end));
+        else
+            ok(begin == end, "expected begin == end, got %s and %s\n",
+               wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(a, begin);
+    }
+
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 1);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        if (begin == 6)
+            ok(end == 0, "expected end == 0, got %s\n", wine_dbgstr_longlong(end));
+        else
+            ok(begin == end, "expected begin == end, got %s and %s\n",
+               wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(b, begin);
+    }
+
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT,
+                                base, base + 1000, 7, 5);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        if (begin == base + 980)
+            ok(end == base + 1000, "expected end == %s, got %s\n",
+               wine_dbgstr_longlong(base + 1000), wine_dbgstr_longlong(end));
+        else
+            ok(begin + 28 == end, "expected begin + 28 == end, got %s and %s\n",
+               wine_dbgstr_longlong(begin + 28), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(c, begin - base);
+    }
+
+    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED, base + 1000, base, 7, 5);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        if (begin == base + 20)
+            ok(end == base, "expected end == %s, got %s\n",
+               wine_dbgstr_longlong(base), wine_dbgstr_longlong(end));
+        else
+            ok(begin - 28 == end, "expected begin - 28 == end, got %s and %s\n",
+               wine_dbgstr_longlong(begin - 28), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(d, begin - base);
     }
 }
 
@@ -1614,6 +1798,51 @@ static void CDECL for_dynamic_guided_cb(unsigned int flags, LONG *a, LONG *b, LO
     }
 }
 
+static void CDECL for_dynamic_guided_i8_cb(unsigned int flags, LONG *a, LONG *b, LONG *c, LONG *d)
+{
+    int num_threads = pomp_get_num_threads();
+    ULONG64 base = ULL(1, 0);
+    ULONG64 begin, end;
+
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        ok(num_threads != 1 || (begin == 0 && end == 1000),
+           "expected begin == 0 and end == 1000, got %s and %s\n",
+           wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(a, begin);
+    }
+
+    p_vcomp_for_dynamic_init_i8(flags, 1000, 0, 7, 1);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        ok(num_threads != 1 || (begin == 1000 && end == 0),
+           "expected begin == 1000 and end == 0, got %s and %s\n",
+           wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(b, begin);
+    }
+
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_INCREMENT, base, base + 1000, 7, 5);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        ok(num_threads != 1 || (begin == base && end == base + 1000),
+           "expected begin == %s and end == %s, got %s and %s\n",
+           wine_dbgstr_longlong(base), wine_dbgstr_longlong(base + 1000),
+           wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(c, begin - base);
+    }
+
+    p_vcomp_for_dynamic_init_i8(flags, base + 1000, base, 7, 5);
+    while (p_vcomp_for_dynamic_next_i8(&begin, &end))
+    {
+        ok(num_threads != 1 || (begin == base + 1000 && end == base),
+           "expected begin == %s and end == %s, got %s and %s\n",
+           wine_dbgstr_longlong(base + 1000), wine_dbgstr_longlong(base),
+           wine_dbgstr_longlong(begin), wine_dbgstr_longlong(end));
+        InterlockedExchangeAdd(d, begin - base);
+    }
+}
+
 static void test_vcomp_for_dynamic_init(void)
 {
     static const int guided_a[] = {0, 6041, 9072, 11179};
@@ -1626,17 +1855,27 @@ static void test_vcomp_for_dynamic_init(void)
 
     /* test static scheduling */
     for_dynamic_static_cb();
+    for_dynamic_static_i8_cb();
 
     for (i = 1; i <= 4; i++)
     {
         pomp_set_num_threads(i);
         p_vcomp_fork(TRUE, 0, for_dynamic_static_cb);
         p_vcomp_fork(FALSE, 0, for_dynamic_static_cb);
+        p_vcomp_fork(TRUE, 0, for_dynamic_static_i8_cb);
+        p_vcomp_fork(FALSE, 0, for_dynamic_static_i8_cb);
     }
 
     /* test chunked scheduling */
     a = b = c = d = 0;
     for_dynamic_chunked_cb(&a, &b, &c, &d);
+    ok(a == 71071, "expected a == 71071, got %ld\n", a);
+    ok(b == 71929, "expected b == 71929, got %ld\n", b);
+    ok(c == 14210, "expected c == 14210, got %ld\n", c);
+    ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+    a = b = c = d = 0;
+    for_dynamic_chunked_i8_cb(&a, &b, &c, &d);
     ok(a == 71071, "expected a == 71071, got %ld\n", a);
     ok(b == 71929, "expected b == 71929, got %ld\n", b);
     ok(c == 14210, "expected c == 14210, got %ld\n", c);
@@ -1659,11 +1898,32 @@ static void test_vcomp_for_dynamic_init(void)
         ok(b == 71929, "expected b == 71929, got %ld\n", b);
         ok(c == 14210, "expected c == 14210, got %ld\n", c);
         ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(TRUE, 4, for_dynamic_chunked_i8_cb, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(FALSE, 4, for_dynamic_chunked_i8_cb, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
     }
 
     /* test guided scheduling */
     a = b = c = d = 0;
     for_dynamic_guided_cb(VCOMP_DYNAMIC_FLAGS_GUIDED, &a, &b, &c, &d);
+    ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
+    ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
+    ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
+    ok(d == guided_d[0], "expected d == %d, got %ld\n", guided_d[0], d);
+
+    a = b = c = d = 0;
+    for_dynamic_guided_i8_cb(VCOMP_DYNAMIC_FLAGS_GUIDED, &a, &b, &c, &d);
     ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
     ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
     ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
@@ -1686,11 +1946,32 @@ static void test_vcomp_for_dynamic_init(void)
         ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
         ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
         ok(d == guided_d[0], "expected d == %d, got %ld\n", guided_d[0], d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(TRUE, 5, for_dynamic_guided_i8_cb, VCOMP_DYNAMIC_FLAGS_GUIDED, &a, &b, &c, &d);
+        ok(a == guided_a[i - 1], "expected a == %d, got %ld\n", guided_a[i - 1], a);
+        ok(b == guided_b[i - 1], "expected b == %d, got %ld\n", guided_b[i - 1], b);
+        ok(c == guided_c[i - 1], "expected c == %d, got %ld\n", guided_c[i - 1], c);
+        ok(d == guided_d[i - 1], "expected d == %d, got %ld\n", guided_d[i - 1], d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(FALSE, 5, for_dynamic_guided_i8_cb, VCOMP_DYNAMIC_FLAGS_GUIDED, &a, &b, &c, &d);
+        ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
+        ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
+        ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
+        ok(d == guided_d[0], "expected d == %d, got %ld\n", guided_d[0], d);
     }
 
     /* test with empty flags */
     a = b = c = d = 0;
     for_dynamic_guided_cb(0, &a, &b, &c, &d);
+    ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
+    ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
+    ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
+    ok(d == guided_d[0], "expected d == %d, got %ld\n", guided_d[0], d);
+
+    a = b = c = d = 0;
+    for_dynamic_guided_i8_cb(0, &a, &b, &c, &d);
     ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
     ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
     ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
@@ -1709,6 +1990,20 @@ static void test_vcomp_for_dynamic_init(void)
 
         a = b = c = d = 0;
         p_vcomp_fork(FALSE, 5, for_dynamic_guided_cb, 0, &a, &b, &c, &d);
+        ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
+        ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
+        ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
+        ok(d == guided_d[0], "expected d == %d, got %ld\n", guided_d[0], d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(TRUE, 5, for_dynamic_guided_i8_cb, 0, &a, &b, &c, &d);
+        ok(a == guided_a[i - 1], "expected a == %d, got %ld\n", guided_a[i - 1], a);
+        ok(b == guided_b[i - 1], "expected b == %d, got %ld\n", guided_b[i - 1], b);
+        ok(c == guided_c[i - 1], "expected c == %d, got %ld\n", guided_c[i - 1], c);
+        ok(d == guided_d[i - 1], "expected d == %d, got %ld\n", guided_d[i - 1], d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(FALSE, 5, for_dynamic_guided_i8_cb, 0, &a, &b, &c, &d);
         ok(a == guided_a[0], "expected a == %d, got %ld\n", guided_a[0], a);
         ok(b == guided_b[0], "expected b == %d, got %ld\n", guided_b[0], b);
         ok(c == guided_c[0], "expected c == %d, got %ld\n", guided_c[0], c);
