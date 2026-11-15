@@ -142,6 +142,7 @@ static void  (CDECL   *pomp_unset_nest_lock)(omp_nest_lock_t *lock);
 #define VCOMP_DYNAMIC_FLAGS_STATIC      0x01
 #define VCOMP_DYNAMIC_FLAGS_CHUNKED     0x02
 #define VCOMP_DYNAMIC_FLAGS_GUIDED      0x03
+#define VCOMP_DYNAMIC_FLAGS_DYNAMIC     0x20
 #define VCOMP_DYNAMIC_FLAGS_INCREMENT   0x40
 
 #define VCOMP_REDUCTION_FLAGS_ADD       0x100
@@ -1670,11 +1671,11 @@ static void CDECL for_dynamic_static_i8_cb(void)
     ok(end == -0xdeadbeef, "expected end == -0xdeadbeef, got %s\n", wine_dbgstr_longlong(end));
 }
 
-static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
+static void CDECL for_dynamic_chunked_cb(unsigned int flags, LONG *a, LONG *b, LONG *c, LONG *d)
 {
     unsigned int begin, end;
 
-    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
+    p_vcomp_for_dynamic_init(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
     while (p_vcomp_for_dynamic_next(&begin, &end))
     {
         if (begin == 994) ok(end == 1000, "expected end == 1000, got %u\n", end);
@@ -1682,7 +1683,7 @@ static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(a, begin);
     }
 
-    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 1);
+    p_vcomp_for_dynamic_init(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 1);
     while (p_vcomp_for_dynamic_next(&begin, &end))
     {
         if (begin == 6) ok(end == 0, "expected end == 0, got %u\n", end);
@@ -1690,7 +1691,7 @@ static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(b, begin);
     }
 
-    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 5);
+    p_vcomp_for_dynamic_init(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 5);
     while (p_vcomp_for_dynamic_next(&begin, &end))
     {
         if (begin == 980) ok(end == 1000, "expected end == 1000, got %u\n", end);
@@ -1698,7 +1699,7 @@ static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(c, begin);
     }
 
-    p_vcomp_for_dynamic_init(VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 5);
+    p_vcomp_for_dynamic_init(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 5);
     while (p_vcomp_for_dynamic_next(&begin, &end))
     {
         if (begin == 20) ok(end == 0, "expected end == 0, got %u\n", end);
@@ -1707,12 +1708,12 @@ static void CDECL for_dynamic_chunked_cb(LONG *a, LONG *b, LONG *c, LONG *d)
     }
 }
 
-static void CDECL for_dynamic_chunked_i8_cb(LONG *a, LONG *b, LONG *c, LONG *d)
+static void CDECL for_dynamic_chunked_i8_cb(unsigned int flags, LONG *a, LONG *b, LONG *c, LONG *d)
 {
     ULONG64 base = ULL(1, 0);
     ULONG64 begin, end;
 
-    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT, 0, 1000, 7, 1);
     while (p_vcomp_for_dynamic_next_i8(&begin, &end))
     {
         if (begin == 994)
@@ -1723,7 +1724,7 @@ static void CDECL for_dynamic_chunked_i8_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(a, begin);
     }
 
-    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 1);
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED, 1000, 0, 7, 1);
     while (p_vcomp_for_dynamic_next_i8(&begin, &end))
     {
         if (begin == 6)
@@ -1734,7 +1735,7 @@ static void CDECL for_dynamic_chunked_i8_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(b, begin);
     }
 
-    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT,
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED | VCOMP_DYNAMIC_FLAGS_INCREMENT,
                                 base, base + 1000, 7, 5);
     while (p_vcomp_for_dynamic_next_i8(&begin, &end))
     {
@@ -1747,7 +1748,7 @@ static void CDECL for_dynamic_chunked_i8_cb(LONG *a, LONG *b, LONG *c, LONG *d)
         InterlockedExchangeAdd(c, begin - base);
     }
 
-    p_vcomp_for_dynamic_init_i8(VCOMP_DYNAMIC_FLAGS_CHUNKED, base + 1000, base, 7, 5);
+    p_vcomp_for_dynamic_init_i8(flags | VCOMP_DYNAMIC_FLAGS_CHUNKED, base + 1000, base, 7, 5);
     while (p_vcomp_for_dynamic_next_i8(&begin, &end))
     {
         if (begin == base + 20)
@@ -1868,14 +1869,28 @@ static void test_vcomp_for_dynamic_init(void)
 
     /* test chunked scheduling */
     a = b = c = d = 0;
-    for_dynamic_chunked_cb(&a, &b, &c, &d);
+    for_dynamic_chunked_cb(0, &a, &b, &c, &d);
     ok(a == 71071, "expected a == 71071, got %ld\n", a);
     ok(b == 71929, "expected b == 71929, got %ld\n", b);
     ok(c == 14210, "expected c == 14210, got %ld\n", c);
     ok(d == 14790, "expected d == 14790, got %ld\n", d);
 
     a = b = c = d = 0;
-    for_dynamic_chunked_i8_cb(&a, &b, &c, &d);
+    for_dynamic_chunked_cb(VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
+    ok(a == 71071, "expected a == 71071, got %ld\n", a);
+    ok(b == 71929, "expected b == 71929, got %ld\n", b);
+    ok(c == 14210, "expected c == 14210, got %ld\n", c);
+    ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+    a = b = c = d = 0;
+    for_dynamic_chunked_i8_cb(0, &a, &b, &c, &d);
+    ok(a == 71071, "expected a == 71071, got %ld\n", a);
+    ok(b == 71929, "expected b == 71929, got %ld\n", b);
+    ok(c == 14210, "expected c == 14210, got %ld\n", c);
+    ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+    a = b = c = d = 0;
+    for_dynamic_chunked_i8_cb(VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
     ok(a == 71071, "expected a == 71071, got %ld\n", a);
     ok(b == 71929, "expected b == 71929, got %ld\n", b);
     ok(c == 14210, "expected c == 14210, got %ld\n", c);
@@ -1886,28 +1901,56 @@ static void test_vcomp_for_dynamic_init(void)
         pomp_set_num_threads(i);
 
         a = b = c = d = 0;
-        p_vcomp_fork(TRUE, 4, for_dynamic_chunked_cb, &a, &b, &c, &d);
+        p_vcomp_fork(TRUE, 5, for_dynamic_chunked_cb, 0, &a, &b, &c, &d);
         ok(a == 71071, "expected a == 71071, got %ld\n", a);
         ok(b == 71929, "expected b == 71929, got %ld\n", b);
         ok(c == 14210, "expected c == 14210, got %ld\n", c);
         ok(d == 14790, "expected d == 14790, got %ld\n", d);
 
         a = b = c = d = 0;
-        p_vcomp_fork(FALSE, 4, for_dynamic_chunked_cb, &a, &b, &c, &d);
+        p_vcomp_fork(FALSE, 5, for_dynamic_chunked_cb, 0, &a, &b, &c, &d);
         ok(a == 71071, "expected a == 71071, got %ld\n", a);
         ok(b == 71929, "expected b == 71929, got %ld\n", b);
         ok(c == 14210, "expected c == 14210, got %ld\n", c);
         ok(d == 14790, "expected d == 14790, got %ld\n", d);
 
         a = b = c = d = 0;
-        p_vcomp_fork(TRUE, 4, for_dynamic_chunked_i8_cb, &a, &b, &c, &d);
+        p_vcomp_fork(TRUE, 5, for_dynamic_chunked_cb, VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
         ok(a == 71071, "expected a == 71071, got %ld\n", a);
         ok(b == 71929, "expected b == 71929, got %ld\n", b);
         ok(c == 14210, "expected c == 14210, got %ld\n", c);
         ok(d == 14790, "expected d == 14790, got %ld\n", d);
 
         a = b = c = d = 0;
-        p_vcomp_fork(FALSE, 4, for_dynamic_chunked_i8_cb, &a, &b, &c, &d);
+        p_vcomp_fork(FALSE, 5, for_dynamic_chunked_cb, VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(TRUE, 5, for_dynamic_chunked_i8_cb, 0, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(FALSE, 5, for_dynamic_chunked_i8_cb, 0, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(TRUE, 5, for_dynamic_chunked_i8_cb, VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
+        ok(a == 71071, "expected a == 71071, got %ld\n", a);
+        ok(b == 71929, "expected b == 71929, got %ld\n", b);
+        ok(c == 14210, "expected c == 14210, got %ld\n", c);
+        ok(d == 14790, "expected d == 14790, got %ld\n", d);
+
+        a = b = c = d = 0;
+        p_vcomp_fork(FALSE, 5, for_dynamic_chunked_i8_cb, VCOMP_DYNAMIC_FLAGS_DYNAMIC, &a, &b, &c, &d);
         ok(a == 71071, "expected a == 71071, got %ld\n", a);
         ok(b == 71929, "expected b == 71929, got %ld\n", b);
         ok(c == 14210, "expected c == 14210, got %ld\n", c);

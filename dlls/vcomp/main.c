@@ -58,6 +58,7 @@ static RTL_CRITICAL_SECTION vcomp_section = { &critsect_debug, -1, 0, 0, 0, 0 };
 #define VCOMP_DYNAMIC_FLAGS_STATIC      0x01
 #define VCOMP_DYNAMIC_FLAGS_CHUNKED     0x02
 #define VCOMP_DYNAMIC_FLAGS_GUIDED      0x03
+#define VCOMP_DYNAMIC_FLAGS_DYNAMIC     0x20
 #define VCOMP_DYNAMIC_FLAGS_INCREMENT   0x40
 
 struct vcomp_thread_data
@@ -1283,6 +1284,9 @@ void CDECL _vcomp_for_dynamic_init(unsigned int flags, unsigned int first, unsig
 
     TRACE("(%u, %u, %u, %d, %u)\n", flags, first, last, step, chunksize);
 
+    if (type == (VCOMP_DYNAMIC_FLAGS_DYNAMIC | VCOMP_DYNAMIC_FLAGS_CHUNKED))
+        type = VCOMP_DYNAMIC_FLAGS_CHUNKED;
+
     if (step <= 0)
     {
         thread_data->dynamic_type = 0;
@@ -1354,6 +1358,9 @@ void CDECL _vcomp_for_dynamic_init_i8(unsigned int flags, ULONG64 first, ULONG64
 
     TRACE("(%u, %s, %s, %s, %s)\n", flags, wine_dbgstr_longlong(first),
           wine_dbgstr_longlong(last), wine_dbgstr_longlong(step), wine_dbgstr_longlong(chunksize));
+
+    if (type == (VCOMP_DYNAMIC_FLAGS_DYNAMIC | VCOMP_DYNAMIC_FLAGS_CHUNKED))
+        type = VCOMP_DYNAMIC_FLAGS_CHUNKED;
 
     if (step <= 0)
     {
