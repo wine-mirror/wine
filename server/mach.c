@@ -126,12 +126,15 @@ static int receive_mach_port( struct process *process )
     mach_msg_return_t ret;
     mach_port_t port;
 
-    ret = mach_msg( &msg.header, MACH_RCV_MSG|MACH_RCV_TIMEOUT, 0, sizeof(msg),
-                    server_mach_port, 0, 0 );
-    if (ret)
+    msg.header.msgh_bits        = 0;
+    msg.header.msgh_size        = sizeof(msg);
+    msg.header.msgh_remote_port = MACH_PORT_NULL;
+    msg.header.msgh_local_port  = server_mach_port;
+
+    if ((ret = mach_msg_receive( &msg.header )) != MACH_MSG_SUCCESS)
     {
-        if (ret != MACH_RCV_TIMED_OUT && debug_level)
-            fprintf( stderr, "warning: mach port receive failed with %x\n", ret );
+        fprintf( stderr, "Protocol error: process %04x: ret 0x%08x", process->id, ret );
+        kill_process( process, 1 );
         return -1;
     }
 
@@ -155,7 +158,7 @@ static int receive_mach_port( struct process *process )
 /* initialize the per-process tracing mechanism */
 void init_process_tracing( struct process *process )
 {
-    while (!receive_mach_port( process )) /* nothing */;
+    while (!process->trace_data && !receive_mach_port( process )) /* nothing */;
 
     /* On Mach thread priorities depend on having the process port available, so
      * reapply all thread priorities here after process tracing is initialized */
