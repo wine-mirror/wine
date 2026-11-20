@@ -462,7 +462,11 @@ extern "C" {
 #define _vtscanf_s    WINE_tchar_routine(vscanf_s,        vscanf_s,    vwscanf_s)
 #define _TEOF         WINE_tchar_routine(EOF,             EOF,         WEOF)
 
-#define __T(x) __TEXT(x)
+#ifdef UNICODE
+#define __T(x) L##x
+#else
+#define __T(x) x
+#endif
 #define _T(x) __T(x)
 #define _TEXT(x) __T(x)
 
