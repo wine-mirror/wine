@@ -285,6 +285,14 @@ extern "C" {
 
 #define __encoded_pointer
 
+#define __in_range(min,max)
+#define __out_range(min,max)
+#define __out_xcount_part_opt(size,length)
+
+#define __deref
+#define __deref_in_bcount(size)
+#define __deref_out_range(min,max)
+
 #define _Post_equals_last_error_
 
 #ifndef __fallthrough
@@ -293,6 +301,10 @@ extern "C" {
 
 #ifndef __analysis_assume
 #define __analysis_assume(expr)
+#endif
+
+#ifndef __assume_bound
+#define __assume_bound(expr)
 #endif
 
 #ifndef __CLR_OR_THIS_CALL

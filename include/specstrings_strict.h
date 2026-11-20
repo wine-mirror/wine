@@ -22,6 +22,8 @@
 
 #if !defined(__midl) && !defined(__WIDL__) && (__SPECSTRINGS_STRICT_LEVEL > 0)
 
+#define __nullterminated
+
 #define __field_bcount(size)
 #define __field_ecount(size)
 #define __field_xcount(size)
