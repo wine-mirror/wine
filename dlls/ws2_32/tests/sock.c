@@ -5932,6 +5932,109 @@ static void test_fionbio(void)
     closesocket(s);
 }
 
+static void multicast_roundtrip(struct in_addr interface)
+{
+    static const char multicast_group[] = "239.255.250.250";
+    SOCKET receiver, sender = INVALID_SOCKET;
+    struct sockaddr_in addr;
+    struct ip_mreq mreq;
+    char buffer[256];
+    int ret, len;
+
+    receiver = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ok(receiver != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    ret = bind(receiver, (struct sockaddr *)&addr, sizeof(addr));
+    ok(!ret, "got error %u\n", WSAGetLastError());
+    len = sizeof(addr);
+    ret = getsockname(receiver, (struct sockaddr *)&addr, &len);
+    ok(!ret, "got error %u\n", WSAGetLastError());
+
+    memset(&mreq, 0, sizeof(mreq));
+    mreq.imr_multiaddr.s_addr = inet_addr(multicast_group);
+    mreq.imr_interface = interface;
+    ret = setsockopt(receiver, IPPROTO_IP, IP_ADD_MEMBERSHIP, (const char *)&mreq, sizeof(mreq) + 8);
+    ok(!ret, "got error %u.\n", WSAGetLastError());
+    if (ret) goto done;
+
+    sender = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ok(sender != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+    WSASetLastError(0xdeadbeef);
+    ret = setsockopt(sender, IPPROTO_IP, IP_MULTICAST_IF, (const char *)&interface, sizeof(interface) + 8);
+    ok(!ret, "got error %u.\n", WSAGetLastError());
+    if (ret) goto done;
+
+    len = sizeof(buffer);
+    memset(buffer, 0xcc, sizeof(buffer));
+    ret = getsockopt(sender, IPPROTO_IP, IP_MULTICAST_IF, buffer, &len);
+    ok(!ret, "got error %u.\n", WSAGetLastError());
+    ok(len == 4, "got %d.\n", len);
+
+    todo_wine_if(!*(BYTE *)&interface)
+    ok(*(int *)buffer == interface.s_addr, "got %#x, expected %#lx.\n",  *(int *)buffer, interface.s_addr);
+
+    addr.sin_addr.s_addr = inet_addr(multicast_group);
+    ret = sendto(sender, "multicast", 10, 0, (struct sockaddr *)&addr, sizeof(addr));
+    ok(ret == 10, "got error %u.\n", WSAGetLastError());
+
+    memset(buffer, 0, sizeof(buffer));
+    ret = recv(receiver, buffer, sizeof(buffer), 0);
+    ok(ret == 10, "got %d, error %u\n", ret, WSAGetLastError());
+    ok(!strcmp(buffer, "multicast"), "got %s\n", debugstr_an(buffer, ret));
+
+    ret = setsockopt(receiver, IPPROTO_IP, IP_DROP_MEMBERSHIP, (const char *)&mreq, sizeof(mreq) + 8);
+    ok(!ret, "got %d, error %u\n", ret, WSAGetLastError());
+
+done:
+    closesocket(sender);
+    closesocket(receiver);
+}
+
+static void test_multicast_interface_index(void)
+{
+    IP_ADAPTER_ADDRESSES *adapters, *adapter;
+    struct in_addr if_addr, if_index;
+    BOOL found = FALSE;
+    ULONG size = 0;
+    int ret;
+
+    ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+                               NULL, NULL, &size);
+    if (ret != ERROR_BUFFER_OVERFLOW)
+    {
+        skip("No network adapter found.\n");
+        return;
+    }
+    adapters = malloc(size);
+    ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+                               NULL, adapters, &size);
+    ok(!ret, "got error %d\n", ret);
+
+    for (adapter = adapters; adapter && !ret && !found; adapter = adapter->Next)
+    {
+        if (adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK || adapter->OperStatus != IfOperStatusUp
+            || !adapter->IfIndex || !adapter->FirstUnicastAddress || (adapter->Flags & IP_ADAPTER_NO_MULTICAST))
+            continue;
+
+        if_addr = ((struct sockaddr_in *)adapter->FirstUnicastAddress->Address.lpSockaddr)->sin_addr;
+        winetest_push_context("interface addr %s", inet_ntoa(if_addr));
+        multicast_roundtrip(if_addr);
+        winetest_pop_context();
+
+        /* The interface can be given as an index encoded as 0.0.0.<index> (in network byte order). */
+        if_index.s_addr = htonl(adapter->IfIndex);
+        winetest_push_context("interface index %lu", adapter->IfIndex);
+        multicast_roundtrip(if_index);
+        winetest_pop_context();
+        found = TRUE;
+    }
+    if (!found) skip("No multicast capable network adapter found.\n");
+
+    free(adapters);
+}
+
 static void test_keepalive_vals(void)
 {
     OVERLAPPED overlapped = {0}, *overlapped_ptr;
@@ -15147,6 +15250,7 @@ START_TEST( sock )
     test_backlog_query();
     test_get_interface_list();
     test_keepalive_vals();
+    test_multicast_interface_index();
     test_sioRoutingInterfaceQuery();
     test_sioAddressListChange();
     test_base_handle();

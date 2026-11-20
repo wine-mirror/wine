@@ -1628,6 +1628,48 @@ static NTSTATUS do_setsockopt( HANDLE handle, IO_STATUS_BLOCK *io, int level,
 }
 
 
+#ifdef __linux__
+static NTSTATUS do_ip_multicast_setsockopt( HANDLE handle, IO_STATUS_BLOCK *io, int option,
+                                            const void *in_buffer, ULONG in_size )
+{
+    const struct ip_mreq *mreq = in_buffer;
+    struct in_addr address;
+    struct ip_mreqn mreqn;
+
+    memset( &mreqn, 0, sizeof(mreqn) );
+    if (option == IP_MULTICAST_IF)
+    {
+        if (in_size < sizeof(struct in_addr)) return STATUS_ACCESS_VIOLATION;
+        address = *(struct in_addr *)in_buffer;
+    }
+    else
+    {
+        if (in_size < sizeof(*mreq)) return STATUS_ACCESS_VIOLATION;
+        address = mreq->imr_interface;
+        mreqn.imr_multiaddr = mreq->imr_multiaddr;
+    }
+    if (*(BYTE *)&address)
+        mreqn.imr_address = address;
+    else
+        mreqn.imr_ifindex = ntohl(address.s_addr);
+
+    return do_setsockopt( handle, io, IPPROTO_IP, option, &mreqn, sizeof(mreqn) );
+}
+#else
+static NTSTATUS do_ip_multicast_setsockopt( HANDLE handle, IO_STATUS_BLOCK *io, int option,
+                                             const void *in_buffer, ULONG in_size )
+{
+    if (option == IP_MULTICAST_IF)
+    {
+        if (in_size < sizeof(struct in_addr)) return STATUS_ACCESS_VIOLATION;
+        return do_setsockopt( handle, io, IPPROTO_IP, option, in_buffer, sizeof(struct in_addr) );
+    }
+    if (in_size < sizeof(WS_IP_MREQ)) return STATUS_ACCESS_VIOLATION;
+    return do_setsockopt( handle, io, IPPROTO_IP, option, in_buffer, sizeof(WS_IP_MREQ) );
+}
+#endif
+
+
 static int get_sock_type( HANDLE handle )
 {
     int sock_type;
@@ -2153,7 +2195,7 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
             return do_setsockopt( handle, io, SOL_SOCKET, SO_OOBINLINE, in_buffer, in_size );
 
         case IOCTL_AFD_WINE_SET_IP_ADD_MEMBERSHIP:
-            return do_setsockopt( handle, io, IPPROTO_IP, IP_ADD_MEMBERSHIP, in_buffer, in_size );
+            return do_ip_multicast_setsockopt( handle, io, IP_ADD_MEMBERSHIP, in_buffer, in_size );
 
 #ifdef IP_ADD_SOURCE_MEMBERSHIP
         case IOCTL_AFD_WINE_SET_IP_ADD_SOURCE_MEMBERSHIP:
@@ -2225,7 +2267,7 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
 #endif
 
         case IOCTL_AFD_WINE_SET_IP_DROP_MEMBERSHIP:
-            return do_setsockopt( handle, io, IPPROTO_IP, IP_DROP_MEMBERSHIP, in_buffer, in_size );
+            return do_ip_multicast_setsockopt( handle, io, IP_DROP_MEMBERSHIP, in_buffer, in_size );
 
 #ifdef IP_ADD_SOURCE_MEMBERSHIP
         case IOCTL_AFD_WINE_SET_IP_DROP_SOURCE_MEMBERSHIP:
@@ -2253,7 +2295,7 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
         {
             int sock_type = get_sock_type( handle );
             if (sock_type != SOCK_DGRAM && sock_type != SOCK_RAW) return STATUS_INVALID_PARAMETER;
-            return do_setsockopt( handle, io, IPPROTO_IP, IP_MULTICAST_IF, in_buffer, in_size );
+            return do_ip_multicast_setsockopt( handle, io, IP_MULTICAST_IF, in_buffer, in_size );
         }
 
         case IOCTL_AFD_WINE_GET_IP_MULTICAST_LOOP:
