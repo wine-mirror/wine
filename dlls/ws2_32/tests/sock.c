@@ -6036,6 +6036,117 @@ static void test_multicast_interface_index(void)
     free(adapters);
 }
 
+static void test_tcp_initial_rto(void)
+{
+    static const TCP_INITIAL_RTO_PARAMETERS tests[] =
+    {
+        {TCP_INITIAL_RTO_UNSPECIFIED_RTT, TCP_INITIAL_RTO_UNSPECIFIED_MAX_SYN_RETRANSMISSIONS},
+        {TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_DEFAULT_MAX_SYN_RETRANSMISSIONS},
+        {TCP_INITIAL_RTO_UNSPECIFIED_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS},
+        {500, 2},
+    };
+    static const TCP_INITIAL_RTO_PARAMETERS sequence[] =
+    {
+        {500, 2},
+        {TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_DEFAULT_MAX_SYN_RETRANSMISSIONS},
+    };
+    struct sockaddr_in addr = {0}, bound_addr = {0};
+    SOCKET listener, client, server;
+    int ret, len = sizeof(addr);
+    DWORD size;
+    unsigned int i;
+
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    listener = setup_server_socket(&addr, &len);
+
+    for (i = 0; i < ARRAY_SIZE(tests); ++i)
+    {
+        winetest_push_context("rtt %u, max retransmissions %u", tests[i].Rtt, tests[i].MaxSynRetransmissions);
+
+        client = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+        WSASetLastError(0xdeadbeef);
+        size = 0xdeadbeef;
+        ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&tests[i], sizeof(tests[i]), NULL, 0, &size, NULL, NULL);
+        ok(!ret, "got %d, error %u\n", ret, WSAGetLastError());
+
+        closesocket(client);
+        winetest_pop_context();
+    }
+
+    /* The parameters can be changed again, e.g. back to the defaults. */
+    client = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+    for (i = 0; i < ARRAY_SIZE(sequence); ++i)
+    {
+        ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&sequence[i], sizeof(sequence[i]), NULL, 0, &size, NULL, NULL);
+        ok(!ret, "got %d, error %u\n", ret, WSAGetLastError());
+    }
+
+    closesocket(client);
+
+    /* The parameters can be set on a bound or listening socket. */
+    client = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+    bound_addr.sin_family = AF_INET;
+    bound_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    ret = bind(client, (struct sockaddr *)&bound_addr, sizeof(bound_addr));
+    ok(!ret, "got error %u\n", WSAGetLastError());
+    ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&tests[3], sizeof(tests[3]), NULL, 0, &size, NULL, NULL);
+    ok(!ret, "got %d, error %u\n", ret, WSAGetLastError());
+    closesocket(client);
+
+    ret = WSAIoctl(listener, SIO_TCP_INITIAL_RTO, (void *)&tests[3], sizeof(tests[3]), NULL, 0, &size, NULL, NULL);
+    ok(!ret, "got %d, error %u\n", ret, WSAGetLastError());
+
+    /* They cannot be set once the connection is established. */
+    client = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+    ret = connect(client, (struct sockaddr *)&addr, sizeof(addr));
+    ok(!ret, "got error %u\n", WSAGetLastError());
+    server = accept(listener, NULL, NULL);
+    ok(server != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+    WSASetLastError(0xdeadbeef);
+    ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&tests[3], sizeof(tests[3]), NULL, 0, &size, NULL, NULL);
+    ok(ret == -1, "got %d\n", ret);
+    ok(WSAGetLastError() == WSAEINVAL, "got error %u\n", WSAGetLastError());
+
+    closesocket(server);
+    closesocket(client);
+
+    /* The input buffer is required. */
+    client = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+    WSASetLastError(0xdeadbeef);
+    ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&tests[3], 1, NULL, 0, &size, NULL, NULL);
+    ok(ret == -1, "got %d\n", ret);
+    ok(WSAGetLastError() == WSAEFAULT, "got error %u\n", WSAGetLastError());
+
+    WSASetLastError(0xdeadbeef);
+    ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, NULL, 0, NULL, 0, &size, NULL, NULL);
+    ok(ret == -1, "got %d\n", ret);
+    ok(WSAGetLastError() == WSAEFAULT, "got error %u\n", WSAGetLastError());
+
+    closesocket(client);
+
+    /* It is not supported on UDP sockets. */
+    client = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    ok(client != INVALID_SOCKET, "got error %u\n", WSAGetLastError());
+
+    WSASetLastError(0xdeadbeef);
+    ret = WSAIoctl(client, SIO_TCP_INITIAL_RTO, (void *)&tests[3], sizeof(tests[3]), NULL, 0, &size, NULL, NULL);
+    ok(ret == -1, "got %d\n", ret);
+    ok(WSAGetLastError() == WSAEOPNOTSUPP, "got error %u\n", WSAGetLastError());
+
+    closesocket(client);
+    closesocket(listener);
+}
+
 static void test_keepalive_vals(void)
 {
     OVERLAPPED overlapped = {0}, *overlapped_ptr;
@@ -15541,6 +15652,7 @@ START_TEST( sock )
     test_get_interface_list();
     test_keepalive_vals();
     test_multicast_interface_index();
+    test_tcp_initial_rto();
     test_sioRoutingInterfaceQuery();
     test_sioAddressListChange();
     test_base_handle();

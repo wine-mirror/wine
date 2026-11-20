@@ -27,6 +27,18 @@ struct tcp_keepalive
     ULONG keepaliveinterval;
 };
 
+typedef struct _TCP_INITIAL_RTO_PARAMETERS
+{
+    USHORT Rtt;
+    UCHAR MaxSynRetransmissions;
+} TCP_INITIAL_RTO_PARAMETERS, *PTCP_INITIAL_RTO_PARAMETERS;
+
+#define TCP_INITIAL_RTO_UNSPECIFIED_RTT                     ((USHORT)-1)
+#define TCP_INITIAL_RTO_UNSPECIFIED_MAX_SYN_RETRANSMISSIONS ((UCHAR)-1)
+#define TCP_INITIAL_RTO_DEFAULT_RTT                         0
+#define TCP_INITIAL_RTO_DEFAULT_MAX_SYN_RETRANSMISSIONS     0
+#define TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS              ((UCHAR)-2)
+
 #ifndef USE_WS_PREFIX
 
 #define SIO_RCVALL            _WSAIOW(IOC_VENDOR, 1)
@@ -40,6 +52,7 @@ struct tcp_keepalive
 #define SIO_INDEX_MCASTIF     _WSAIOW(IOC_VENDOR, 9)
 #define SIO_INDEX_ADD_MCAST   _WSAIOW(IOC_VENDOR, 10)
 #define SIO_INDEX_DEL_MCAST   _WSAIOW(IOC_VENDOR, 11)
+#define SIO_TCP_INITIAL_RTO   _WSAIOW(IOC_VENDOR, 17)
 
 #define RCVALL_OFF             0
 #define RCVALL_ON              1
@@ -68,6 +81,7 @@ struct tcp_keepalive
 #define WS_SIO_INDEX_MCASTIF     _WSAIOW(WS_IOC_VENDOR, 9)
 #define WS_SIO_INDEX_ADD_MCAST   _WSAIOW(WS_IOC_VENDOR, 10)
 #define WS_SIO_INDEX_DEL_MCAST   _WSAIOW(WS_IOC_VENDOR, 11)
+#define WS_SIO_TCP_INITIAL_RTO   _WSAIOW(WS_IOC_VENDOR, 17)
 
 #define WS_RCVALL_OFF             0
 #define WS_RCVALL_ON              1

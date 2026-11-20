@@ -1877,6 +1877,27 @@ static int get_socket_af( HANDLE handle, union unix_sockaddr *addr )
     return af;
 }
 
+#if defined(TCP_USER_TIMEOUT) && defined(TCP_SYNCNT)
+static int get_tcp_connect_timeout( const TCP_INITIAL_RTO_PARAMETERS *params )
+{
+    UINT rtt = params->Rtt, count = params->MaxSynRetransmissions;
+
+    if ((rtt == TCP_INITIAL_RTO_UNSPECIFIED_RTT || rtt == TCP_INITIAL_RTO_DEFAULT_RTT) &&
+        (count == TCP_INITIAL_RTO_UNSPECIFIED_MAX_SYN_RETRANSMISSIONS ||
+         count == TCP_INITIAL_RTO_DEFAULT_MAX_SYN_RETRANSMISSIONS))
+        return 21000;
+
+    if (rtt == TCP_INITIAL_RTO_UNSPECIFIED_RTT || rtt == TCP_INITIAL_RTO_DEFAULT_RTT) rtt = 1000;
+    else rtt = max( 300, min( rtt, 3000 ));
+
+    if (count == TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS) count = 0;
+    else if (count == TCP_INITIAL_RTO_UNSPECIFIED_MAX_SYN_RETRANSMISSIONS ||
+             count == TCP_INITIAL_RTO_DEFAULT_MAX_SYN_RETRANSMISSIONS) count = 4;
+
+    if (count > 31) return INT_MAX;
+    return min( (INT64)rtt * (((INT64)1 << (count + 1)) - 1), INT_MAX );
+}
+#endif
 
 NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc_user, IO_STATUS_BLOCK *io,
                      UINT code, void *in_buffer, UINT in_size, void *out_buffer, UINT out_size )
@@ -2330,6 +2351,55 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
                 FIXME("ignoring keepalive interval\n");
 #endif
             }
+
+            if (needs_close) close( fd );
+            file_complete_async( handle, options, event, apc, apc_user, io, STATUS_SUCCESS, 0 );
+            return STATUS_SUCCESS;
+        }
+
+        case IOCTL_AFD_WINE_TCP_INITIAL_RTO:
+        {
+            const TCP_INITIAL_RTO_PARAMETERS *params = in_buffer;
+
+            if (!in_buffer || in_size < sizeof(*params))
+                return STATUS_BUFFER_TOO_SMALL;
+
+            if (get_sock_type( handle ) != SOCK_STREAM)
+                return STATUS_NOT_SUPPORTED;
+
+            if ((status = server_get_unix_fd( handle, 0, &fd, &needs_close, NULL, &options )))
+                return status;
+
+#if defined(TCP_USER_TIMEOUT) && defined(TCP_SYNCNT)
+            {
+                struct tcp_info info;
+                socklen_t info_len = sizeof(info);
+                int timeout, syncnt = 127;
+
+                if (getsockopt( fd, IPPROTO_TCP, TCP_INFO, &info, &info_len ))
+                {
+                    status = sock_errno_to_status( errno );
+                    break;
+                }
+
+                if (info.tcpi_state != TCP_CLOSE && info.tcpi_state != TCP_LISTEN)
+                {
+                    status = STATUS_INVALID_PARAMETER;
+                    break;
+                }
+
+                timeout = get_tcp_connect_timeout( params );
+                if (info.tcpi_state == TCP_CLOSE &&
+                    (setsockopt( fd, IPPROTO_TCP, TCP_SYNCNT, &syncnt, sizeof(syncnt) ) < 0 ||
+                     setsockopt( fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &timeout, sizeof(timeout) ) < 0))
+                {
+                    status = sock_errno_to_status( errno );
+                    break;
+                }
+            }
+#else
+            FIXME( "TCP_INITIAL_RTO is not implemented.\n" );
+#endif
 
             if (needs_close) close( fd );
             file_complete_async( handle, options, event, apc, apc_user, io, STATUS_SUCCESS, 0 );

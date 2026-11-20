@@ -2386,6 +2386,7 @@ static const char *debugstr_wsaioctl(DWORD code)
         IOCTL_NAME(SIO_SET_COMPATIBILITY_MODE);
         IOCTL_NAME(SIO_SET_GROUP_QOS);
         IOCTL_NAME(SIO_SET_QOS);
+        IOCTL_NAME(SIO_TCP_INITIAL_RTO);
         IOCTL_NAME(SIO_TRANSLATE_HANDLE);
         IOCTL_NAME(SIO_UDP_CONNRESET);
         IOCTL_NAME(SIO_UDP_NETRESET);
@@ -2747,6 +2748,17 @@ INT WINAPI WSAIoctl(SOCKET s, DWORD code, LPVOID in_buff, DWORD in_size, LPVOID 
         DWORD ret;
 
         ret = server_ioctl_sock( s, IOCTL_AFD_WINE_KEEPALIVE_VALS, in_buff, in_size,
+                                 out_buff, out_size, ret_size, overlapped, completion );
+        if (!overlapped || completion) *ret_size = 0;
+        SetLastError( ret );
+        return ret ? -1 : 0;
+    }
+
+    case SIO_TCP_INITIAL_RTO:
+    {
+        DWORD ret;
+
+        ret = server_ioctl_sock( s, IOCTL_AFD_WINE_TCP_INITIAL_RTO, in_buff, in_size,
                                  out_buff, out_size, ret_size, overlapped, completion );
         if (!overlapped || completion) *ret_size = 0;
         SetLastError( ret );

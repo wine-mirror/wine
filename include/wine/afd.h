@@ -297,6 +297,7 @@ C_ASSERT( sizeof(struct afd_get_events_params) == 56 );
 #define IOCTL_AFD_WINE_SET_IP_RECVECN                   WINE_AFD_IOC(308)
 #define IOCTL_AFD_WINE_GET_IPV6_RECVECN                 WINE_AFD_IOC(309)
 #define IOCTL_AFD_WINE_SET_IPV6_RECVECN                 WINE_AFD_IOC(310)
+#define IOCTL_AFD_WINE_TCP_INITIAL_RTO                  WINE_AFD_IOC(311)
 
 struct afd_iovec
 {
