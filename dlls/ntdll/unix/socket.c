@@ -1679,6 +1679,26 @@ static int get_sock_type( HANDLE handle )
 }
 
 
+/* Returns the address family of a socket, or AF_UNSPEC if it cannot be determined.
+ * If addr is not NULL, it receives the local address of the socket. */
+static int get_socket_af( HANDLE handle, union unix_sockaddr *addr )
+{
+    union unix_sockaddr local;
+    socklen_t len = sizeof(local);
+    int fd, needs_close = FALSE, af = AF_UNSPEC;
+
+    if (server_get_unix_fd( handle, 0, &fd, &needs_close, NULL, NULL )) return AF_UNSPEC;
+
+    if (!getsockname( fd, &local.addr, &len ))
+    {
+        af = local.addr.sa_family;
+        if (addr) *addr = local;
+    }
+    if (needs_close) close( fd );
+    return af;
+}
+
+
 NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc_user, IO_STATUS_BLOCK *io,
                      UINT code, void *in_buffer, UINT in_size, void *out_buffer, UINT out_size )
 {
@@ -2560,28 +2580,32 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
 #endif
 
         case IOCTL_AFD_WINE_GET_IPV6_V6ONLY:
+            if (get_socket_af( handle, NULL ) == AF_INET)
+            {
+                /* querying IPV6_V6ONLY succeeds on an IPv4 socket, and returns 1 */
+                memset( out_buffer, 0, out_size );
+                if (out_size) *(char *)out_buffer = 1;
+                if (io)
+                {
+                    io->Status = STATUS_SUCCESS;
+                    io->Information = out_size;
+                }
+                return STATUS_SUCCESS;
+            }
             return do_getsockopt( handle, io, IPPROTO_IPV6, IPV6_V6ONLY, out_buffer, out_size );
 
         case IOCTL_AFD_WINE_SET_IPV6_V6ONLY:
         {
             union unix_sockaddr addr;
-            socklen_t len = sizeof(addr);
-            int ret;
 
-            if ((status = server_get_unix_fd( handle, 0, &fd, &needs_close, NULL, NULL )))
-                return status;
-
-            if (!getsockname( fd, &addr.addr, &len ) && addr.addr.sa_family == AF_INET && !addr.in.sin_port)
+            if (get_socket_af( handle, &addr ) == AF_INET && !addr.in.sin_port)
             {
                 /* changing IPV6_V6ONLY succeeds on an unbound IPv4 socket */
                 WARN( "ignoring IPV6_V6ONLY on an unbound IPv4 socket\n" );
-                status = STATUS_SUCCESS;
-                break;
+                if (io) io->Status = STATUS_SUCCESS;
+                return STATUS_SUCCESS;
             }
-
-            ret = setsockopt( fd, IPPROTO_IPV6, IPV6_V6ONLY, in_buffer, in_size );
-            status = ret ? sock_errno_to_status( errno ) : STATUS_SUCCESS;
-            break;
+            return do_setsockopt( handle, io, IPPROTO_IPV6, IPV6_V6ONLY, in_buffer, in_size );
         }
 
 #ifdef HAS_IPX
