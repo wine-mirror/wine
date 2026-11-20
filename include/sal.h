@@ -33,11 +33,13 @@
 #define _COM_Outptr_result_maybenull_
 
 #define _Deref_in_range_(cnt)
+#define _Deref_inout_z_
 #define _Deref_out_
 #define _Deref_out_z_
 #define _Deref_out_opt_
 #define _Deref_out_opt_z_
 #define _Deref_out_range_(x, y)
+#define _Deref_post_cap_(size)
 #define _Deref_post_maybenull_
 #define _Deref_post_opt_cap_(count)
 #define _Deref_post_opt_valid_
@@ -50,9 +52,15 @@
 #define _Deref_ret_z_
 
 #define _Field_size_(size)
+#define _Field_size_bytes_opt_(size)
 #define _Field_size_opt_(size)
 #define _Field_size_bytes_(size)
 #define _Field_range_(min, max)
+#define _Field_z_
+
+#define _Function_class_(name)
+
+#define __format_string
 
 #define _In_
 #define _In_bytecount_(count)
@@ -102,7 +110,9 @@
 #define _Inout_updates_bytes_(count)
 #define _Inout_updates_bytes_all_opt_(count)
 #define _Inout_updates_bytes_opt_(count)
+#define _Inout_updates_bytes_to_(size,count)
 #define _Inout_updates_opt_(count)
+#define _Inout_updates_to_opt_(size,count)
 #define _Inout_updates_z_(count)
 #define _Inout_updates_opt_z_(count)
 #define _Inout_z_
@@ -114,11 +124,14 @@
 
 #define _Null_
 #define _Null_terminated_
+#define _NullNull_terminated_
 
 #define _On_failure_(d)
 
-#define _Out_
 #define _Outptr_
+#define _Outptr_result_bytebuffer_(size)
+
+#define _Out_
 #define _Out_bytecap_(count)
 #define _Out_bytecap_c_(count)
 #define _Out_bytecap_x_(count)
@@ -174,6 +187,7 @@
 #define _Out_z_cap_m_(count1, count2)
 #define _Out_z_cap_x_(count)
 #define _Out_z_cap_post_count_(count1, count2)
+#define _Out_z_capcount_(size)
 
 #define _Outptr_opt_
 #define _Outptr_opt_result_buffer_(count)
@@ -201,11 +215,13 @@
 #define _Post_writable_size_(count)
 #define _Post_z_
 
+#define _Pre_bytecap_(size)
 #define _Pre_cap_for_(count)
 #define _Pre_maybenull_
 #define _Pre_notnull_
 #define _Pre_null_
 #define _Pre_opt_z_
+#define _Pre_satisfies_(cond)
 #define _Pre_valid_
 #define _Pre_writable_size_(count)
 #define _Pre_z_
@@ -216,6 +232,7 @@
 
 #define _Struct_size_bytes_(size)
 
+#define _Readable_bytes_(size)
 #define _Reserved_
 
 #define _Result_nullonfailure_
