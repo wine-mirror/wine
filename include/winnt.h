@@ -565,6 +565,11 @@ typedef PZZWSTR         PZZTSTR;
 typedef PCZZWSTR        PCZZTSTR;
 typedef PUZZWSTR        PUZZTSTR;
 typedef PCUZZWSTR       PCUZZTSTR;
+#  if defined(WINE_UNICODE_NATIVE) || defined(__MINGW32__) || defined(_MSC_VER)
+#   define __TEXT(string) L##string
+#  else
+#   define __TEXT(string) u##string
+#  endif
 # else  /* UNICODE */
 # ifndef _TCHAR_DEFINED
 typedef CHAR            TCHAR,      *PTCHAR;
@@ -579,7 +584,9 @@ typedef PNZCH           PNZTCH,      PUNZTCH;
 typedef PCNZCH          PCNZTCH,     PCUNZTCH;
 typedef PZZSTR          PZZTSTR,     PUZZTSTR;
 typedef PCZZSTR         PCZZTSTR,    PCUZZTSTR;
+# define __TEXT(string) string
 # endif /* UNICODE */
+# define TEXT(string) __TEXT(string)
 #endif   /* WINE_NO_UNICODE_MACROS */
 
 /* UCS string types */
