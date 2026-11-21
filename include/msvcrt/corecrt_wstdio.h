@@ -102,13 +102,13 @@ _ACRTIMP int __cdecl __stdio_common_vswscanf(unsigned __int64,const wchar_t*,siz
 
 static inline int __cdecl _vsnwprintf(wchar_t *buffer, size_t size, const wchar_t *format, va_list args)
 {
-    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, format, NULL, args);
+    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, format, NULL, args);
     return ret < 0 ? -1 : ret;
 }
 
 static inline int __cdecl _vsnwprintf_l(wchar_t *buffer, size_t size, const wchar_t *format, _locale_t locale, va_list args)
 {
-    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, format, locale, args);
+    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, format, locale, args);
     return ret < 0 ? -1 : ret;
 }
 
@@ -118,7 +118,7 @@ static inline int __cdecl _snwprintf(wchar_t *buffer, size_t size, const wchar_t
     va_list args;
 
     va_start(args, format);
-    ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, format, NULL, args);
+    ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, format, NULL, args);
     va_end(args);
     return ret;
 }
@@ -129,7 +129,7 @@ static inline int __cdecl _snwprintf_l(wchar_t *buffer, size_t size, const wchar
     va_list args;
 
     va_start(args, locale);
-    ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, format, locale, args);
+    ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, format, locale, args);
     va_end(args);
     return ret;
 }
@@ -142,7 +142,7 @@ static inline int __cdecl _vsnwprintf_s(wchar_t *buffer, size_t size, size_t cou
 
 static inline int __cdecl _vsnwprintf_s_l(wchar_t *buffer, size_t size, size_t count, const wchar_t *format, _locale_t locale, va_list args)
 {
-    int ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, count, format, locale, args);
+    int ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, count, format, locale, args);
     return ret < 0 ? -1 : ret;
 }
 
@@ -152,7 +152,7 @@ static inline int __cdecl _snwprintf_s(wchar_t *buffer, size_t size, size_t coun
     va_list args;
 
     va_start(args, format);
-    ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, count, format, NULL, args);
+    ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, count, format, NULL, args);
     va_end(args);
     return ret;
 }
@@ -163,14 +163,14 @@ static inline int __cdecl _snwprintf_s_l(wchar_t *buffer, size_t size, size_t co
     va_list args;
 
     va_start(args, locale);
-    ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, count, format, locale, args);
+    ret = __stdio_common_vsnwprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, count, format, locale, args);
     va_end(args);
     return ret;
 }
 
 static inline int __cdecl vswprintf(wchar_t *buffer, size_t size, const wchar_t *format, va_list args)
 {
-    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, size, format, NULL, args);
+    int ret = __stdio_common_vswprintf(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS | _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION, buffer, size, format, NULL, args);
     return ret < 0 ? -1 : ret;
 }
 
