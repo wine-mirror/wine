@@ -2365,21 +2365,21 @@ static BOOL extract_packets(struct gdb_context* gdbctx)
 
 static int fetch_data(struct gdb_context* gdbctx)
 {
-    int len, in_len = gdbctx->in_len;
+    int len, in_len = gdbctx->in_len, req_size;
 
     assert(gdbctx->in_len <= gdbctx->in_buf_alloc);
-    for (;;)
+    do
     {
 #define STEP 128
         if (gdbctx->in_len + STEP > gdbctx->in_buf_alloc)
             gdbctx->in_buf = realloc(gdbctx->in_buf, gdbctx->in_buf_alloc += STEP);
 #undef STEP
-        len = recv(gdbctx->sock, gdbctx->in_buf + gdbctx->in_len, gdbctx->in_buf_alloc - gdbctx->in_len - 1, 0);
+        req_size = gdbctx->in_buf_alloc - gdbctx->in_len - 1;
+        len = recv(gdbctx->sock, gdbctx->in_buf + gdbctx->in_len, req_size, 0);
         if (len <= 0) break;
         gdbctx->in_len += len;
         assert(gdbctx->in_len <= gdbctx->in_buf_alloc);
-        if (len < gdbctx->in_buf_alloc - gdbctx->in_len) break;
-    }
+    } while (len == req_size);
 
     gdbctx->in_buf[gdbctx->in_len] = '\0';
     return gdbctx->in_len - in_len;
