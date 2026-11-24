@@ -1313,6 +1313,7 @@ cards_nvidia_binary[] =
     {"Ampere A10",                  CARD_NVIDIA_AMPERE_A10},
     {"NVIDIA A10G",                 CARD_NVIDIA_AMPERE_A10G},
     {"NVIDIA L4",                   CARD_NVIDIA_L4},
+    {"PRO 4500 Blackwell Server",   CARD_NVIDIA_RTX_PRO_4500SERVER},
     {"RTX 3090 Ti",                 CARD_NVIDIA_GEFORCE_RTX3090TI},
     {"RTX 3090",                    CARD_NVIDIA_GEFORCE_RTX3090},
     {"RTX 3080 Ti",                 CARD_NVIDIA_GEFORCE_RTX3080TI},
