@@ -592,7 +592,7 @@ UINT d3d10_resource_misc_flags_from_d3d11_resource_misc_flags(UINT resource_misc
         d3d10_resource_misc_flags |= D3D10_RESOURCE_MISC_GDI_COMPATIBLE;
 
     if (resource_misc_flags & ~handled_flags)
-        FIXME("Unhandled resource misc flags #%x.\n", resource_misc_flags & ~handled_flags);
+        FIXME("Unhandled resource misc flags %#x.\n", resource_misc_flags & ~handled_flags);
 
     return d3d10_resource_misc_flags;
 }
