@@ -4648,9 +4648,34 @@ static void bitmap_scanline_span_fill(GpBitmap *dst_bitmap, const DWORD *src_row
     }
 }
 
+static inline DWORD premul_pixel_with_coverage(DWORD px, BYTE coverage, UINT shift)
+{
+    DWORD a = ((px >> 24) * (DWORD)coverage + (1u << (shift - 1))) >> shift,
+          b = ((px & 0xff) * a + 127) / 255, g = (((px >> 8) & 0xff) * a + 127) / 255,
+          r = (((px >> 16) & 0xff) * a + 127) / 255;
+    return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
+static inline void apply_coverage_premul(DWORD *pixels, const BYTE *coverage, INT n, UINT shift)
+{
+    INT i = 0;
+
+    for (i = 0; i <= n - 4; i+= 4)
+    {
+        pixels[i] = premul_pixel_with_coverage(pixels[i], coverage[i], shift);
+        pixels[i + 1] = premul_pixel_with_coverage(pixels[i + 1], coverage[i + 1], shift);
+        pixels[i + 2] = premul_pixel_with_coverage(pixels[i + 2], coverage[i + 2], shift);
+        pixels[i + 3] = premul_pixel_with_coverage(pixels[i + 3], coverage[i + 3], shift);
+    }
+
+    for (; i < n; i++)
+        pixels[i] = premul_pixel_with_coverage(pixels[i], coverage[i], shift);
+}
+
 static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *brush, GpPath *path)
 {
     const INT ss_x = 8, ss_y = graphics->smoothing == SmoothingModeAntiAlias8x8 ? 8 : 4;
+    const UINT shift = (graphics->smoothing == SmoothingModeAntiAlias8x8) ? 6 : 5;
     struct region_element element = { RegionDataPath };
     struct span_list spans = { 0 };
     REAL offset, left, top, right, bottom;
@@ -4752,12 +4777,14 @@ static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *
 
                 /* The prefix sum represents how many supersampled scanlines cover each original pixel */
                 pfx_sum += diff[j];
-                pixels[j] = (pixels[j] & 0xffffff) | (((pixels[j] >> 24) * (coverage[j] + pfx_sum * ss_x) + ss_x * ss_y / 2) / (ss_x * ss_y) << 24);
+                coverage[j] += pfx_sum * ss_x;
             }
+            apply_coverage_premul(pixels + (size_t)y * rect.Width, coverage + (size_t)y * rect.Width, rect.Width,
+                                  shift);
         }
 
         stat = alpha_blend_pixels(graphics, rect.X, rect.Y, (BYTE *)pixels, rect.Width, rect.Height,
-            rect.Width * 4, PixelFormat32bppARGB);
+            rect.Width * 4, PixelFormat32bppPARGB);
     }
 
 done:
