@@ -82,7 +82,7 @@ static void STDMETHODCALLTYPE d3d11_video_decoder_GetDevice(ID3D11VideoDecoder *
 
     TRACE("iface %p, device %p.\n", iface, device);
 
-    *device = (ID3D11Device *)decoder->device;
+    *device = (ID3D11Device *)&decoder->device->ID3D11Device5_iface;
     ID3D11Device_AddRef(*device);
 }
 
