@@ -865,7 +865,7 @@ UINT WINAPI MsiConfigureProductExW(LPCWSTR szProduct, int iInstallLevel,
     if (r != ERROR_SUCCESS)
         return r;
 
-    sz = lstrlenW(L" Installed=1") + 1;
+    sz = 1;
 
     if (szCommandLine)
         sz += lstrlenW(szCommandLine);
