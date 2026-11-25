@@ -688,7 +688,7 @@ static HRESULT normalize_srv_desc(D3D11_SHADER_RESOURCE_VIEW_DESC *desc, ID3D11R
         case D3D11_SRV_DIMENSION_TEXTURE1DARRAY:
             if (desc->Texture1DArray.MipLevels == ~0u && desc->Texture1DArray.MostDetailedMip < miplevel_count)
                 desc->Texture1DArray.MipLevels = miplevel_count - desc->Texture1DArray.MostDetailedMip;
-            if (desc->Texture1DArray.ArraySize == ~0u && desc->Texture1DArray.FirstArraySlice < miplevel_count)
+            if (desc->Texture1DArray.ArraySize == ~0u && desc->Texture1DArray.FirstArraySlice < layer_count)
                 desc->Texture1DArray.ArraySize = layer_count - desc->Texture1DArray.FirstArraySlice;
             break;
 
