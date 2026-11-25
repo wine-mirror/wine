@@ -4678,6 +4678,7 @@ static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *
     const UINT shift = (graphics->smoothing == SmoothingModeAntiAlias8x8) ? 6 : 5;
     struct region_element element = { RegionDataPath };
     struct span_list spans = { 0 };
+    const BOOL is_image = !!graphics->image;
     REAL offset, left, top, right, bottom;
     GpRectF bounds, device_bounds;
     BYTE *coverage, *buf = NULL;
@@ -4687,8 +4688,11 @@ static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *
     RECT sample_rect;
     GpRect rect;
     size_t i;
+    INT hdc_level = 0;
     /* Difference array to calculate final pixel coverage from the high resolution spans */
     INT8 *diff;
+    HDC hdc = NULL, hdc_dib = NULL;
+    HBITMAP hbitmap = NULL;
 
     stat = gdi_transform_acquire(graphics);
     if (stat != Ok)
@@ -4725,14 +4729,63 @@ static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *
     SetRect(&sample_rect, 0, 0, rect.Width * ss_x, rect.Height * ss_y);
     GdipSetMatrixElements(&transform, ss_x, 0.0, 0.0, ss_y, -rect.X * ss_x, -rect.Y * ss_y);
 
-    buf = calloc(rect.Width * rect.Height, sizeof(*pixels) + sizeof(*coverage) + sizeof(*diff));
+    if (!is_image)
+    {
+        BITMAPINFOHEADER bih = {0};
+
+        stat = gdi_dc_acquire(graphics, &hdc);
+        if (stat != Ok)
+            goto done;
+
+        hdc_level = SaveDC(hdc);
+        stat = update_clip_hrgn(graphics);
+        if (stat != Ok)
+        {
+            RestoreDC(hdc, hdc_level);
+            gdi_dc_release(graphics, hdc);
+            goto done;
+        }
+
+        ExtSelectClipRgn(hdc, graphics->clip_hrgn, RGN_COPY);
+
+        hdc_dib = CreateCompatibleDC(0);
+        bih.biSize = sizeof(BITMAPINFOHEADER);
+        bih.biWidth = rect.Width;
+        bih.biHeight = -rect.Height;
+        bih.biPlanes = 1;
+        bih.biBitCount = 32;
+        bih.biCompression = BI_RGB;
+        hbitmap = CreateDIBSection(hdc_dib, (BITMAPINFO *)&bih, DIB_RGB_COLORS, (void **)&pixels, NULL, 0);
+        if (!hbitmap || !pixels)
+        {
+            DeleteDC(hdc_dib);
+            RestoreDC(hdc, hdc_level);
+            gdi_dc_release(graphics, hdc);
+            goto done;
+        }
+
+        coverage = buf = calloc(rect.Width * rect.Height, sizeof(*coverage) + sizeof(*diff));
+        if (!buf)
+        {
+            DeleteObject(hbitmap);
+            DeleteDC(hdc_dib);
+            RestoreDC(hdc, hdc_level);
+            gdi_dc_release(graphics, hdc);
+        }
+        else
+            SelectObject(hdc_dib, hbitmap);
+    }
+    else
+    {
+        buf = calloc(rect.Width * rect.Height, sizeof(*pixels) + sizeof(*coverage) + sizeof(*diff));
+        pixels = (DWORD *)buf;
+        coverage = (BYTE *)(pixels + (rect.Width * rect.Height));
+    }
     if (!buf)
     {
         stat = OutOfMemory;
         goto done;
     }
-    pixels = (DWORD *)buf;
-    coverage = (BYTE *)(pixels + (rect.Width * rect.Height));
     diff = (INT8 *)(coverage + (rect.Width * rect.Height));
     if (stat == Ok)
         stat = GdipTransformPath(element.elementdata.path, &transform);
@@ -4783,8 +4836,18 @@ static GpStatus SOFTWARE_GdipFillPathAntialiased(GpGraphics *graphics, GpBrush *
                                   shift);
         }
 
-        stat = alpha_blend_pixels(graphics, rect.X, rect.Y, (BYTE *)pixels, rect.Width, rect.Height,
-            rect.Width * 4, PixelFormat32bppPARGB);
+        if (is_image)
+            stat = alpha_blend_pixels(graphics, rect.X, rect.Y, (BYTE *)pixels, rect.Width, rect.Height, rect.Width * 4,
+                                      PixelFormat32bppPARGB);
+        else
+            gdi_alpha_blend(graphics, rect.X, rect.Y, rect.Width, rect.Height, hdc_dib, 0, 0, rect.Width, rect.Height);
+    }
+    if (!is_image)
+    {
+        DeleteObject(hbitmap);
+        DeleteDC(hdc_dib);
+        RestoreDC(hdc, hdc_level);
+        gdi_dc_release(graphics, hdc);
     }
 
 done:
