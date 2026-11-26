@@ -19779,6 +19779,66 @@ static void test_clear_after_draw(void)
     release_test_context(&test_context);
 }
 
+static void test_srgb_copy(void)
+{
+    ID3D10Texture2D *src_rgb, *src_srgb, *dst_rgb, *dst_srgb;
+    struct d3d10core_test_context test_context;
+    D3D10_TEXTURE2D_DESC texture_desc;
+    D3D10_SUBRESOURCE_DATA data;
+    ID3D10Device *device;
+    HRESULT hr;
+
+    static const unsigned int init_data = 0x11223344;
+
+    if (!init_test_context(&test_context))
+        return;
+
+    device = test_context.device;
+
+    texture_desc.Width = 1;
+    texture_desc.Height = 1;
+    texture_desc.MipLevels = 1;
+    texture_desc.ArraySize = 1;
+    texture_desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    texture_desc.SampleDesc.Count = 1;
+    texture_desc.SampleDesc.Quality = 0;
+    texture_desc.Usage = D3D10_USAGE_DEFAULT;
+    texture_desc.BindFlags = D3D10_BIND_SHADER_RESOURCE | D3D10_BIND_RENDER_TARGET;
+    texture_desc.CPUAccessFlags = 0;
+    texture_desc.MiscFlags = 0;
+
+    data.pSysMem = &init_data;
+    data.SysMemPitch = texture_desc.Width * sizeof(init_data);
+    data.SysMemSlicePitch = texture_desc.Height * data.SysMemPitch;
+
+    hr = ID3D10Device_CreateTexture2D(device, &texture_desc, &data, &src_rgb);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    hr = ID3D10Device_CreateTexture2D(device, &texture_desc, NULL, &dst_rgb);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    texture_desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    hr = ID3D10Device_CreateTexture2D(device, &texture_desc, &data, &src_srgb);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    hr = ID3D10Device_CreateTexture2D(device, &texture_desc, NULL, &dst_srgb);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+    ID3D10Device_CopyResource(device, (ID3D10Resource *)dst_rgb, (ID3D10Resource *)src_rgb);
+    ID3D10Device_CopyResource(device, (ID3D10Resource *)dst_srgb, (ID3D10Resource *)src_rgb);
+    check_texture_color(dst_rgb, 0x10223344, 1);
+    check_texture_color(dst_srgb, 0x10223344, 1);
+    ID3D10Device_CopyResource(device, (ID3D10Resource*)dst_rgb, (ID3D10Resource*)src_srgb);
+    ID3D10Device_CopyResource(device, (ID3D10Resource*)dst_srgb, (ID3D10Resource*)src_srgb);
+    check_texture_color(dst_rgb, 0x10223344, 1);
+    check_texture_color(dst_srgb, 0x10223344, 1);
+
+    ID3D10Texture2D_Release(src_rgb);
+    ID3D10Texture2D_Release(dst_rgb);
+    ID3D10Texture2D_Release(src_srgb);
+    ID3D10Texture2D_Release(dst_srgb);
+
+    release_test_context(&test_context);
+}
+
 START_TEST(d3d10core)
 {
     unsigned int argc, i;
@@ -19924,6 +19984,7 @@ START_TEST(d3d10core)
     queue_test(test_vertex_formats);
     queue_test(test_layered_rtv_mismatch);
     queue_test(test_clear_after_draw);
+    queue_test(test_srgb_copy);
 
     run_queued_tests();
 
