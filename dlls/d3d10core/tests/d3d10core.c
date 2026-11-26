@@ -10954,36 +10954,46 @@ static void test_vs_input_relative_addressing(void)
 
 static void test_swapchain_formats(void)
 {
+    static const struct vec4 clear_color = {0.2f, 0.3f, 0.5f, 1.0f};    D3D10_RENDER_TARGET_VIEW_DESC rtv_desc;
     DXGI_SWAP_CHAIN_DESC swapchain_desc;
+    ID3D10Texture2D *backbuffer;
+    ID3D10RenderTargetView *rtv;
     IDXGISwapChain *swapchain;
     IDXGIDevice *dxgi_device;
+    HRESULT hr, expected_hr;
     IDXGIAdapter *adapter;
     IDXGIFactory *factory;
     ID3D10Device *device;
     unsigned int i;
     ULONG refcount;
-    HRESULT hr;
-
-    if (!(device = create_device()))
-    {
-        skip("Failed to create device.\n");
-        return;
-    }
+    COLORREF color;
+    RECT rect;
+    HDC dc;
 
     swapchain_desc.BufferDesc.Width = 800;
     swapchain_desc.BufferDesc.Height = 600;
-    swapchain_desc.BufferDesc.RefreshRate.Numerator = 0;
-    swapchain_desc.BufferDesc.RefreshRate.Denominator = 0;
+    swapchain_desc.BufferDesc.RefreshRate.Numerator = 60;
+    swapchain_desc.BufferDesc.RefreshRate.Denominator = 60;
     swapchain_desc.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
     swapchain_desc.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
     swapchain_desc.SampleDesc.Count = 1;
     swapchain_desc.SampleDesc.Quality = 0;
     swapchain_desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     swapchain_desc.BufferCount = 1;
-    swapchain_desc.OutputWindow = CreateWindowA("static", "d3d10core_test", 0, 0, 0, 0, 0, 0, 0, 0, 0);
     swapchain_desc.Windowed = TRUE;
     swapchain_desc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
     swapchain_desc.Flags = 0;
+
+    SetRect(&rect, 0, 0, swapchain_desc.BufferDesc.Width, swapchain_desc.BufferDesc.Height);
+    AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW | WS_VISIBLE, FALSE);
+    swapchain_desc.OutputWindow = CreateWindowA("static", "d3d10core_test", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            0, 0, rect.right - rect.left, rect.bottom - rect.top, NULL, NULL, NULL, NULL);
+
+    if (!(device = create_device()))
+    {
+        skip("Failed to create device.\n");
+        return;
+    }
 
     hr = ID3D10Device_QueryInterface(device, &IID_IDXGIDevice, (void **)&dxgi_device);
     ok(SUCCEEDED(hr), "Failed to query IDXGIDevice, hr %#lx.\n", hr);
@@ -11002,12 +11012,98 @@ static void test_swapchain_formats(void)
 
     for (i = 0; i < ARRAY_SIZE(display_format_support); ++i)
     {
-        if (display_format_support[i].optional)
+        DXGI_FORMAT format = display_format_support[i].format;
+        BOOL todo = FALSE;
+
+        swapchain_desc.BufferDesc.Format = format;
+        hr = IDXGIFactory_CreateSwapChain(factory, (IUnknown *)device, &swapchain_desc, &swapchain);
+
+        if (!display_format_support[i].optional)
+        {
+            expected_hr = S_OK;
+            if (format == DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM)
+                todo = TRUE;
+        }
+        else if (FAILED(hr))
+        {
+            continue;
+        }
+        else
+        {
+            expected_hr = S_OK;
+        }
+
+        todo_wine_if(todo)
+            ok(hr == expected_hr || broken(hr == E_OUTOFMEMORY),
+                    "Got hr %#lx, expected %#lx (format %#x).\n",
+                    hr, expected_hr, format);
+
+        if (FAILED(hr))
             continue;
 
-        swapchain_desc.BufferDesc.Format = display_format_support[i].format;
-        hr = IDXGIFactory_CreateSwapChain(factory, (IUnknown *)device, &swapchain_desc, &swapchain);
-        ok(hr == S_OK, "Got unexpected hr %#lx for format %#x.\n", hr, display_format_support[i].format);
+        hr = IDXGISwapChain_GetBuffer(swapchain, 0, &IID_ID3D10Texture2D, (void **)&backbuffer);
+        ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+
+        switch (format)
+        {
+            case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB:
+                rtv_desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+                break;
+            case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB:
+                rtv_desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+                break;
+
+            default:
+                rtv_desc.Format = format;
+        }
+        rtv_desc.ViewDimension = D3D10_RTV_DIMENSION_TEXTURE2D;
+        rtv_desc.Texture2D.MipSlice = 0;
+        hr = ID3D10Device_CreateRenderTargetView(device, (ID3D10Resource *)backbuffer,
+                &rtv_desc, &rtv);
+        /* DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM can't create RTVs */
+        if (SUCCEEDED(hr))
+        {
+            ID3D10Device_ClearRenderTargetView(device, rtv, (const float *)&clear_color);
+
+            IDXGISwapChain_Present(swapchain, 0, 0);
+
+            refcount = ID3D10RenderTargetView_Release(rtv);
+            ok(!refcount, "RTV has %lu references left.\n", refcount);
+
+            /* Reading from the Window is supposed to be more reliable at least on Windows, but
+             * fails on Wine. */
+            dc = GetDC(swapchain_desc.OutputWindow);
+            color = GetPixel(dc, 100, 100);
+            ReleaseDC(swapchain_desc.OutputWindow, dc);
+            if (compare_color(color, 0, 0) || compare_color(color & 0x00ffffff, 0x00ffffff, 0))
+            {
+                /* Try to read from the screen if reading the window returned obvious garbage. */
+                POINT p = {100, 100};
+                MapWindowPoints(swapchain_desc.OutputWindow, NULL, &p, 1);
+                dc = GetDC(NULL);
+                color = GetPixel(dc, p.x, p.y);
+                ReleaseDC(NULL, dc);
+            }
+            if (format == DXGI_FORMAT_R16G16B16A16_FLOAT)
+            {
+                /* This is todo because Wine doesn't implement the sRGB conversion for float back
+                 * buffers. */
+                todo_wine ok(compare_color(color, 0x00bc957c, 1), "Got unexpected color %#lx, format %#x\n",
+                        color, format);
+            }
+            else
+            {
+                /* Depending on the test system the readback from the screen may fail and return 0,
+                 * 0x00ffffff, 0xffffffff or an outright random number. On some systems it succeeds,
+                 * so we can't make it unconditionally todo_wine. */
+                todo_wine_if(!compare_color(color, 0x00804d33, 1))
+                    ok(compare_color(color, 0x00804d33, 1), "Got unexpected color %#lx, format %#x\n",
+                            color, format);
+            }
+        }
+
+        refcount = ID3D10Texture2D_Release(backbuffer);
+        ok(!refcount, "Backbuffer has %lu references left.\n", refcount);
         refcount = IDXGISwapChain_Release(swapchain);
         ok(!refcount, "Swapchain has %lu references left.\n", refcount);
     }
@@ -19922,7 +20018,6 @@ START_TEST(d3d10core)
     queue_test(test_check_multisample_quality_levels);
     queue_test(test_cb_relative_addressing);
     queue_test(test_vs_input_relative_addressing);
-    queue_test(test_swapchain_formats);
     queue_test(test_swapchain_views);
     queue_test(test_swapchain_flip);
     queue_test(test_clear_render_target_view_1d);
@@ -19987,6 +20082,9 @@ START_TEST(d3d10core)
     queue_test(test_srgb_copy);
 
     run_queued_tests();
+
+    /* This test reads back from the screen. */
+    test_swapchain_formats();
 
     /* There should be no reason these tests can't be run in parallel with the
      * others, yet they randomly fail or crash when doing so.
