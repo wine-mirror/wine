@@ -130,6 +130,12 @@ struct async_send_ioctl
 {
     struct async_fileio io;
     HANDLE handle;
+    struct
+    {
+        unsigned int len;
+        char buf[512];
+    }
+    control;
     const struct WS_sockaddr *addr;
     int addr_len;
     int unix_flags;
@@ -1122,6 +1128,8 @@ static NTSTATUS try_send( int fd, struct async_send_ioctl *async )
     hdr.msg_iov = async->iov + async->iov_cursor;
     hdr.msg_iovlen = async->count - async->iov_cursor;
 
+    if (async->control.len) FIXME( "Control messages are not implemented.\n" );
+
     while ((ret = sendmsg( fd, &hdr, async->unix_flags )) == -1)
     {
         if (errno == EISCONN)
@@ -1287,6 +1295,7 @@ static NTSTATUS sock_send( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, voi
                 rem_async->unix_flags = async->unix_flags;
                 memcpy( p, async->addr, addr_size );
                 rem_async->addr = (const struct WS_sockaddr *)p;
+                rem_async->control = async->control;
                 p += addr_size;
                 rem_async->addr_len = async->addr_len;
                 rem_async->iov_cursor = 0;
@@ -1321,8 +1330,9 @@ static NTSTATUS sock_send( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, voi
 }
 
 static NTSTATUS sock_ioctl_send( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc_user,
-                                 IO_STATUS_BLOCK *io, int fd, const void *buffers_ptr, unsigned int count,
-                                 const struct WS_sockaddr *addr, unsigned int addr_len, int unix_flags, int force_async )
+                                 IO_STATUS_BLOCK *io, int fd, const void *buffers_ptr, const void *control_ptr,
+                                 unsigned int count, const struct WS_sockaddr *addr, unsigned int addr_len,
+                                 int unix_flags, int force_async )
 {
     struct async_send_ioctl *async;
     DWORD async_size;
@@ -1335,24 +1345,47 @@ static NTSTATUS sock_ioctl_send( HANDLE handle, HANDLE event, PIO_APC_ROUTINE ap
 
     async->handle = handle;
     async->count = count;
+    async->control.len = 0;
     if (in_wow64_call())
     {
-        const struct afd_wsabuf_32 *buffers = buffers_ptr;
+        const struct afd_wsabuf_32 *wsabuf32 = buffers_ptr;
 
         for (i = 0; i < count; ++i)
         {
-            async->iov[i].iov_base = ULongToPtr( buffers[i].buf );
-            async->iov[i].iov_len = buffers[i].len;
+            async->iov[i].iov_base = ULongToPtr( wsabuf32[i].buf );
+            async->iov[i].iov_len = wsabuf32[i].len;
+        }
+        if ((wsabuf32 = control_ptr))
+        {
+            if (!wsabuf32->len != !wsabuf32->buf) return STATUS_ACCESS_VIOLATION;
+            if (wsabuf32->len > sizeof(async->control.buf))
+            {
+                FIXME( "len %u, buffer too small.\n", wsabuf32->len );
+                return STATUS_BUFFER_OVERFLOW;
+            }
+            async->control.len = wsabuf32->len;
+            memcpy( async->control.buf, ULongToPtr( wsabuf32->buf ), async->control.len );
         }
     }
     else
     {
-        const WSABUF *buffers = buffers_ptr;
+        const WSABUF *wsabuf = buffers_ptr;
 
         for (i = 0; i < count; ++i)
         {
-            async->iov[i].iov_base = buffers[i].buf;
-            async->iov[i].iov_len = buffers[i].len;
+            async->iov[i].iov_base = wsabuf[i].buf;
+            async->iov[i].iov_len = wsabuf[i].len;
+        }
+        if ((wsabuf = control_ptr))
+        {
+            if (!wsabuf->len != !wsabuf->buf) return STATUS_ACCESS_VIOLATION;
+            if (wsabuf->len > sizeof(async->control.buf))
+            {
+                FIXME( "len %u, buffer too small.\n", wsabuf->len );
+                return STATUS_BUFFER_OVERFLOW;
+            }
+            async->control.len = wsabuf->len;
+            memcpy( async->control.buf, wsabuf->buf, async->control.len );
         }
     }
     async->fd = -1;
@@ -1385,6 +1418,7 @@ NTSTATUS sock_write( HANDLE handle, int fd, HANDLE event, PIO_APC_ROUTINE apc,
     async->addr_len = 0;
     async->iov_cursor = 0;
     async->sent_len = 0;
+    async->control.len = 0;
 
     return sock_send( handle, event, apc, apc_user, io, fd, async, SERVER_SOCKET_IO_FORCE_ASYNC );
 }
@@ -1904,6 +1938,7 @@ NTSTATUS sock_ioctl( HANDLE handle, HANDLE event, PIO_APC_ROUTINE apc, void *apc
             if (params->ws_flags & ~(WS_MSG_OOB | WS_MSG_PARTIAL))
                 FIXME( "unknown flags %#x\n", params->ws_flags );
             status = sock_ioctl_send( handle, event, apc, apc_user, io, fd, u64_to_user_ptr( params->buffers_ptr ),
+                                      u64_to_user_ptr( params->control_ptr ),
                                       params->count, u64_to_user_ptr( params->addr_ptr ), params->addr_len,
                                       unix_flags, params->force_async );
             if (needs_close) close( fd );
