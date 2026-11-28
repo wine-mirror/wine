@@ -3845,6 +3845,112 @@ static void test_swapchain_parameters(void)
     DestroyWindow(window);
 }
 
+static void test_shared_handle(void)
+{
+    /* Native d3d9ex refuses to create a shared texture if the texture pointer
+     * is not initialized to NULL. Make sure this doesn't cause issues here. */
+    IDirect3DVolumeTexture9 *volume_texture = NULL;
+    IDirect3DVertexBuffer9 *vertex_buffer = NULL;
+    IDirect3DIndexBuffer9 *index_buffer = NULL;
+    IDirect3DCubeTexture9 *cube_texture = NULL;
+    IDirect3DTexture9 *texture = NULL;
+    IDirect3DSurface9 *surface = NULL;
+    IDirect3DDevice9Ex *device;
+    HANDLE handle = NULL;
+    ULONG refcount;
+    D3DCAPS9 caps;
+    HWND window;
+    HRESULT hr;
+    void *mem;
+
+    window = create_window();
+    if (!(device = create_device(window, NULL)))
+    {
+        skip("Failed to create a D3D device, skipping tests.\n");
+        DestroyWindow(window);
+        return;
+    }
+
+    hr = IDirect3DDevice9Ex_GetDeviceCaps(device, &caps);
+    ok(SUCCEEDED(hr), "Failed to get caps, hr %#lx.\n", hr);
+    mem = malloc(128 * 128 * 4);
+
+    /* Windows XP returns E_NOTIMPL, Windows 7 returns INVALIDCALL, except for
+     * CreateVertexBuffer, where it returns NOTAVAILABLE. */
+    hr = IDirect3DDevice9Ex_CreateTexture(device, 128, 128, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &texture, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DTexture9_Release(texture);
+    hr = IDirect3DDevice9Ex_CreateTexture(device, 128, 128, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &texture, &mem);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DTexture9_Release(texture);
+
+    handle = NULL;
+    hr = IDirect3DDevice9Ex_CreateOffscreenPlainSurface(device, 128, 128,
+            D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &surface, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DSurface9_Release(surface);
+    hr = IDirect3DDevice9Ex_CreateOffscreenPlainSurface(device, 128, 128,
+            D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &surface, &mem);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DSurface9_Release(surface);
+
+    handle = NULL;
+    hr = IDirect3DDevice9Ex_CreateVertexBuffer(device, 16, 0, 0, D3DPOOL_DEFAULT, &vertex_buffer, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DVertexBuffer9_Release(vertex_buffer);
+    hr = IDirect3DDevice9Ex_CreateVertexBuffer(device, 16, 0, 0, D3DPOOL_SYSTEMMEM, &vertex_buffer, &mem);
+    todo_wine ok(hr == E_NOTIMPL || broken(hr == D3DERR_NOTAVAILABLE), "Got unexpected hr %#lx.\n", hr);
+
+    handle = NULL;
+    hr = IDirect3DDevice9Ex_CreateIndexBuffer(device, 16, 0, 0, D3DPOOL_DEFAULT, &index_buffer, &handle);
+    todo_wine ok(hr == E_NOTIMPL || broken(hr == D3DERR_INVALIDCALL), "Got unexpected hr %#lx.\n", hr);
+    if (hr == S_OK)
+        IDirect3DIndexBuffer9_Release(index_buffer);
+    hr = IDirect3DDevice9Ex_CreateIndexBuffer(device, 16, 0, 0, D3DPOOL_SYSTEMMEM, &index_buffer, &mem);
+    todo_wine ok(hr == E_NOTIMPL || broken(hr == D3DERR_INVALIDCALL), "Got unexpected hr %#lx.\n", hr);
+
+    if (caps.TextureCaps & D3DPTEXTURECAPS_CUBEMAP)
+    {
+        handle = NULL;
+        hr = IDirect3DDevice9Ex_CreateCubeTexture(device, 8, 0, 0, D3DFMT_A8R8G8B8,
+                D3DPOOL_DEFAULT, &cube_texture, &handle);
+        ok(hr == S_OK, "Got hr %#lx.\n", hr);
+        IDirect3DCubeTexture9_Release(cube_texture);
+        hr = IDirect3DDevice9Ex_CreateCubeTexture(device, 8, 0, 0, D3DFMT_A8R8G8B8,
+                D3DPOOL_SYSTEMMEM, &cube_texture, &mem);
+        todo_wine ok(hr == E_NOTIMPL || broken(hr == D3DERR_INVALIDCALL), "Got unexpected hr %#lx.\n", hr);
+    }
+
+    if (caps.TextureCaps & D3DPTEXTURECAPS_VOLUMEMAP)
+    {
+        handle = NULL;
+        hr = IDirect3DDevice9Ex_CreateVolumeTexture(device, 4, 4, 4, 0, 0, D3DFMT_A8R8G8B8,
+                D3DPOOL_DEFAULT, &volume_texture, &handle);
+        ok(hr == S_OK, "Got hr %#lx.\n", hr);
+        IDirect3DVolumeTexture9_Release(volume_texture);
+        hr = IDirect3DDevice9Ex_CreateVolumeTexture(device, 4, 4, 4, 0, 0, D3DFMT_A8R8G8B8,
+                D3DPOOL_SYSTEMMEM, &volume_texture, &mem);
+        todo_wine ok(hr == E_NOTIMPL || broken(hr == D3DERR_INVALIDCALL), "Got unexpected hr %#lx.\n", hr);
+    }
+
+    handle = NULL;
+    hr = IDirect3DDevice9Ex_CreateRenderTarget(device, 128, 128, D3DFMT_A8R8G8B8,
+            D3DMULTISAMPLE_NONE, 0, TRUE, &surface, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DSurface9_Release(surface);
+
+    handle = NULL;
+    hr = IDirect3DDevice9Ex_CreateDepthStencilSurface(device, 128, 128, D3DFMT_D24X8,
+            D3DMULTISAMPLE_NONE, 0, TRUE, &surface, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDirect3DSurface9_Release(surface);
+
+    free(mem);
+    refcount = IDirect3DDevice9Ex_Release(device);
+    ok(!refcount, "Device has %lu references left.\n", refcount);
+    DestroyWindow(window);
+}
+
 static void test_backbuffer_resize(void)
 {
     D3DPRESENT_PARAMETERS present_parameters = {0};
@@ -5219,6 +5325,7 @@ START_TEST(d3d9ex)
     test_wndproc_windowed();
     test_window_style();
     test_swapchain_parameters();
+    test_shared_handle();
     test_backbuffer_resize();
     test_format_unknown();
     test_device_caps();
