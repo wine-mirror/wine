@@ -2002,7 +2002,7 @@ static HRESULT WINAPI stream_select_Info(IAMStreamSelect *iface, LONG index,
 static HRESULT WINAPI stream_select_Enable(IAMStreamSelect *iface, LONG index, DWORD flags)
 {
     FIXME("iface %p, index %ld, flags %#lx, stub!\n", iface, index, flags);
-    return E_NOTIMPL;
+    return S_OK;
 }
 
 static const IAMStreamSelectVtbl stream_select_vtbl =
