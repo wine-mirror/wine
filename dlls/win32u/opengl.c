@@ -3791,6 +3791,7 @@ const struct opengl_funcs *__wine_get_opengl_driver( UINT version )
 
 BOOL get_opengl_gpus( struct list *gpus )
 {
+#ifdef SONAME_LIBEGL
     struct egl_platform *egl;
 
     if (!__wine_get_opengl_driver( WINE_OPENGL_DRIVER_VERSION )) return FALSE;
@@ -3807,6 +3808,7 @@ BOOL get_opengl_gpus( struct list *gpus )
         gpu->memory = egl->video_memory;
         list_add_tail( gpus, &gpu->entry );
     }
+#endif
 
     return TRUE;
 }
