@@ -1,6 +1,7 @@
 /*
  * Copyright 2008 Henri Verbeet for CodeWeavers
  * Copyright 2015 Józef Kucia for CodeWeavers
+ * Copyright 2018-2026 Elizabeth Figura for CodeWeavers
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -29,6 +30,7 @@
 #include "d3d11_4.h"
 #include "d3dcompiler.h"
 #include "dxva.h"
+#include "d3d9.h"
 #include "winternl.h"
 #include "wine/wined3d.h"
 #include "wine/test.h"
@@ -1869,6 +1871,20 @@ static void release_test_context_(unsigned int line, struct d3d11_test_context *
 
     ref = ID3D11Device_Release(context->device);
     ok_(__FILE__, line)(!ref, "Device has %lu references left.\n", ref);
+}
+
+static ID3D11PixelShader *compile_ps(struct d3d11_test_context *context, const char *source, const char *profile)
+{
+    ID3D11PixelShader *ps;
+    ID3D10Blob *bytecode;
+    HRESULT hr;
+
+    bytecode = compile_shader(source, strlen(source), profile);
+    hr = ID3D11Device_CreatePixelShader(context->device, ID3D10Blob_GetBufferPointer(bytecode),
+            ID3D10Blob_GetBufferSize(bytecode), NULL, &ps);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    ID3D10Blob_Release(bytecode);
+    return ps;
 }
 
 static void clear_rtv(ID3D11DeviceContext *context, ID3D11RenderTargetView *rtv, const struct vec4 *v)
@@ -35447,29 +35463,40 @@ static void test_shared_resource(D3D_FEATURE_LEVEL feature_level)
         D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX | D3D11_RESOURCE_MISC_SHARED | D3D11_RESOURCE_MISC_SHARED_NTHANDLE,
     };
     static const unsigned int sharing_type_flags = D3D11_RESOURCE_MISC_SHARED | D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX;
-    struct device_desc device_desc = { 0 };
+    D3D11_TEXTURE2D_DESC desc, ret_desc, staging_desc;
+    struct d3d11_test_context test_context;
+    ID3D11Texture2D *tex, *tex2, *copy_src;
+    D3D11_SUBRESOURCE_DATA initial_data;
+    ID3D11ShaderResourceView *srv;
+    ID3D11PixelShader *ps = NULL;
     IDXGIKeyedMutex *keyed_mutex;
-    ID3D11Texture2D *tex, *tex2;
-    D3D11_TEXTURE2D_DESC desc;
+    struct resource_readback rb;
     ID3D11Device1 *device1;
     ID3D11Device *device;
     IDXGIResource1 *res1;
     IDXGIResource *res;
     unsigned int test;
+    DXGI_USAGE usage;
     BOOL flags_valid;
+    uint32_t *data;
     HANDLE handle;
     BOOL nthandle;
     HANDLE h, h2;
     HRESULT hr;
-    ULONG ref;
     BOOL bret;
 
-    device_desc.feature_level = &feature_level;
-    if (!(device = create_device(&device_desc)))
-    {
-        skip("Failed to create device, feature level %#x.\n", feature_level);
+    static const char ps_code[] =
+        "Texture2D t;\n"
+        "SamplerState s;\n"
+        "\n"
+        "float4 main(float4 position : SV_POSITION) : SV_Target\n"
+        "{\n"
+        "    return t.Sample(s, float2(position.x / 640.0, position.y / 480.0));\n"
+        "}";
+
+    if (!init_test_context(&test_context, &feature_level))
         return;
-    }
+    device = test_context.device;
     device1 = NULL;
     hr = ID3D11Device_QueryInterface(device, &IID_ID3D11Device1, (void **)&device1);
     ok(hr == S_OK || broken(hr == E_NOINTERFACE), "got %#lx.\n", hr);
@@ -35480,14 +35507,35 @@ static void test_shared_resource(D3D_FEATURE_LEVEL feature_level)
         return;
     }
 
+    if (feature_level >= D3D_FEATURE_LEVEL_10_0)
+    {
+        ps = compile_ps(&test_context, ps_code, "ps_4_0");
+        ID3D11DeviceContext_PSSetShader(test_context.immediate_context, ps, NULL, 0);
+    }
+
     memset(&desc, 0, sizeof(desc));
     desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    desc.Width = 256;
-    desc.Height = 256;
+    desc.Width = 640;
+    desc.Height = 480;
     desc.MipLevels = 1;
     desc.ArraySize = 1;
     desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+    data = malloc(desc.Width * desc.Height * 4);
+    for (unsigned int i = 0; i < desc.Width * desc.Height; ++i)
+        data[i] = i;
+    initial_data.pSysMem = data;
+    initial_data.SysMemPitch = desc.Width * 4;
+    initial_data.SysMemSlicePitch = desc.Width * desc.Height * 4;
+
+    staging_desc = desc;
+    staging_desc.Usage = D3D11_USAGE_STAGING;
+    staging_desc.BindFlags = 0;
+    staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE | D3D11_CPU_ACCESS_READ;
+    hr = ID3D11Device_CreateTexture2D(device, &staging_desc, &initial_data, &copy_src);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
 
     for (test = 0; test < ARRAY_SIZE(tests); ++test)
     {
@@ -35535,6 +35583,10 @@ static void test_shared_resource(D3D_FEATURE_LEVEL feature_level)
         if (FAILED(hr))
             goto test_done;
 
+        hr = IDXGIResource_GetUsage(res, &usage);
+        ok(hr == S_OK, "got %#lx.\n", hr);
+        ok(usage == DXGI_USAGE_SHADER_INPUT, "Got usage %#x.\n", usage);
+
         h = (HANDLE)0xdeadbeef;
         hr = IDXGIResource_GetSharedHandle(res, &h);
         if (nthandle)
@@ -35547,23 +35599,26 @@ static void test_shared_resource(D3D_FEATURE_LEVEL feature_level)
             todo_wine ok(hr == S_OK, "got %#lx.\n", hr);
             ok(is_kmt_handle(h), "wrong handle %p.\n", h);
             handle = h;
+            if (FAILED(hr))
+                goto test_done;
         }
         else
         {
             todo_wine ok(hr == S_OK, "got %#lx.\n", hr);
             todo_wine ok(!h, "got %p.\n", h);
+            if (FAILED(hr))
+                goto test_done;
         }
-
-        if (FAILED(hr))
-            goto test_done;
 
         h = (HANDLE)0xdeadbeef;
         hr = IDXGIResource1_CreateSharedHandle(res1, NULL, GENERIC_ALL | DXGI_SHARED_RESOURCE_READ
                 | DXGI_SHARED_RESOURCE_WRITE, NULL, &h);
         if (nthandle)
         {
-            ok(hr == S_OK, "got %#lx.\n", hr);
+            todo_wine ok(hr == S_OK, "got %#lx.\n", hr);
             handle = h;
+            if (FAILED(hr))
+                goto test_done;
         }
         else
         {
@@ -35593,19 +35648,84 @@ static void test_shared_resource(D3D_FEATURE_LEVEL feature_level)
             ok(!bret && GetLastError() == ERROR_INVALID_HANDLE, "got bret %d, err %lu.\n", bret, GetLastError());
         }
 
-        hr = ID3D11Device_OpenSharedResource(device, handle, &IID_ID3D11Texture2D, (void **)&tex2);
-        ok(hr == (nthandle ? E_INVALIDARG : S_OK), "got %#lx.\n", hr);
-        if (SUCCEEDED(hr))
-            ID3D11Texture2D_Release(tex2);
-        hr = ID3D11Device1_OpenSharedResource1(device1, handle, &IID_ID3D11Texture2D, (void **)&tex2);
-        ok(hr == (nthandle ? S_OK : E_INVALIDARG), "got %#lx.\n", hr);
-        if (SUCCEEDED(hr))
-            ID3D11Texture2D_Release(tex2);
+        if (nthandle)
+        {
+            hr = ID3D11Device_OpenSharedResource(device, handle, &IID_ID3D11Texture2D, (void **)&tex2);
+            ok(hr == E_INVALIDARG, "Got %#lx.\n", hr);
+            hr = ID3D11Device1_OpenSharedResource1(device1, handle, &IID_ID3D11Texture2D, (void **)&tex2);
+            ok(hr == S_OK, "Got %#lx.\n", hr);
+        }
+        else
+        {
+            hr = ID3D11Device1_OpenSharedResource1(device1, handle, &IID_ID3D11Texture2D, (void **)&tex2);
+            ok(hr == E_INVALIDARG, "Got %#lx.\n", hr);
+            hr = ID3D11Device_OpenSharedResource(device, handle, &IID_ID3D11Texture2D, (void **)&tex2);
+            ok(hr == S_OK, "Got %#lx.\n", hr);
+        }
+
+        memset(&ret_desc, 0xcc, sizeof(ret_desc));
+        ID3D11Texture2D_GetDesc(tex, &ret_desc);
+        ok(ret_desc.Width == 640, "Got width %u.\n", ret_desc.Width);
+        ok(ret_desc.Height == 480, "Got height %u.\n", ret_desc.Height);
+        ok(ret_desc.MipLevels == 1, "Got %u levels.\n", ret_desc.MipLevels);
+        ok(ret_desc.ArraySize == 1, "Got %u layers.\n", ret_desc.ArraySize);
+        ok(ret_desc.Format == DXGI_FORMAT_R8G8B8A8_UNORM, "Got format %#x.\n", ret_desc.Format);
+        ok(ret_desc.SampleDesc.Count == 1, "Got %u samples.\n", ret_desc.SampleDesc.Count);
+        ok(!ret_desc.SampleDesc.Quality, "Got sample quality %u.\n", ret_desc.SampleDesc.Quality);
+        ok(ret_desc.BindFlags == D3D11_BIND_SHADER_RESOURCE, "Got bind flags %#x.\n", ret_desc.BindFlags);
+        ok(!ret_desc.CPUAccessFlags, "Got CPU access flags %#x.\n", ret_desc.CPUAccessFlags);
+        ok(ret_desc.MiscFlags == desc.MiscFlags, "Got misc flags %#x.\n", ret_desc.MiscFlags);
+
+        /* I've been unable to find a combination of calls that allow keyed
+         * mutexes to work. The below isn't enough synchronization (the resource
+         * is still zeroed), and adding AcquireSync() / ReleaseSync() doesn't
+         * help. */
+        if (!(desc.MiscFlags & D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX))
+        {
+            hr = ID3D11Device_CreateShaderResourceView(device, (ID3D11Resource *)tex2, NULL, &srv);
+            ok(hr == S_OK, "Got %#lx.\n", hr);
+            ID3D11DeviceContext_PSSetShaderResources(test_context.immediate_context, 0, 1, &srv);
+
+            ID3D11DeviceContext_CopyResource(test_context.immediate_context, (ID3D11Resource *)tex, (ID3D11Resource *)copy_src);
+            ID3D11DeviceContext_Flush(test_context.immediate_context);
+            draw_quad(&test_context);
+
+            get_texture_readback(test_context.backbuffer, 0, &rb);
+            ok(rb.map_desc.RowPitch == desc.Width * 4, "Got unexpected row pitch %u.\n", rb.map_desc.RowPitch);
+            ok(!memcmp(rb.map_desc.pData, data, desc.Width * desc.Height * 4), "Texture contents didn't match.\n");
+            release_resource_readback(&rb);
+
+            ID3D11ShaderResourceView_Release(srv);
+        }
+        ID3D11Texture2D_Release(tex2);
+
         bret = CloseHandle(handle);
         if (nthandle)
             ok(bret, "failed, err %lu.\n", GetLastError());
         else
             ok(!bret && GetLastError() == ERROR_INVALID_HANDLE, "got bret %d, err %lu.\n", bret, GetLastError());
+
+        desc.Usage = D3D11_USAGE_IMMUTABLE;
+        hr = ID3D11Device_CreateTexture2D(device, &desc, NULL, &tex2);
+        ok(hr == E_INVALIDARG, "Got hr %#lx.\n", hr);
+
+        desc.Usage = D3D11_USAGE_DYNAMIC;
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        hr = ID3D11Device_CreateTexture2D(device, &desc, NULL, &tex2);
+        ok(hr == E_INVALIDARG, "Got hr %#lx.\n", hr);
+        if (hr == S_OK)
+            ID3D11Texture2D_Release(tex2);
+
+        desc.BindFlags = 0;
+        desc.Usage = D3D11_USAGE_STAGING;
+        hr = ID3D11Device_CreateTexture2D(device, &desc, NULL, &tex2);
+        todo_wine ok(hr == (nthandle ? E_INVALIDARG : S_OK), "Got hr %#lx.\n", hr);
+        if (hr == S_OK)
+            ID3D11Texture2D_Release(tex2);
+
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        desc.CPUAccessFlags = 0;
 
 test_done:
         if (keyed_mutex)
@@ -35619,10 +35739,173 @@ test_done:
         winetest_pop_context();
     }
 
+    ID3D11Texture2D_Release(copy_src);
+    if (ps)
+        ID3D11PixelShader_Release(ps);
     if (device1)
         ID3D11Device1_Release(device1);
-    ref = ID3D11Device_Release(device);
-    ok(!ref, "got %ld.\n", ref);
+    release_test_context(&test_context);
+}
+
+static void test_d3d9_sharing(void)
+{
+    IDirect3DSurface9 *shared9_surface, *copy_dst_surface;
+    D3DPRESENT_PARAMETERS present_parameters = {0};
+    struct d3d11_test_context test_context;
+    IDirect3DTexture9 *shared9, *copy_dst;
+    D3D11_SUBRESOURCE_DATA initial_data;
+    ID3D11Texture2D *shared, *copy_src;
+    IDXGIResource *dxgi_resource;
+    IDirect3DDevice9 *device9;
+    D3DLOCKED_RECT map_desc9;
+    ID3D11Device *device;
+    IDirect3D9Ex *d3d9;
+    ULONG refcount;
+    HANDLE handle;
+    HWND window;
+    HRESULT hr;
+    int *data;
+
+    /* Microsoft claims that DXGI_FORMAT_R8G8B8A8_UNORM is the only 8-bit format
+     * that can be shared between d3d9 and d3d11, but it fails; in fact you
+     * need to use B8G8R8A8_UNORM. */
+
+    D3D11_TEXTURE2D_DESC desc =
+    {
+        .Width = 640,
+        .Height = 480,
+        .MipLevels = 1,
+        .ArraySize = 1,
+        .Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+        .SampleDesc.Count = 1,
+        .Usage = D3D11_USAGE_DEFAULT,
+        .BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE,
+        .MiscFlags = D3D11_RESOURCE_MISC_SHARED,
+    };
+
+    if (!init_test_context(&test_context, NULL))
+        return;
+    device = test_context.device;
+
+    hr = ID3D11Device_CreateTexture2D(device, &desc, NULL, &shared);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    data = malloc(desc.Width * desc.Height * 4);
+    for (unsigned int i = 0; i < desc.Width * desc.Height; ++i)
+        data[i] = i;
+    initial_data.pSysMem = data;
+    initial_data.SysMemPitch = desc.Width * 4;
+    initial_data.SysMemSlicePitch = desc.Width * desc.Height * 4;
+
+    desc.BindFlags = 0;
+    desc.MiscFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    desc.Usage = D3D11_USAGE_STAGING;
+    hr = ID3D11Device_CreateTexture2D(device, &desc, &initial_data, &copy_src);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    hr = ID3D11Texture2D_QueryInterface(shared, &IID_IDXGIResource, (void **)&dxgi_resource);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    hr = IDXGIResource_GetSharedHandle(dxgi_resource, &handle);
+    todo_wine ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    IDXGIResource_Release(dxgi_resource);
+    if (hr != S_OK)
+    {
+        ID3D11Texture2D_Release(shared);
+        goto out;
+    }
+
+    window = CreateWindowA("static", "d3d10core_test", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            0, 0, 640, 480, NULL, NULL, NULL, NULL);
+    hr = Direct3DCreate9Ex(D3D_SDK_VERSION, &d3d9);
+    ok(!!d3d9, "Failed to create a D3D object.\n");
+
+    present_parameters.Windowed = TRUE;
+    present_parameters.hDeviceWindow = window;
+    present_parameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    present_parameters.BackBufferWidth = 640;
+    present_parameters.BackBufferHeight = 480;
+    present_parameters.BackBufferFormat = D3DFMT_A8R8G8B8;
+    present_parameters.EnableAutoDepthStencil = TRUE;
+    present_parameters.AutoDepthStencilFormat = D3DFMT_D24S8;
+
+    hr = IDirect3D9Ex_CreateDevice(d3d9, D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, window,
+            D3DCREATE_HARDWARE_VERTEXPROCESSING, &present_parameters, &device9);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    hr = IDirect3DDevice9_CreateTexture(device9, 640, 480, 1, D3DUSAGE_RENDERTARGET,
+            D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &shared9, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    hr = IDirect3DDevice9_CreateTexture(device9, 640, 480, 1, 0,
+            D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &copy_dst, NULL);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    IDirect3DTexture9_GetSurfaceLevel(shared9, 0, &shared9_surface);
+    IDirect3DTexture9_GetSurfaceLevel(copy_dst, 0, &copy_dst_surface);
+
+    ID3D11DeviceContext_CopyResource(test_context.immediate_context, (ID3D11Resource *)shared, (ID3D11Resource *)copy_src);
+    ID3D11DeviceContext_Flush(test_context.immediate_context);
+
+    hr = IDirect3DDevice9Ex_GetRenderTargetData(device9, shared9_surface, copy_dst_surface);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    hr = IDirect3DTexture9_LockRect(copy_dst, 0, &map_desc9, NULL, 0);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    ok(map_desc9.Pitch == desc.Width * 4, "Got unexpected row pitch %u.\n", map_desc9.Pitch);
+    todo_wine ok(!memcmp(map_desc9.pBits, data, desc.Width * desc.Height * 4), "Texture contents didn't match.\n");
+    hr = IDirect3DTexture9_UnlockRect(copy_dst, 0);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+
+    IDirect3DSurface9_Release(shared9_surface);
+    IDirect3DTexture9_Release(shared9);
+    ID3D11Texture2D_Release(shared);
+
+    /* Now the other way around; export from d3d9 and import into d3d11. */
+
+    handle = NULL;
+    shared9 = NULL;
+    hr = IDirect3DDevice9_CreateTexture(device9, 640, 480, 1, 0,
+            D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &shared9, &handle);
+    ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    todo_wine ok(is_kmt_handle(handle), "Got handle %p.\n", handle);
+
+    hr = ID3D11Device_OpenSharedResource(device, handle, &IID_ID3D11Texture2D, (void **)&shared);
+    todo_wine ok(hr == S_OK, "Got hr %#lx.\n", hr);
+    if (hr != S_OK)
+    {
+        IDirect3DTexture9_Release(shared9);
+        goto out;
+    }
+    ID3D11Texture2D_Release(shared);
+
+    memset(&desc, 0xcc, sizeof(desc));
+    ID3D11Texture2D_GetDesc(shared, &desc);
+    ok(desc.Width == 640, "Got width %u.\n", desc.Width);
+    ok(desc.Height == 480, "Got height %u.\n", desc.Height);
+    ok(desc.MipLevels == 1, "Got %u levels.\n", desc.MipLevels);
+    ok(desc.ArraySize == 1, "Got %u layers.\n", desc.ArraySize);
+    ok(desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM, "Got format %#x.\n", desc.Format);
+    ok(desc.SampleDesc.Count == 1, "Got %u samples.\n", desc.SampleDesc.Count);
+    ok(!desc.SampleDesc.Quality, "Got sample quality %u.\n", desc.SampleDesc.Quality);
+    ok(desc.BindFlags == (D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET),
+            "Got bind flags %#x.\n", desc.BindFlags);
+    ok(!desc.CPUAccessFlags, "Got CPU access flags %#x.\n", desc.CPUAccessFlags);
+    ok(desc.MiscFlags == D3D11_RESOURCE_MISC_SHARED, "Got misc flags %#x.\n", desc.MiscFlags);
+
+    IDirect3DTexture9_Release(shared9);
+
+    IDirect3DSurface9_Release(copy_dst_surface);
+    IDirect3DTexture9_Release(copy_dst);
+    refcount = IDirect3DDevice9_Release(device9);
+    ok(!refcount, "Device has %lu references left.\n", refcount);
+    refcount = IDirect3D9Ex_Release(d3d9);
+    ok(!refcount, "D3D object has %lu references left.\n", refcount);
+    DestroyWindow(window);
+
+out:
+    ID3D11Texture2D_Release(copy_src);
+    release_test_context(&test_context);
 }
 
 static void test_keyed_mutex(void)
@@ -38258,6 +38541,7 @@ START_TEST(d3d11)
     queue_test(test_filter_minmax);
     queue_test(test_video_support);
     queue_test(test_srgb_copy);
+    queue_test(test_d3d9_sharing);
 
     run_queued_tests();
 
