@@ -3868,6 +3868,225 @@ static void test_performance_pmsg(void)
     IDirectMusicTool_Release(tool);
 }
 
+static void test_performance_isplaying(void)
+{
+    IDirectMusicPerformance *performance;
+    IDirectMusicSegmentState *state2;
+    IDirectMusicSegmentState *state;
+    IDirectMusicSegment *segment2;
+    IDirectMusicSegment *segment;
+    IDirectMusicTrack *track;
+    MUSIC_TIME start_time;
+    MUSIC_TIME stop_time;
+    MUSIC_TIME length;
+    MUSIC_TIME time;
+    HRESULT hr;
+    int i;
+
+    hr = CoCreateInstance(&CLSID_DirectMusicPerformance, NULL, CLSCTX_INPROC_SERVER, &IID_IDirectMusicPerformance,
+            (void **)&performance);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = CoCreateInstance(&CLSID_DirectMusicSegment, NULL, CLSCTX_INPROC_SERVER, &IID_IDirectMusicSegment,
+            (void **)&segment);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    hr = CoCreateInstance(&CLSID_DirectMusicSegment, NULL, CLSCTX_INPROC_SERVER, &IID_IDirectMusicSegment,
+            (void **)&segment2);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = test_track_create(&track, FALSE);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    hr = IDirectMusicSegment_InsertTrack(segment, track, 1);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    IDirectMusicTrack_Release(track);
+
+    /* IsPlaying returns DMUS_E_NO_MASTER_CLOCK before Init */
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, NULL, NULL);
+    todo_wine ok(hr == DMUS_E_NO_MASTER_CLOCK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_Init(performance, NULL, NULL, NULL);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    /* IsPlaying returns E_POINTER if the segment and the state are both NULL */
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, NULL, NULL);
+    todo_wine ok(hr == E_POINTER, "got %#lx\n", hr);
+
+    /* IsPlaying returns S_FALSE if nothing is playing */
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    /* IsPlaying returns S_FALSE before the segment start time */
+
+    length = 2 * 2 * DMUS_PPQ;
+    hr = IDirectMusicSegment_SetLength(segment, length);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    start_time = time + 2 * 2 * DMUS_PPQ;
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment, 0, start_time, &state);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_Stop(performance, segment, state, 0, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    IDirectMusicSegmentState_Release(state);
+
+    /* IsPlaying returns S_OK after the segment start time */
+
+    length = 2 * 2 * DMUS_PPQ;
+    hr = IDirectMusicSegment_SetLength(segment, length);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    start_time = time + 2 * DMUS_PPQ / 10;
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment, 0, start_time, &state);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    for (i = 0; i < 200; ++i)
+    {
+        hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+        if (hr == S_OK || FAILED(hr))
+            break;
+        Sleep(10);
+    }
+    todo_wine ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    ok(time > start_time, "got %ld\n", time);
+
+    hr = IDirectMusicPerformance_Stop(performance, segment, state, 0, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    IDirectMusicSegmentState_Release(state);
+
+    /* IsPlaying returns S_FALSE after the segment end time */
+
+    length = 2 * DMUS_PPQ / 10;
+    hr = IDirectMusicSegment_SetLength(segment, length);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    start_time = time;
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment, 0, start_time, &state);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    for (i = 0; i < 200; ++i)
+    {
+        hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+        if (hr == S_FALSE || FAILED(hr))
+            break;
+        Sleep(10);
+    }
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    todo_wine ok(time > start_time + length, "got %ld\n", time);
+
+    hr = IDirectMusicPerformance_Stop(performance, segment, state, 0, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    IDirectMusicSegmentState_Release(state);
+
+    /* IsPlaying returns S_FALSE after stopping the playback */
+
+    length = 2 * 2 * DMUS_PPQ;
+    hr = IDirectMusicSegment_SetLength(segment, length);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    start_time = time;
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment, 0, start_time, &state);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    stop_time = start_time + 2 * DMUS_PPQ / 10;
+    hr = IDirectMusicPerformance_Stop(performance, segment, state, stop_time, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    for (i = 0; i < 200; ++i)
+    {
+        hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+        if (hr == S_FALSE || FAILED(hr))
+            break;
+        Sleep(10);
+    }
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    todo_wine ok(time > stop_time, "got %ld\n", time);
+
+    IDirectMusicSegmentState_Release(state);
+
+    /* IsPlaying returns S_OK if either the segment or the state is playing */
+
+    length = 2 * 2 * DMUS_PPQ;
+    hr = IDirectMusicSegment_SetLength(segment, length);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_GetTime(performance, NULL, &time);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    start_time = time;
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment, 0, start_time, &state);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    hr = IDirectMusicPerformance_PlaySegment(performance, segment2, DMUS_SEGF_SECONDARY, start_time, &state2);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    hr = IDirectMusicPerformance_Stop(performance, segment2, state2, 0, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment, NULL);
+    todo_wine ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, NULL, state);
+    todo_wine ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment2, NULL);
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, NULL, state2);
+    ok(hr == S_FALSE, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment, state2);
+    todo_wine ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, segment2, state);
+    todo_wine ok(hr == S_OK, "got %#lx\n", hr);
+
+    hr = IDirectMusicPerformance_Stop(performance, segment, state, 0, 0);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    IDirectMusicSegmentState_Release(state2);
+    IDirectMusicSegmentState_Release(state);
+
+    hr = IDirectMusicPerformance_CloseDown(performance);
+    ok(hr == S_OK, "got %#lx\n", hr);
+
+    /* IsPlaying returns DMUS_E_NO_MASTER_CLOCK after CloseDown */
+
+    hr = IDirectMusicPerformance_IsPlaying(performance, NULL, NULL);
+    todo_wine ok(hr == DMUS_E_NO_MASTER_CLOCK, "got %#lx\n", hr);
+
+    IDirectMusicSegment_Release(segment2);
+    IDirectMusicSegment_Release(segment);
+    IDirectMusicPerformance_Release(performance);
+}
+
 #define check_dmus_dirty_pmsg(a, b) check_dmus_dirty_pmsg_(__LINE__, a, b)
 static void check_dmus_dirty_pmsg_(int line, DMUS_PMSG *msg, MUSIC_TIME music_time)
 {
@@ -5780,6 +5999,7 @@ START_TEST(dmime)
     test_performance_graph();
     test_performance_time();
     test_performance_pmsg();
+    test_performance_isplaying();
     test_notification_pmsg();
     test_wave_pmsg(0);
     test_wave_pmsg(10);
