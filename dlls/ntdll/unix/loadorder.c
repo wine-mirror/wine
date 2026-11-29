@@ -463,7 +463,7 @@ static enum loadorder version_heuristics( const UNICODE_STRING *nt_name,
     len = entry.info->val_len;
     if (!name[len - 1]) len--;
 
-    for (i = 0; i < vendors[i].name[0]; i++)
+    for (i = 0; vendors[i].name[0]; i++)
     {
         if (len < wcslen(vendors[i].name)) continue;
         if (wcsnicmp( name, vendors[i].name, wcslen(vendors[i].name) )) continue;
