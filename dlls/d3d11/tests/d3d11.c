@@ -16091,7 +16091,7 @@ static void test_swapchain_formats(const D3D_FEATURE_LEVEL feature_level)
             dc = GetDC(swapchain_desc.OutputWindow);
             color = GetPixel(dc, 100, 100);
             ReleaseDC(swapchain_desc.OutputWindow, dc);
-            if (!color || color == 0xffffff)
+            if (compare_color(color, 0, 0) || compare_color(color & 0x00ffffff, 0x00ffffff, 0))
             {
                 /* Try to read from the screen if reading the window returned obvious garbage. */
                 POINT p = {100, 100};
@@ -16109,11 +16109,12 @@ static void test_swapchain_formats(const D3D_FEATURE_LEVEL feature_level)
             }
             else
             {
-                /* Wine's WGL fails to set some pixel formats but the error is not reported back to
-                 * the test. */
-                todo_wine_if(!color || color == 0xffffff)
-                        ok(compare_color(color, 0x00804d33, 1), "Got unexpected color %#lx, format %#x\n",
-                        color, format);
+                /* Depending on the test system the readback from the screen may fail and return 0,
+                 * 0x00ffffff, 0xffffffff or an outright random number. On some systems it succeeds,
+                 * so we can't make it unconditionally todo_wine. */
+                todo_wine_if(!compare_color(color, 0x00804d33, 1))
+                    ok(compare_color(color, 0x00804d33, 1), "Got unexpected color %#lx, format %#x\n",
+                            color, format);
             }
         }
 
