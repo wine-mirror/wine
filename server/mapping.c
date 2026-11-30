@@ -324,20 +324,24 @@ static int make_temp_file( char name[16] )
 /* check if the current directory allows exec mappings */
 static int check_current_dir_for_exec(void)
 {
-    int fd;
+    int fd, ret = 0;
     char tmpfn[16];
-    void *ret = MAP_FAILED;
+    void *mem;
 
     fd = make_temp_file( tmpfn );
     if (fd == -1) return 0;
     if (grow_file( fd, 1 ))
     {
-        ret = mmap( NULL, get_page_size(), PROT_READ | PROT_EXEC, MAP_PRIVATE, fd, 0 );
-        if (ret != MAP_FAILED) munmap( ret, get_page_size() );
+        mem = mmap( NULL, get_page_size(), PROT_READ, MAP_PRIVATE, fd, 0 );
+        if (mem != MAP_FAILED)
+        {
+             ret = !mprotect( mem, get_page_size(), PROT_READ | PROT_EXEC );
+             munmap( mem, get_page_size() );
+        }
     }
     close( fd );
     unlink( tmpfn );
-    return (ret != MAP_FAILED);
+    return ret;
 }
 
 /* create a temp file for anonymous mappings */
