@@ -430,20 +430,24 @@ void opengl_drawable_release( struct opengl_drawable *drawable )
     }
 }
 
-static void opengl_drawable_flush( struct opengl_drawable *drawable, int interval, UINT flags )
+static void opengl_drawable_set_interval( struct opengl_drawable *drawable, int interval )
+{
+    if (!get_client_surface_window( drawable->client )) return;
+    if (interval == drawable->interval) return;
+    drawable->pending_flags |= GL_FLUSH_INTERVAL;
+    drawable->interval = interval;
+}
+
+static void opengl_drawable_flush( struct opengl_drawable *drawable, UINT flags )
 {
     if (!drawable->funcs->flush) return;
+    flags |= drawable->pending_flags;
+    drawable->pending_flags = 0;
 
     if (get_client_surface_window( drawable->client ) != NULL)
     {
         if (client_surface_get_size( drawable->client, &drawable->virtual_size, &drawable->monitor_size ))
             flags |= GL_FLUSH_UPDATED;
-
-        if (interval != drawable->interval)
-        {
-            drawable->interval = interval;
-            flags |= GL_FLUSH_INTERVAL;
-        }
     }
 
     if (flags) drawable->funcs->flush( drawable, flags );
@@ -986,7 +990,7 @@ static NTSTATUS framebuffer_swapchain_acquire_image( struct opengl_drawable *dra
         if (memcmp( &size, &drawable->virtual_size, sizeof(size) ))
         {
             drawable->virtual_size = drawable->monitor_size = size;
-            opengl_drawable_flush( drawable, drawable->interval, GL_FLUSH_UPDATED );
+            opengl_drawable_flush( drawable, GL_FLUSH_UPDATED );
         }
     }
 }
@@ -1161,7 +1165,8 @@ static void framebuffer_surface_flush( struct opengl_drawable *drawable, UINT fl
     if (surface->target)
     {
         if (flags & GL_FLUSH_PRESENT) drawable->interval = 0;
-        opengl_drawable_flush( surface->target, drawable->interval, flags & ~GL_FLUSH_PRESENT );
+        opengl_drawable_set_interval( surface->target, drawable->interval );
+        opengl_drawable_flush( surface->target, flags & ~GL_FLUSH_PRESENT );
 
         if (flags & GL_FLUSH_PRESENT)
         {
@@ -2587,7 +2592,7 @@ static BOOL flush_memory_dc( struct opengl_context *context, HDC hdc, BOOL write
             struct opengl_drawable *drawable = dc->opengl_drawable;
 
             make_thread_context_current( context->root_context, drawable );
-            opengl_drawable_flush( drawable, 0, GL_FLUSH_ACTIVATE );
+            opengl_drawable_flush( drawable, GL_FLUSH_ACTIVATE );
 
             if (write && drawable->draw_fbo)
             {
@@ -2835,8 +2840,8 @@ static BOOL context_sync_drawables( struct opengl_context *context, HDC draw_hdc
         if (old_read && old_read != context->draw && old_read != context->read)
             set_window_opengl_drawable( old_read->hwnd, old_read, FALSE );
 
-        opengl_drawable_flush( context->read, context->read->interval, GL_FLUSH_ACTIVATE );
-        opengl_drawable_flush( context->draw, context->draw->interval, GL_FLUSH_ACTIVATE );
+        opengl_drawable_flush( context->read, GL_FLUSH_ACTIVATE );
+        opengl_drawable_flush( context->draw, GL_FLUSH_ACTIVATE );
     }
     else if (previous)
     {
@@ -3111,7 +3116,7 @@ static BOOL win32u_wglBindTexImageARB( HPBUFFERARB client_pbuffer, int buffer )
     funcs->p_glGetIntegerv( binding_from_target( pbuffer->texture_target ), &prev_texture );
 
     make_thread_context_current( current->root_context, pbuffer->drawable );
-    opengl_drawable_flush( pbuffer->drawable, 0, GL_FLUSH_ACTIVATE );
+    opengl_drawable_flush( pbuffer->drawable, GL_FLUSH_ACTIVATE );
 
     /* Make sure that the prev_texture is set as the current texture state isn't shared
      * between contexts. After that copy the pbuffer texture data. */
@@ -3331,7 +3336,8 @@ static BOOL win32u_context_flush( struct opengl_context *context, void (*flush)(
 
     if (flush) flush();
     if (flush == funcs->p_glFinish) flags |= GL_FLUSH_FINISHED;
-    opengl_drawable_flush( draw, interval, flags );
+    opengl_drawable_set_interval( draw, interval );
+    opengl_drawable_flush( draw, flags );
     if (flags & GL_FLUSH_FORCE_SWAP) opengl_drawable_swap( draw );
 
     return TRUE;
@@ -3357,7 +3363,8 @@ static BOOL win32u_wglSwapBuffers( HDC hdc )
     if (context) opengl_drawable_add_ref( (draw = context->draw) );
     else if (!(draw = get_window_current_drawable( hwnd ))) return FALSE;
 
-    opengl_drawable_flush( draw, interval, 0 );
+    opengl_drawable_set_interval( draw, interval );
+    opengl_drawable_flush( draw, 0 );
     ret = opengl_drawable_swap( draw );
     opengl_drawable_release( draw );
 
@@ -3983,7 +3990,8 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
     dst = swapchain->drawable->monitor_size;
 
     make_thread_context_current( NULL, swapchain->drawable );
-    opengl_drawable_flush( swapchain->drawable, 0, GL_FLUSH_ACTIVATE );
+    opengl_drawable_set_interval( swapchain->drawable, 0 );
+    opengl_drawable_flush( swapchain->drawable, GL_FLUSH_ACTIVATE );
 
     funcs->p_glGenFramebuffers( 1, &fbo );
     funcs->p_glGenTextures( 1, &tex );

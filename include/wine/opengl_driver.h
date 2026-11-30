@@ -268,6 +268,7 @@ struct opengl_drawable
     HDC                                 owner_hdc;      /* HDC owning the drawable, if any (for pbuffer / D3D swapchains) */
     int                                 format;         /* pixel format of the drawable */
     int                                 interval;       /* last set surface swap interval */
+    UINT                                pending_flags;  /* pending GL_FLUSH flags for next flush */
     SIZE                                virtual_size;   /* size in virtual coordinate space */
     SIZE                                monitor_size;   /* size in raw physical coordinate space */
     BOOL                                doublebuffer;   /* pixel format is double buffered */
