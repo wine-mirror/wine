@@ -438,18 +438,18 @@ static void opengl_drawable_set_interval( struct opengl_drawable *drawable, int 
     drawable->interval = interval;
 }
 
+static void opengl_drawable_resize( struct opengl_drawable *drawable )
+{
+    if (!get_client_surface_window( drawable->client )) return;
+    if (!client_surface_get_size( drawable->client, &drawable->virtual_size, &drawable->monitor_size )) return;
+    drawable->pending_flags |= GL_FLUSH_UPDATED;
+}
+
 static void opengl_drawable_flush( struct opengl_drawable *drawable, UINT flags )
 {
     if (!drawable->funcs->flush) return;
     flags |= drawable->pending_flags;
     drawable->pending_flags = 0;
-
-    if (get_client_surface_window( drawable->client ) != NULL)
-    {
-        if (client_surface_get_size( drawable->client, &drawable->virtual_size, &drawable->monitor_size ))
-            flags |= GL_FLUSH_UPDATED;
-    }
-
     if (flags) drawable->funcs->flush( drawable, flags );
 }
 
@@ -1166,6 +1166,7 @@ static void framebuffer_surface_flush( struct opengl_drawable *drawable, UINT fl
     {
         if (flags & GL_FLUSH_PRESENT) drawable->interval = 0;
         opengl_drawable_set_interval( surface->target, drawable->interval );
+        opengl_drawable_resize( surface->target );
         opengl_drawable_flush( surface->target, flags & ~GL_FLUSH_PRESENT );
 
         if (flags & GL_FLUSH_PRESENT)
@@ -2840,7 +2841,9 @@ static BOOL context_sync_drawables( struct opengl_context *context, HDC draw_hdc
         if (old_read && old_read != context->draw && old_read != context->read)
             set_window_opengl_drawable( old_read->hwnd, old_read, FALSE );
 
+        opengl_drawable_resize( context->read );
         opengl_drawable_flush( context->read, GL_FLUSH_ACTIVATE );
+        opengl_drawable_resize( context->draw );
         opengl_drawable_flush( context->draw, GL_FLUSH_ACTIVATE );
     }
     else if (previous)
@@ -3337,6 +3340,7 @@ static BOOL win32u_context_flush( struct opengl_context *context, void (*flush)(
     if (flush) flush();
     if (flush == funcs->p_glFinish) flags |= GL_FLUSH_FINISHED;
     opengl_drawable_set_interval( draw, interval );
+    opengl_drawable_resize( draw );
     opengl_drawable_flush( draw, flags );
     if (flags & GL_FLUSH_FORCE_SWAP) opengl_drawable_swap( draw );
 
@@ -3364,6 +3368,7 @@ static BOOL win32u_wglSwapBuffers( HDC hdc )
     else if (!(draw = get_window_current_drawable( hwnd ))) return FALSE;
 
     opengl_drawable_set_interval( draw, interval );
+    opengl_drawable_resize( draw );
     opengl_drawable_flush( draw, 0 );
     ret = opengl_drawable_swap( draw );
     opengl_drawable_release( draw );
@@ -3991,6 +3996,7 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
 
     make_thread_context_current( NULL, swapchain->drawable );
     opengl_drawable_set_interval( swapchain->drawable, 0 );
+    opengl_drawable_resize( swapchain->drawable );
     opengl_drawable_flush( swapchain->drawable, GL_FLUSH_ACTIVATE );
 
     funcs->p_glGenFramebuffers( 1, &fbo );
