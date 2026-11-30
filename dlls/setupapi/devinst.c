@@ -5910,24 +5910,60 @@ static DWORD driver_package_delete(const struct driver_package *package)
     return ERROR_SUCCESS;
 }
 
+struct driver_store_queue_context
+{
+    void *default_context;
+    WCHAR last_file[MAX_PATH];
+    DWORD error;
+};
+
+static UINT CALLBACK driver_store_queue_callback(void *context, UINT notification, UINT_PTR param1, UINT_PTR param2)
+{
+    struct driver_store_queue_context *ctx = context;
+
+    switch (notification)
+    {
+    case SPFILENOTIFY_NEEDMEDIA:
+    {
+        const SOURCE_MEDIA_W *media = (const SOURCE_MEDIA_W *)param1;
+
+        /* Asked for the same file again without a successful copy in
+         * between: it doesn't exist. Fail instead of retrying forever. */
+        if (!wcsicmp(media->SourceFile, ctx->last_file))
+        {
+            ctx->error = ERROR_FILE_NOT_FOUND;
+            return FILEOP_ABORT;
+        }
+        lstrcpynW(ctx->last_file, media->SourceFile, ARRAY_SIZE(ctx->last_file));
+        break;
+    }
+    case SPFILENOTIFY_ENDCOPY:
+    case SPFILENOTIFY_COPYERROR:
+        ctx->last_file[0] = 0;
+        break;
+    }
+
+    return SetupDefaultQueueCallbackW(ctx->default_context, notification, param1, param2);
+}
+
 static DWORD driver_package_install_to_store(const struct driver_package *package, DWORD style, WCHAR *infdir_path)
 {
     HSPFILEQ queue = SetupOpenFileQueue();
     DWORD ret = ERROR_SUCCESS;
-    void *setupapi_ctx;
+    struct driver_store_queue_context ctx = {0};
     WCHAR *store_inf;
 
     for (size_t i = 0; i < package->file_count; ++i)
         queue_copy_file(package, queue, &package->files[i]);
 
-    setupapi_ctx = SetupInitDefaultQueueCallback(NULL);
-    if (!SetupCommitFileQueueW(NULL, queue, SetupDefaultQueueCallbackW, setupapi_ctx))
+    ctx.default_context = SetupInitDefaultQueueCallback(NULL);
+    if (!SetupCommitFileQueueW(NULL, queue, driver_store_queue_callback, &ctx))
     {
-        ERR("Failed to commit queue, error %lu.\n", GetLastError());
-        ret = GetLastError();
+        ret = ctx.error ? ctx.error : GetLastError();
+        ERR("Failed to commit queue, error %lu.\n", ret);
     }
 
-    SetupTermDefaultQueueCallback(setupapi_ctx);
+    SetupTermDefaultQueueCallback(ctx.default_context);
     SetupCloseFileQueue(queue);
 
     if (!ret)
