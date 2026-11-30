@@ -1028,6 +1028,25 @@ static void console_connection_ioctl( struct fd *fd, ioctl_code_t code, struct a
     }
 }
 
+static void complete_host_ioctl( struct console_host_ioctl *ioctl, unsigned int status,
+                                 data_size_t out_size, const void *out_data )
+{
+    struct iosb *iosb;
+
+    if (!ioctl->async) return;
+    if (status == STATUS_PENDING) status = STATUS_INVALID_PARAMETER;
+
+    iosb = async_get_iosb( ioctl->async );
+    out_size = min( iosb->out_size, out_size );
+    if (iosb->status == STATUS_PENDING)
+    {
+        data_size_t result = ioctl->code == IOCTL_CONDRV_WRITE_FILE ? iosb->in_size : out_size;
+        async_request_complete_alloc( ioctl->async, status, result, out_size, out_data );
+    }
+    release_object( ioctl->async );
+    release_object( iosb );
+}
+
 static void console_server_ioctl( struct fd *fd, ioctl_code_t code, struct async *async )
 {
     struct console_server *server = get_fd_user( fd );
@@ -1479,25 +1498,8 @@ DECL_HANDLER(get_next_console_request)
 
     if (ioctl)
     {
-        struct async *async = ioctl->async;
-        unsigned int status = req->status;
-
-        if (status == STATUS_PENDING) status = STATUS_INVALID_PARAMETER;
-        if (async)
-        {
-            iosb = async_get_iosb( async );
-            if (iosb->status == STATUS_PENDING)
-            {
-                data_size_t out_size = min( iosb->out_size, get_req_data_size() );
-                data_size_t result = ioctl->code == IOCTL_CONDRV_WRITE_FILE ? iosb->in_size : out_size;
-                async_request_complete_alloc( async, status, result, out_size, get_req_data() );
-            }
-
-            release_object( async );
-        }
+        complete_host_ioctl( ioctl, req->status, get_req_data_size(), get_req_data() );
         free( ioctl );
-        if (iosb) release_object( iosb );
-
         if (req->read) goto done;
         server->busy = 0;
     }
