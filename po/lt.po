@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Wine\n"
 "Report-Msgid-Bugs-To: https://bugs.winehq.org\n"
 "POT-Creation-Date: N/A\n"
-"PO-Revision-Date: 2026-11-17 23:51+0200\n"
+"PO-Revision-Date: 2026-12-01 00:36+0200\n"
 "Last-Translator: Aurimas Fišeras <aurimas@members.fsf.org>\n"
 "Language-Team: Lithuanian <komp_lt@konf.lt>\n"
 "Language: lt\n"
@@ -7364,10 +7364,8 @@ msgid "Invalid argument.\n"
 msgstr "Neteisingas argumentas.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
-#, fuzzy
-#| msgid "Operation was canceled.\n"
 msgid "Operation would block.\n"
-msgstr "Operacija nutraukta.\n"
+msgstr "Operacija blokuotų.\n"
 
 #: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
