@@ -1114,6 +1114,38 @@ static void console_server_ioctl( struct fd *fd, ioctl_code_t code, struct async
             return;
         }
 
+    case IOCTL_CONDRV_READ_COMPLETE:
+        {
+            const struct condrv_ioctl_complete *req = get_req_data();
+            struct console_host_ioctl *ioctl;
+
+            if (get_req_data_size() < sizeof(*req))
+            {
+                set_error( STATUS_INVALID_PARAMETER );
+                return;
+            }
+            if (!server->console)
+            {
+                set_error( STATUS_INVALID_HANDLE );
+                return;
+            }
+
+            if (!req->signal) reset_sync( server->console->sync );
+            else signal_sync( server->console->sync );
+
+            if (list_empty( &server->read_queue ))
+            {
+                set_error( STATUS_INVALID_HANDLE );
+                return;
+            }
+            ioctl = LIST_ENTRY( list_head( &server->read_queue ), struct console_host_ioctl, entry );
+            list_remove( &ioctl->entry );
+            list_move_tail( &server->queue, &server->read_queue );
+            complete_host_ioctl( ioctl, req->status, get_req_data_size() - sizeof(*req), req + 1 );
+            free( ioctl );
+            return;
+        }
+
     default:
         set_error( STATUS_INVALID_HANDLE );
         return;
@@ -1458,7 +1490,7 @@ DECL_HANDLER(get_next_console_request)
 {
     struct console_host_ioctl *ioctl = NULL, *next;
     struct console_server *server;
-    struct iosb *iosb = NULL;
+    struct iosb *iosb;
 
     server = (struct console_server *)get_handle_obj( current->process, req->handle, 0, &console_server_ops );
     if (!server) return;
@@ -1475,32 +1507,13 @@ DECL_HANDLER(get_next_console_request)
     if (!req->signal) reset_sync( server->console->sync );
     else signal_sync( server->console->sync );
 
-    if (req->read)
-    {
-        /* set result of current pending ioctl */
-        if (list_empty( &server->read_queue ))
-        {
-            set_error( STATUS_INVALID_HANDLE );
-            release_object( server );
-            return;
-        }
-
-        ioctl = LIST_ENTRY( list_head( &server->read_queue ), struct console_host_ioctl, entry );
-        list_remove( &ioctl->entry );
-        list_move_tail( &server->queue, &server->read_queue );
-    }
-    else if (server->busy)
+    if (server->busy)
     {
         /* set result of previous ioctl */
         ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
         list_remove( &ioctl->entry );
-    }
-
-    if (ioctl)
-    {
         complete_host_ioctl( ioctl, req->status, get_req_data_size(), get_req_data() );
         free( ioctl );
-        if (req->read) goto done;
         server->busy = 0;
     }
 
@@ -1559,7 +1572,6 @@ DECL_HANDLER(get_next_console_request)
         set_error( STATUS_PENDING );
     }
 
-done:
     if (list_empty( &server->queue )) reset_sync( server->sync );
     release_object( server );
 }

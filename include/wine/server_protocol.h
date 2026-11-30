@@ -2199,10 +2199,8 @@ struct get_next_console_request_request
     struct request_header __header;
     obj_handle_t handle;
     int          signal;
-    int          read;
     unsigned int status;
     /* VARARG(out_data,bytes); */
-    char __pad_28[4];
 };
 struct get_next_console_request_reply
 {
@@ -7225,6 +7223,6 @@ union generic_reply
     struct alpc_create_port_reply alpc_create_port_reply;
 };
 
-#define SERVER_PROTOCOL_VERSION 988
+#define SERVER_PROTOCOL_VERSION 989
 
 #endif /* __WINE_WINE_SERVER_PROTOCOL_H */

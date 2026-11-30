@@ -463,19 +463,27 @@ static void write_char( struct screen_buffer *screen_buffer, WCHAR ch, RECT *upd
 
 static NTSTATUS read_complete( struct console *console, NTSTATUS status, const void *buf, size_t size, int signal )
 {
-    SERVER_START_REQ( get_next_console_request )
+    struct condrv_ioctl_complete *req;
+    size_t total = offsetof( struct condrv_ioctl_complete, data[size] );
+    IO_STATUS_BLOCK io;
+    char *ptr;
+
+    if (console->read_ioctl == IOCTL_CONDRV_READ_CONSOLE_CONTROL) total += console->key_state;
+
+    if (!(req = malloc( total ))) return STATUS_NO_MEMORY;
+    req->signal = signal;
+    req->status = status;
+    ptr = req->data;
+    if (console->read_ioctl == IOCTL_CONDRV_READ_CONSOLE_CONTROL)
     {
-        req->handle = wine_server_obj_handle( console->server );
-        req->signal = signal;
-        req->read   = 1;
-        req->status = status;
-        if (console->read_ioctl == IOCTL_CONDRV_READ_CONSOLE_CONTROL)
-            wine_server_add_data( req, &console->key_state, sizeof(console->key_state) );
-        wine_server_add_data( req, buf, size );
-        status = wine_server_call( req );
+        memcpy( ptr, &console->key_state, sizeof(console->key_state) );
+        ptr += sizeof(console->key_state);
     }
-    SERVER_END_REQ;
-    if (status && (console->read_ioctl || status != STATUS_INVALID_HANDLE)) ERR( "failed: %#lx\n", status );
+    memcpy( ptr, buf, size );
+    status = NtDeviceIoControlFile( console->server, NULL, NULL, NULL, &io,
+                                    IOCTL_CONDRV_READ_COMPLETE, req, total, NULL, 0 );
+    free( req );
+
     console->signaled = signal;
     console->read_ioctl = 0;
     console->pending_read = 0;

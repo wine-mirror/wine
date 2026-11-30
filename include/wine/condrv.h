@@ -63,6 +63,7 @@
 
 /* console server ioctls */
 #define IOCTL_CONDRV_SETUP_INPUT           CTL_CODE(FILE_DEVICE_CONSOLE, 60, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_CONDRV_READ_COMPLETE         CTL_CODE(FILE_DEVICE_CONSOLE, 61, METHOD_BUFFERED, FILE_ANY_ACCESS)
 
 /* ioctls used for communication between driver and host */
 #define IOCTL_CONDRV_INIT_OUTPUT           CTL_CODE(FILE_DEVICE_CONSOLE, 90, METHOD_BUFFERED, 0)
@@ -196,6 +197,14 @@ struct condrv_ctrl_event
 {
     int          event;         /* the event to send */
     unsigned int group_id;      /* the group to send the event to */
+};
+
+/* IOCTL_CONDRV_READ_COMPLETE params */
+struct condrv_ioctl_complete
+{
+    int          signal;        /* server signal state */
+    unsigned int status;        /* status of previous ioctl */
+    char         data[];        /* read data */
 };
 
 /* Wine specific values for console inheritance (params->ConsoleHandle) */
