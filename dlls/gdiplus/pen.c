@@ -781,6 +781,17 @@ GpStatus WINGDIPAPI GdipSetPenStartCap(GpPen *pen, GpLineCap cap)
     return Ok;
 }
 
+GpStatus WINGDIPAPI GdipSetPenUnit(GpPen *pen, GpUnit unit)
+{
+    TRACE("(%p, %d)\n", pen, unit);
+
+    if (!pen || (unit != UnitWorld && (unit < UnitPixel || unit > UnitMillimeter)))
+        return InvalidParameter;
+
+    pen->unit = unit;
+    return Ok;
+}
+
 GpStatus WINGDIPAPI GdipSetPenWidth(GpPen *pen, REAL width)
 {
     TRACE("(%p, %.2f)\n", pen, width);

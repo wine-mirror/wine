@@ -88,6 +88,40 @@ static void test_constructor_destructor(void)
     expect(Ok, status);
 }
 
+static void test_penunit(void)
+{
+    static const GpUnit units[] = {UnitPixel, UnitPoint, UnitInch, UnitDocument, UnitMillimeter, UnitWorld};
+    GpUnit unit;
+    GpStatus status;
+    GpPen *pen;
+    unsigned int i;
+
+    status = GdipSetPenUnit(NULL, UnitWorld);
+    expect(InvalidParameter, status);
+
+    status = GdipCreatePen1(0xff000000, 1.0, UnitWorld, &pen);
+    expect(Ok, status);
+    if (status != Ok) return;
+
+    for (i = 0; i < ARRAY_SIZE(units); ++i)
+    {
+        status = GdipSetPenUnit(pen, units[i]);
+        expect(Ok, status);
+        unit = UnitDisplay;
+        status = GdipGetPenUnit(pen, &unit);
+        expect(Ok, status);
+        expect(units[i], unit);
+    }
+
+    status = GdipSetPenUnit(pen, UnitDisplay);
+    expect(InvalidParameter, status);
+    status = GdipSetPenUnit(pen, UnitMillimeter + 1);
+    expect(InvalidParameter, status);
+    status = GdipSetPenUnit(pen, -1);
+    expect(InvalidParameter, status);
+    GdipDeletePen(pen);
+}
+
 static void test_constructor_destructor2(void)
 {
     GpStatus status;
@@ -711,6 +745,7 @@ START_TEST(pen)
 
     test_constructor_destructor();
     test_constructor_destructor2();
+    test_penunit();
     test_brushfill();
     test_dasharray();
     test_customcap();
