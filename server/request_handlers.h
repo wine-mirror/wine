@@ -68,7 +68,6 @@ DECL_HANDLER(send_socket);
 DECL_HANDLER(socket_get_events);
 DECL_HANDLER(socket_send_icmp_id);
 DECL_HANDLER(socket_get_icmp_id);
-DECL_HANDLER(get_next_console_request);
 DECL_HANDLER(read_directory_changes);
 DECL_HANDLER(read_change);
 DECL_HANDLER(unmount_device);
@@ -380,7 +379,6 @@ static const req_handler req_handlers[REQ_NB_REQUESTS] =
     (req_handler)req_socket_get_events,
     (req_handler)req_socket_send_icmp_id,
     (req_handler)req_socket_get_icmp_id,
-    (req_handler)req_get_next_console_request,
     (req_handler)req_read_directory_changes,
     (req_handler)req_read_change,
     (req_handler)req_unmount_device,
@@ -1076,14 +1074,6 @@ C_ASSERT( offsetof(struct socket_get_icmp_id_request, icmp_seq) == 16 );
 C_ASSERT( sizeof(struct socket_get_icmp_id_request) == 24 );
 C_ASSERT( offsetof(struct socket_get_icmp_id_reply, icmp_id) == 8 );
 C_ASSERT( sizeof(struct socket_get_icmp_id_reply) == 16 );
-C_ASSERT( offsetof(struct get_next_console_request_request, handle) == 12 );
-C_ASSERT( offsetof(struct get_next_console_request_request, signal) == 16 );
-C_ASSERT( offsetof(struct get_next_console_request_request, status) == 20 );
-C_ASSERT( sizeof(struct get_next_console_request_request) == 24 );
-C_ASSERT( offsetof(struct get_next_console_request_reply, code) == 8 );
-C_ASSERT( offsetof(struct get_next_console_request_reply, output) == 12 );
-C_ASSERT( offsetof(struct get_next_console_request_reply, out_size) == 16 );
-C_ASSERT( sizeof(struct get_next_console_request_reply) == 24 );
 C_ASSERT( offsetof(struct read_directory_changes_request, filter) == 12 );
 C_ASSERT( offsetof(struct read_directory_changes_request, subtree) == 16 );
 C_ASSERT( offsetof(struct read_directory_changes_request, want_data) == 20 );

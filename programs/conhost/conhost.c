@@ -24,7 +24,6 @@
 
 #include "conhost.h"
 
-#include "wine/server.h"
 #include "wine/debug.h"
 #include "mmsystem.h"
 
@@ -41,11 +40,16 @@ static CRITICAL_SECTION_DEBUG critsect_debug =
 };
 static CRITICAL_SECTION console_section = { &critsect_debug, -1, 0, 0, 0, 0 };
 
-static void *ioctl_buffer;
+static union
+{
+    struct condrv_ioctl_complete req;
+    struct condrv_next_request reply;
+} *ioctl_buffer;
 static size_t ioctl_buffer_size;
 
 static void *alloc_ioctl_buffer( size_t size )
 {
+    size += sizeof(*ioctl_buffer);
     if (size > ioctl_buffer_size)
     {
         void *new_buffer;
@@ -53,7 +57,7 @@ static void *alloc_ioctl_buffer( size_t size )
         ioctl_buffer = new_buffer;
         ioctl_buffer_size = size;
     }
-    return ioctl_buffer;
+    return ioctl_buffer->req.data;
 }
 
 static int screen_buffer_compare_id( const void *key, const struct wine_rb_entry *entry )
@@ -2883,31 +2887,23 @@ static NTSTATUS process_console_ioctls( struct console *console )
     unsigned int code;
     int output;
     NTSTATUS status = STATUS_SUCCESS;
+    IO_STATUS_BLOCK io;
 
     for (;;)
     {
         if (status) out_size = 0;
 
         console->signaled = console->record_count != 0;
-        SERVER_START_REQ( get_next_console_request )
-        {
-            req->handle = wine_server_obj_handle( console->server );
-            req->status = status;
-            req->signal = console->signaled;
-            wine_server_add_data( req, ioctl_buffer, out_size );
-            wine_server_set_reply( req, ioctl_buffer, ioctl_buffer_size );
-            status = wine_server_call( req );
-            code     = reply->code;
-            output   = reply->output;
-            out_size = reply->out_size;
-            in_size  = wine_server_reply_size( reply );
-        }
-        SERVER_END_REQ;
-
-        if (status == STATUS_PENDING) return STATUS_SUCCESS;
+        ioctl_buffer->req.status = status;
+        ioctl_buffer->req.signal = console->signaled;
+        status = NtDeviceIoControlFile( console->server, NULL, NULL, NULL, &io,
+                                        IOCTL_CONDRV_GET_NEXT_REQUEST, ioctl_buffer,
+                                        offsetof( struct condrv_ioctl_complete, data[out_size] ),
+                                        ioctl_buffer, ioctl_buffer_size );
+        if (status == STATUS_NO_MORE_ENTRIES) return STATUS_SUCCESS;
         if (status == STATUS_BUFFER_OVERFLOW)
         {
-            if (!alloc_ioctl_buffer( out_size )) return STATUS_NO_MEMORY;
+            if (!alloc_ioctl_buffer( ioctl_buffer->reply.out_size )) return STATUS_NO_MEMORY;
             status = STATUS_SUCCESS;
             continue;
         }
@@ -2916,6 +2912,11 @@ static NTSTATUS process_console_ioctls( struct console *console )
             TRACE( "failed to get next request: %#lx\n", status );
             return status;
         }
+
+        code     = ioctl_buffer->reply.code;
+        output   = ioctl_buffer->reply.output;
+        in_size  = ioctl_buffer->reply.in_size;
+        out_size = ioctl_buffer->reply.out_size;
 
         if (code == IOCTL_CONDRV_INIT_OUTPUT)
         {
@@ -2928,7 +2929,7 @@ static NTSTATUS process_console_ioctls( struct console *console )
         }
         else if (!output)
         {
-            status = console_input_ioctl( console, code, ioctl_buffer, in_size, &out_size );
+            status = console_input_ioctl( console, code, ioctl_buffer->reply.data, in_size, &out_size );
         }
         else
         {
@@ -2941,7 +2942,7 @@ static NTSTATUS process_console_ioctls( struct console *console )
             else
             {
                 status = screen_buffer_ioctl( WINE_RB_ENTRY_VALUE( entry, struct screen_buffer, entry ), code,
-                                              ioctl_buffer, in_size, &out_size );
+                                              ioctl_buffer->reply.data, in_size, &out_size );
             }
         }
     }

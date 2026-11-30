@@ -1047,6 +1047,57 @@ static void complete_host_ioctl( struct console_host_ioctl *ioctl, unsigned int 
     release_object( iosb );
 }
 
+static void reply_with_next_host_ioctl( struct console_server *server )
+{
+    struct iosb *iosb;
+    struct console_host_ioctl *ioctl;
+    struct condrv_next_request *reply;
+    data_size_t reply_size;
+
+    if (list_empty( &server->queue ))
+    {
+        set_error( STATUS_NO_MORE_ENTRIES );
+        return;
+    }
+
+    ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
+    iosb = ioctl->async ? async_get_iosb( ioctl->async ) : NULL;
+
+    if (iosb && get_reply_max_size() - sizeof(*reply) < iosb->in_size)
+    {
+        struct condrv_next_request reply = { .out_size = iosb->in_size };
+        set_reply_data( &reply, sizeof(reply) );
+        set_error( STATUS_BUFFER_OVERFLOW );
+        release_object( iosb );
+        return;
+    }
+
+    reply_size = iosb ? iosb->in_size : 0;
+    if (!(reply = set_reply_data_size( reply_size + sizeof(*reply) )))
+    {
+        if (iosb) release_object( iosb );
+        return;
+    }
+
+    memset( reply, 0, sizeof(*reply) );
+    reply->code    = ioctl->code;
+    reply->output  = ioctl->output;
+    reply->in_size = reply_size;
+    if (iosb)
+    {
+        reply->out_size = iosb->out_size;
+        memcpy( reply->data, iosb->in_data, iosb->in_size );
+        release_object( iosb );
+    }
+    if (is_blocking_read_ioctl( ioctl->code ))
+    {
+        list_remove( &ioctl->entry );
+        assert( list_empty( &server->read_queue ));
+        list_add_tail( &server->read_queue, &ioctl->entry );
+    }
+    else server->busy = 1;
+}
+
 static void console_server_ioctl( struct fd *fd, ioctl_code_t code, struct async *async )
 {
     struct console_server *server = get_fd_user( fd );
@@ -1146,6 +1197,58 @@ static void console_server_ioctl( struct fd *fd, ioctl_code_t code, struct async
             return;
         }
 
+    case IOCTL_CONDRV_GET_NEXT_REQUEST:
+        {
+            const struct condrv_ioctl_complete *req = get_req_data();
+            struct console_host_ioctl *ioctl = NULL, *next;
+
+            if (get_req_data_size() < sizeof(struct condrv_ioctl_complete) ||
+                get_reply_max_size() < sizeof(struct condrv_next_request))
+            {
+                set_error( STATUS_INVALID_PARAMETER );
+                return;
+            }
+            if (!server->console)
+            {
+                set_error( STATUS_INVALID_HANDLE );
+                return;
+            }
+            if (!server->console->renderer) server->console->renderer = current;
+
+            if (!req->signal) reset_sync( server->console->sync );
+            else signal_sync( server->console->sync );
+
+            if (server->busy)
+            {
+                /* set result of previous ioctl */
+                ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
+                list_remove( &ioctl->entry );
+                complete_host_ioctl( ioctl, req->status, get_req_data_size() - sizeof(*req), req->data );
+                free( ioctl );
+                server->busy = 0;
+            }
+
+            /* if we have a blocking read ioctl in queue head and previous blocking read is still waiting,
+             * move it to read queue for execution after current read is complete. move all blocking
+             * ioctl at the same time to preserve their order. */
+            if (!list_empty( &server->queue ) && !list_empty( &server->read_queue ))
+            {
+                ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
+                if (is_blocking_read_ioctl( ioctl->code ))
+                {
+                    LIST_FOR_EACH_ENTRY_SAFE( ioctl, next, &server->queue, struct console_host_ioctl, entry )
+                    {
+                        if (!is_blocking_read_ioctl( ioctl->code )) continue;
+                        list_remove( &ioctl->entry );
+                        list_add_tail( &server->read_queue, &ioctl->entry );
+                    }
+                }
+            }
+
+            reply_with_next_host_ioctl( server );
+            if (list_empty( &server->queue )) reset_sync( server->sync );
+            return;
+        }
     default:
         set_error( STATUS_INVALID_HANDLE );
         return;
@@ -1483,95 +1586,4 @@ struct object *create_console_device( struct object *root, struct unicode_str na
                                     .attr = attr, .sd = sd };
 
     return create_named_object( &params );
-}
-
-/* retrieve the next pending console ioctl request */
-DECL_HANDLER(get_next_console_request)
-{
-    struct console_host_ioctl *ioctl = NULL, *next;
-    struct console_server *server;
-    struct iosb *iosb;
-
-    server = (struct console_server *)get_handle_obj( current->process, req->handle, 0, &console_server_ops );
-    if (!server) return;
-
-    if (!server->console)
-    {
-        set_error( STATUS_INVALID_HANDLE );
-        release_object( server );
-        return;
-    }
-
-    if (!server->console->renderer) server->console->renderer = current;
-
-    if (!req->signal) reset_sync( server->console->sync );
-    else signal_sync( server->console->sync );
-
-    if (server->busy)
-    {
-        /* set result of previous ioctl */
-        ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
-        list_remove( &ioctl->entry );
-        complete_host_ioctl( ioctl, req->status, get_req_data_size(), get_req_data() );
-        free( ioctl );
-        server->busy = 0;
-    }
-
-    /* if we have a blocking read ioctl in queue head and previous blocking read is still waiting,
-     * move it to read queue for execution after current read is complete. move all blocking
-     * ioctl at the same time to preserve their order. */
-    if (!list_empty( &server->queue ) && !list_empty( &server->read_queue ))
-    {
-        ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
-        if (is_blocking_read_ioctl( ioctl->code ))
-        {
-            LIST_FOR_EACH_ENTRY_SAFE( ioctl, next, &server->queue, struct console_host_ioctl, entry )
-            {
-                if (!is_blocking_read_ioctl( ioctl->code )) continue;
-                list_remove( &ioctl->entry );
-                list_add_tail( &server->read_queue, &ioctl->entry );
-            }
-        }
-    }
-
-    /* return the next ioctl */
-    if (!list_empty( &server->queue ))
-    {
-        ioctl = LIST_ENTRY( list_head( &server->queue ), struct console_host_ioctl, entry );
-        iosb = ioctl->async ? async_get_iosb( ioctl->async ) : NULL;
-
-        if (!iosb || get_reply_max_size() >= iosb->in_size)
-        {
-            reply->code   = ioctl->code;
-            reply->output = ioctl->output;
-
-            if (iosb)
-            {
-                reply->out_size = iosb->out_size;
-                set_reply_data_ptr( iosb->in_data, iosb->in_size );
-                iosb->in_data = NULL;
-            }
-
-            if (is_blocking_read_ioctl( ioctl->code ))
-            {
-                list_remove( &ioctl->entry );
-                assert( list_empty( &server->read_queue ));
-                list_add_tail( &server->read_queue, &ioctl->entry );
-            }
-            else server->busy = 1;
-        }
-        else
-        {
-            reply->out_size = iosb->in_size;
-            set_error( STATUS_BUFFER_OVERFLOW );
-        }
-        if (iosb) release_object( iosb );
-    }
-    else
-    {
-        set_error( STATUS_PENDING );
-    }
-
-    if (list_empty( &server->queue )) reset_sync( server->sync );
-    release_object( server );
 }

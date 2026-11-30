@@ -2194,26 +2194,6 @@ struct socket_get_icmp_id_reply
 
 
 
-struct get_next_console_request_request
-{
-    struct request_header __header;
-    obj_handle_t handle;
-    int          signal;
-    unsigned int status;
-    /* VARARG(out_data,bytes); */
-};
-struct get_next_console_request_reply
-{
-    struct reply_header __header;
-    unsigned int code;
-    unsigned int output;
-    data_size_t  out_size;
-    /* VARARG(in_data,bytes); */
-    char __pad_20[4];
-};
-
-
-
 struct read_directory_changes_request
 {
     struct request_header __header;
@@ -6346,7 +6326,6 @@ enum request
     REQ_socket_get_events,
     REQ_socket_send_icmp_id,
     REQ_socket_get_icmp_id,
-    REQ_get_next_console_request,
     REQ_read_directory_changes,
     REQ_read_change,
     REQ_unmount_device,
@@ -6661,7 +6640,6 @@ union generic_request
     struct socket_get_events_request socket_get_events_request;
     struct socket_send_icmp_id_request socket_send_icmp_id_request;
     struct socket_get_icmp_id_request socket_get_icmp_id_request;
-    struct get_next_console_request_request get_next_console_request_request;
     struct read_directory_changes_request read_directory_changes_request;
     struct read_change_request read_change_request;
     struct unmount_device_request unmount_device_request;
@@ -6974,7 +6952,6 @@ union generic_reply
     struct socket_get_events_reply socket_get_events_reply;
     struct socket_send_icmp_id_reply socket_send_icmp_id_reply;
     struct socket_get_icmp_id_reply socket_get_icmp_id_reply;
-    struct get_next_console_request_reply get_next_console_request_reply;
     struct read_directory_changes_reply read_directory_changes_reply;
     struct read_change_reply read_change_reply;
     struct unmount_device_reply unmount_device_reply;
@@ -7223,6 +7200,6 @@ union generic_reply
     struct alpc_create_port_reply alpc_create_port_reply;
 };
 
-#define SERVER_PROTOCOL_VERSION 989
+#define SERVER_PROTOCOL_VERSION 990
 
 #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
