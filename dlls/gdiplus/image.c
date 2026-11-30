@@ -5479,6 +5479,17 @@ GpStatus WINGDIPAPI GdipGetImageEncoders(UINT numEncoders, UINT size, ImageCodec
     return Ok;
 }
 
+GpStatus WINGDIPAPI GdipGetEncoderParameterList(GpImage *image, const CLSID *encoder, UINT size,
+        EncoderParameters *params)
+{
+    FIXME("(%p, %s, %u, %p): stub\n", image, debugstr_guid(encoder), size, params);
+
+    if (!image || !encoder)
+        return InvalidParameter;
+
+    return NotImplemented;
+}
+
 GpStatus WINGDIPAPI GdipGetEncoderParameterListSize(GpImage *image,
     GDIPCONST CLSID* clsidEncoder, UINT *size)
 {

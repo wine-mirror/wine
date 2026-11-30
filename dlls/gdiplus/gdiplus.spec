@@ -246,7 +246,7 @@
 246 stdcall GdipGetDpiX(ptr ptr)
 247 stdcall GdipGetDpiY(ptr ptr)
 248 stdcall GdipGetEmHeight(ptr long ptr)
-249 stub GdipGetEncoderParameterList
+249 stdcall GdipGetEncoderParameterList(ptr ptr long ptr)
 250 stdcall GdipGetEncoderParameterListSize(ptr ptr ptr)
 251 stdcall GdipGetFamily(ptr ptr)
 252 stdcall GdipGetFamilyName(ptr ptr long)
