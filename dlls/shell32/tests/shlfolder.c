@@ -1045,17 +1045,17 @@ static void test_GetAttributesOf(void)
     dwFlags = SFGAO_CANRENAME;
     hr = IShellFolder_ParseDisplayName(psfMyComputer, NULL, NULL, path, NULL, &newPIDL, &dwFlags);
     ok(hr == S_OK, "got %#lx\n", hr);
-    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+    ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
 
     dwFlags = SFGAO_CANRENAME;
     hr = IShellFolder_GetAttributesOf(psfMyComputer, 1, (LPCITEMIDLIST *)&newPIDL, &dwFlags);
     ok(hr == S_OK, "got %#lx\n", hr);
-    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+    ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
 
     dwFlags = ~0u;
     hr = IShellFolder_GetAttributesOf(psfMyComputer, 1, (LPCITEMIDLIST *)&newPIDL, &dwFlags);
     ok(hr == S_OK, "got %#lx\n", hr);
-    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+    ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
 
     ILFree(newPIDL);
 

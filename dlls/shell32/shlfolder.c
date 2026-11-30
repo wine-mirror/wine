@@ -409,8 +409,12 @@ HRESULT SHELL32_GetItemAttributes (IShellFolder2 *psf, LPCITEMIDLIST pidl, LPDWO
     dwAttributes = *pdwAttributes;
 
     if (_ILIsDrive (pidl)) {
+        WCHAR root[4];
+
         *pdwAttributes &= SFGAO_HASSUBFOLDER|SFGAO_FILESYSTEM|SFGAO_FOLDER|SFGAO_FILESYSANCESTOR|
-	    SFGAO_DROPTARGET|SFGAO_HASPROPSHEET|SFGAO_CANLINK;
+            SFGAO_DROPTARGET|SFGAO_HASPROPSHEET|SFGAO_CANLINK|SFGAO_CANRENAME;
+        if (_ILSimpleGetTextW(pidl, root, ARRAY_SIZE(root)) && GetDriveTypeW(root) == DRIVE_CDROM)
+            *pdwAttributes &= ~SFGAO_CANRENAME;
     } else if (has_guid && HCR_GetFolderAttributes(pidl, &dwAttributes)) {
 	*pdwAttributes = dwAttributes;
     } else if (_ILGetDataPointer (pidl)) {
