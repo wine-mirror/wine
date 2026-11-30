@@ -5702,7 +5702,7 @@ msgstr ""
 msgid "File has a user-mapped section.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr ""
 
@@ -7315,54 +7315,59 @@ msgid "Invalid argument.\n"
 msgstr ""
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+msgid "Operation would block.\n"
+msgstr "Wine ag�d.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 #, fuzzy
 msgid "Connection reset by peer.\n"
 msgstr "INFUORMAZIUN.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 msgid "Host not found.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 msgid "Nonauthoritative host not found.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 msgid "Nonrecoverable error.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "Na implementa"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 msgid "Call failed.\n"
 msgstr "Wine ag�d.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 msgid "Unable to find matching object.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 msgid "Invalid call.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 msgid "Resource is not currently available.\n"
 msgstr "INFUORMAZIUN.\n"

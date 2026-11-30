@@ -5877,7 +5877,7 @@ msgstr "تم إلغاء العملية بواسطة المستخدم.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "يحتوي الملف على قسم مخطط بواسطة المستخدم.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "تم رفض الاتصال.\n"
 
@@ -7494,68 +7494,74 @@ msgid "Invalid argument.\n"
 msgstr "الاسم غير سليم.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation canceled by user.\n"
+msgid "Operation would block.\n"
+msgstr "تم إلغاء العملية بواسطة المستخدم.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 #, fuzzy
 #| msgid "Connection refused.\n"
 msgid "Connection reset by peer.\n"
 msgstr "تم رفض الاتصال.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 #, fuzzy
 #| msgid "Point not found.\n"
 msgid "Host not found.\n"
 msgstr "النقطة غير موجودة.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 #, fuzzy
 #| msgid "File not found.\n"
 msgid "Nonauthoritative host not found.\n"
 msgstr "الملف غير موجود.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 #, fuzzy
 #| msgid "A printer error occurred."
 msgid "Nonrecoverable error.\n"
 msgstr "خطأ في الطابعة."
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "لم تنفّذ"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 #| msgid "RPC call failed.\n"
 msgid "Call failed.\n"
 msgstr "فشل طلب RPC.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 #, fuzzy
 #| msgid "Unable to unload media.\n"
 msgid "Unable to find matching object.\n"
 msgstr "غير قادر على فصل الوسيط.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 #, fuzzy
 #| msgid "Message 0x%1 not found in file %2.\n"
 msgid "No Signature found in file.\n"
 msgstr "الرسالة 0x%1 غير موجودة في الملف %2.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 #, fuzzy
 #| msgid "Invalid level.\n"
 msgid "Invalid call.\n"
 msgstr "المستوى غير سليم.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 #| msgid "Help not available."
 msgid "Resource is not currently available.\n"

@@ -5890,7 +5890,7 @@ msgstr "Operação cancelada pelo utilizador.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "O ficheiro tem uma secção mapeada para o utilizador.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "Ligação recusada.\n"
 
@@ -7505,66 +7505,72 @@ msgid "Invalid argument.\n"
 msgstr "Nome inválido.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation canceled by user.\n"
+msgid "Operation would block.\n"
+msgstr "Operação cancelada pelo utilizador.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 msgid "Connection reset by peer.\n"
 msgstr "Conexão cancelada pelo cliente.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 #, fuzzy
 #| msgid "Point not found.\n"
 msgid "Host not found.\n"
 msgstr "Ponto não encontrado.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 #, fuzzy
 #| msgid "File not found.\n"
 msgid "Nonauthoritative host not found.\n"
 msgstr "Ficheiro não encontrado.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 #, fuzzy
 #| msgid "A printer error occurred."
 msgid "Nonrecoverable error.\n"
 msgstr "Ocorreu um erro de impressão."
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "Não implementado"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 #| msgid "RPC call failed.\n"
 msgid "Call failed.\n"
 msgstr "Chamada RPC falhou.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 #, fuzzy
 #| msgid "Unable to unload media.\n"
 msgid "Unable to find matching object.\n"
 msgstr "Não consegue descarregar o media.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 #, fuzzy
 #| msgid "Message 0x%1 not found in file %2.\n"
 msgid "No Signature found in file.\n"
 msgstr "Mensagem 0x%1 não encontrada no ficheiro %2.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 #, fuzzy
 #| msgid "Invalid level.\n"
 msgid "Invalid call.\n"
 msgstr "Nível inválido.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 #| msgid "Help not available."
 msgid "Resource is not currently available.\n"

@@ -5943,7 +5943,7 @@ msgstr "תכניות התקנה.\n"
 msgid "File has a user-mapped section.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 #, fuzzy
 msgid "Connection refused.\n"
 msgstr "בהליכי התחברות אל %s.\n"
@@ -7696,60 +7696,65 @@ msgid "Invalid argument.\n"
 msgstr "Error: Invalid key name.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+msgid "Operation would block.\n"
+msgstr "תכניות התקנה.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 #, fuzzy
 msgid "Connection reset by peer.\n"
 msgstr "בהליכי התחברות אל %s.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 #, fuzzy
 msgid "Host not found.\n"
 msgstr "PATH not found.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 #, fuzzy
 msgid "Nonauthoritative host not found.\n"
 msgstr "הקובץ לא נמצא.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 #, fuzzy
 #| msgid "A printer error occurred."
 msgid "Nonrecoverable error.\n"
 msgstr "אירעה שגיאת מדפסת."
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "לא מוטמע"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 msgid "Call failed.\n"
 msgstr "פתיחת קובץ.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 #, fuzzy
 msgid "Unable to find matching object.\n"
 msgstr "אפשרות שגויה.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 #, fuzzy
 msgid "Invalid call.\n"
 msgstr "אפשרות שגויה.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 msgid "Resource is not currently available.\n"
 msgstr "הגודל הזמין.\n"

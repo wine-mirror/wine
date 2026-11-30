@@ -5765,7 +5765,7 @@ msgstr "Bewerking geannuleerd door gebruiker.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "Bestand heeft een gebruiker-ingedeelde sectie.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "Verbinding geweigerd.\n"
 
@@ -7371,50 +7371,56 @@ msgid "Invalid argument.\n"
 msgstr "Ongeldig argument.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation was canceled.\n"
+msgid "Operation would block.\n"
+msgstr "Bewerking werd geannuleerd.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr "Kan het gevraagde adres niet toewijzen.\n"
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 msgid "Connection reset by peer.\n"
 msgstr "Verbinding opnieuw ingesteld door gelijkwaardige computer.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 msgid "Host not found.\n"
 msgstr "Host niet gevonden.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 msgid "Nonauthoritative host not found.\n"
 msgstr "Niet-gemachtigde host niet gevonden.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 msgid "Nonrecoverable error.\n"
 msgstr "Onherstelbare fout.\n"
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr "Geldige naam, geen gegevensrecord.\n"
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 msgid "Not implemented.\n"
 msgstr "Niet geïmplementeerd.\n"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 msgid "Call failed.\n"
 msgstr "Oproep mislukt.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 msgid "Unable to find matching object.\n"
 msgstr "Gelijkaardig object niet kunnen vinden.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr "Geen handtekening gevonden in bestand.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 msgid "Invalid call.\n"
 msgstr "Ongeldige oproep.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 msgid "Resource is not currently available.\n"
 msgstr "Bron is tijdelijk niet beschikbaar.\n"
 

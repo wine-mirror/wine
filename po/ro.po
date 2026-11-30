@@ -5859,7 +5859,7 @@ msgstr "Operația a fost anulată de utilizator.\n"
 msgid "File has a user-mapped section.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "Conexiune refuzată.\n"
 
@@ -7538,67 +7538,73 @@ msgid "Invalid argument.\n"
 msgstr "Nume nevalid.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation canceled by user.\n"
+msgid "Operation would block.\n"
+msgstr "Operația a fost anulată de utilizator.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 #, fuzzy
 #| msgid "Connection refused.\n"
 msgid "Connection reset by peer.\n"
 msgstr "Conexiune refuzată.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 #, fuzzy
 msgid "Host not found.\n"
 msgstr "calea %s nu a fost găsită.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 #, fuzzy
 #| msgid "File not found.\n"
 msgid "Nonauthoritative host not found.\n"
 msgstr "Fișierul nu a fost găsit.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 #, fuzzy
 #| msgid "A printer error occurred."
 msgid "Nonrecoverable error.\n"
 msgstr "S-a produs o eroare la tipărire."
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "Neimplementat"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 #| msgid "Creation failed.\n"
 msgid "Call failed.\n"
 msgstr "Creare eșuată.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 #, fuzzy
 #| msgid "Invalid pipe object.\n"
 msgid "Unable to find matching object.\n"
 msgstr "Obiect pipă nevalid.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 #, fuzzy
 #| msgid "Message 0x%1 not found in file %2.\n"
 msgid "No Signature found in file.\n"
 msgstr "Mesajul 0x%1 n-a fost găsit în fișierul %2.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 #, fuzzy
 #| msgid "Invalid level.\n"
 msgid "Invalid call.\n"
 msgstr "Nivel nevalid.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 #| msgid "Help not available."
 msgid "Resource is not currently available.\n"

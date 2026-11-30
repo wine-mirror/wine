@@ -5749,7 +5749,7 @@ msgstr "Операция прервана пользователем.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "В файле есть блок, отображённый приложению пользователя.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "Соединение отвергнуто.\n"
 
@@ -7355,50 +7355,56 @@ msgid "Invalid argument.\n"
 msgstr "Неверный аргумент.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation was canceled.\n"
+msgid "Operation would block.\n"
+msgstr "Операция была отменена.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr "Не удалось задать указанный адрес.\n"
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 msgid "Connection reset by peer.\n"
 msgstr "Соединение закрыто удалённым узлом.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 msgid "Host not found.\n"
 msgstr "Узел не найден.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 msgid "Nonauthoritative host not found.\n"
 msgstr "Неавторитетный хост не найден.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 msgid "Nonrecoverable error.\n"
 msgstr "Произошла критическая ошибка.\n"
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 msgid "Not implemented.\n"
 msgstr "Не реализовано.\n"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 msgid "Call failed.\n"
 msgstr "Сбой вызова.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 msgid "Unable to find matching object.\n"
 msgstr "Не удалось найти соответствующий объект.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr "Подпись файла не обнаружена.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 msgid "Invalid call.\n"
 msgstr "Неверный вызов.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 msgid "Resource is not currently available.\n"
 msgstr "В данный момент ресурс недоступен.\n"
 

@@ -6066,7 +6066,7 @@ msgstr "Instalacioni programi.\n"
 msgid "File has a user-mapped section.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 #, fuzzy
 msgid "Connection refused.\n"
 msgstr "Povezivanje na %s.\n"
@@ -7825,60 +7825,65 @@ msgid "Invalid argument.\n"
 msgstr "Neispravna sintaksa.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+msgid "Operation would block.\n"
+msgstr "Instalacioni programi.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 #, fuzzy
 msgid "Connection reset by peer.\n"
 msgstr "Povezivanje na %s.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 #, fuzzy
 msgid "Host not found.\n"
 msgstr "%s putanja nije pronađena.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 #, fuzzy
 msgid "Nonauthoritative host not found.\n"
 msgstr "Datoteka nije pronađena.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 #, fuzzy
 #| msgid "A printer error occurred."
 msgid "Nonrecoverable error.\n"
 msgstr "Došlo je do greške u štampaču."
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 #, fuzzy
 #| msgid "Not implemented"
 msgid "Not implemented.\n"
 msgstr "Nije jos u programu"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 #, fuzzy
 msgid "Call failed.\n"
 msgstr "Otvori datoteku.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 #, fuzzy
 msgid "Unable to find matching object.\n"
 msgstr "Neispravna sintaksa.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr ""
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 #, fuzzy
 msgid "Invalid call.\n"
 msgstr "Neispravni akreditivi.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 #, fuzzy
 msgid "Resource is not currently available.\n"
 msgstr "Nedostupno"

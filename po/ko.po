@@ -5726,7 +5726,7 @@ msgstr "작업이 사용자에 위해 취소됨.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "파일에 사용자 매핑 섹션이 있습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "연결 거부.\n"
 
@@ -7331,50 +7331,56 @@ msgid "Invalid argument.\n"
 msgstr "유효하지 않은 인수.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+#, fuzzy
+#| msgid "Operation was canceled.\n"
+msgid "Operation would block.\n"
+msgstr "작업이 취소되었습니다.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr "요청한 주소를 지정할 수 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 msgid "Connection reset by peer.\n"
 msgstr "피어가 연결을 리셋했습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 msgid "Host not found.\n"
 msgstr "호스트를 찾을 수 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 msgid "Nonauthoritative host not found.\n"
 msgstr "일시적으로 호스트를 찾을 수 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 msgid "Nonrecoverable error.\n"
 msgstr "복구할 수 없는 오류입니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr "유효한 이름입니다만, 요청한 데이터 레코드가 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 msgid "Not implemented.\n"
 msgstr "구현되지 않았습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 msgid "Call failed.\n"
 msgstr "호출이 실패했습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 msgid "Unable to find matching object.\n"
 msgstr "일치하는 객체를 찾을 수 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr "파일에서 서명을 찾을 수 없습니다.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 msgid "Invalid call.\n"
 msgstr "유효하지 않은 호출.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 msgid "Resource is not currently available.\n"
 msgstr "현재 리소스를 사용할 수 없습니다.\n"
 

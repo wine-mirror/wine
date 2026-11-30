@@ -5745,7 +5745,7 @@ msgstr "Operation canceled by user.\n"
 msgid "File has a user-mapped section.\n"
 msgstr "File has a user-mapped section.\n"
 
-#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3910
+#: dlls/kernelbase/winerror.mc:1875 dlls/kernelbase/winerror.mc:3915
 msgid "Connection refused.\n"
 msgstr "Connection refused.\n"
 
@@ -7350,50 +7350,54 @@ msgid "Invalid argument.\n"
 msgstr "Invalid argument.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
+msgid "Operation would block.\n"
+msgstr "Operation would block.\n"
+
+#: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
 msgstr "Cannot assign requested address.\n"
 
-#: dlls/kernelbase/winerror.mc:3905
+#: dlls/kernelbase/winerror.mc:3910
 msgid "Connection reset by peer.\n"
 msgstr "Connection reset by peer.\n"
 
-#: dlls/kernelbase/winerror.mc:3915
+#: dlls/kernelbase/winerror.mc:3920
 msgid "Host not found.\n"
 msgstr "Host not found.\n"
 
-#: dlls/kernelbase/winerror.mc:3920
+#: dlls/kernelbase/winerror.mc:3925
 msgid "Nonauthoritative host not found.\n"
 msgstr "Nonauthoritative host not found.\n"
 
-#: dlls/kernelbase/winerror.mc:3925
+#: dlls/kernelbase/winerror.mc:3930
 msgid "Nonrecoverable error.\n"
 msgstr "Nonrecoverable error.\n"
 
-#: dlls/kernelbase/winerror.mc:3930
+#: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
 msgstr "Name valid, no data record.\n"
 
-#: dlls/kernelbase/winerror.mc:3951
+#: dlls/kernelbase/winerror.mc:3956
 msgid "Not implemented.\n"
 msgstr "Not implemented.\n"
 
-#: dlls/kernelbase/winerror.mc:3972
+#: dlls/kernelbase/winerror.mc:3977
 msgid "Call failed.\n"
 msgstr "Call failed.\n"
 
-#: dlls/kernelbase/winerror.mc:3937
+#: dlls/kernelbase/winerror.mc:3942
 msgid "Unable to find matching object.\n"
 msgstr "Unable to find matching object.\n"
 
-#: dlls/kernelbase/winerror.mc:3944
+#: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
 msgstr "No Signature found in file.\n"
 
-#: dlls/kernelbase/winerror.mc:3958
+#: dlls/kernelbase/winerror.mc:3963
 msgid "Invalid call.\n"
 msgstr "Invalid call.\n"
 
-#: dlls/kernelbase/winerror.mc:3965
+#: dlls/kernelbase/winerror.mc:3970
 msgid "Resource is not currently available.\n"
 msgstr "Resource is not currently available.\n"
 

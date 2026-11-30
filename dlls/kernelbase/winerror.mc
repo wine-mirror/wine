@@ -3892,6 +3892,11 @@ SymbolicName=WSAEMFILE
 Language=ENU
 Too many open files.
 .
+MessageId=10035
+SymbolicName=WSAEWOULDBLOCK
+Language=ENU
+Operation would block.
+.
 MessageId=10049
 SymbolicName=WSAEADDRNOTAVAIL
 Language=ENU
