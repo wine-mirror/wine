@@ -106,6 +106,7 @@ struct d3dkmt_sync
 };
 
 static void d3dkmt_sync_dump( struct object *obj, int verbose );
+static struct fd *d3dkmt_sync_get_fd( struct object *obj );
 static void d3dkmt_sync_destroy( struct object *obj );
 
 static const struct object_ops d3dkmt_sync_ops =
@@ -113,6 +114,7 @@ static const struct object_ops d3dkmt_sync_ops =
     .size    = sizeof(struct d3dkmt_sync),
     .type    = &no_type,
     .dump    = d3dkmt_sync_dump,
+    .get_fd  = d3dkmt_sync_get_fd,
     .destroy = d3dkmt_sync_destroy,
 };
 
@@ -488,6 +490,17 @@ static void d3dkmt_sync_dump( struct object *obj, int verbose )
     assert( obj->ops == &d3dkmt_sync_ops );
 
     fprintf( stderr, "d3dkmt sync global=%#x\n", sync->base.global );
+}
+
+static struct fd *d3dkmt_sync_get_fd( struct object *obj )
+{
+    struct d3dkmt_sync *sync = (struct d3dkmt_sync *)obj;
+    assert( obj->ops == &d3dkmt_sync_ops );
+
+    if (sync->base.fd) return (struct fd *)grab_object( sync->base.fd );
+
+    set_error( STATUS_NO_SUCH_FILE );
+    return NULL;
 }
 
 static void d3dkmt_sync_destroy( struct object *obj )
