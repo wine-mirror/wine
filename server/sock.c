@@ -306,6 +306,15 @@ static int is_tcp_socket( struct sock *sock )
     return sock->type == WS_SOCK_STREAM && (sock->family == WS_AF_INET || sock->family == WS_AF_INET6);
 }
 
+static void reset_tcp_user_timeout( int sock_fd )
+{
+#ifdef TCP_USER_TIMEOUT
+    int value = 0;
+
+    setsockopt( sock_fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &value, sizeof(value) );
+#endif
+}
+
 static int addr_compare( const void *key, const struct wine_rb_entry *entry )
 {
     const struct bound_addr *bound_addr = RB_ENTRY_VALUE(entry, struct bound_addr, entry);
@@ -1419,6 +1428,7 @@ static void sock_poll_event( struct fd *fd, int event )
             sock->state = SOCK_CONNECTED;
             sock->connect_time = current_time;
             sock->errors[AFD_POLL_BIT_CONNECT_ERR] = 0;
+            reset_tcp_user_timeout( get_unix_fd( fd ));
         }
         break;
 
@@ -2027,9 +2037,11 @@ static int init_socket( struct sock *sock, int family, int type, int protocol )
     {
         value = 1;
         setsockopt( sockfd, SOL_SOCKET, SO_REUSEADDR, &value, sizeof(value) );
-#ifdef TCP_SYNCNT
-        value = 4;
-        setsockopt( sockfd, IPPROTO_TCP, TCP_SYNCNT, &value, sizeof(value) );
+#ifdef TCP_USER_TIMEOUT
+        /* 4 retransmissions, initial RTT wait time 1sec, but with default settings the last wait is only 6 sec
+         * on Windows. */
+        value = 21 * 1000;
+        setsockopt( sockfd, IPPROTO_TCP, TCP_USER_TIMEOUT, &value, sizeof(value) );
 #endif
     }
 
@@ -2093,6 +2105,8 @@ static struct sock *accept_socket( struct sock *sock )
             close( acceptfd );
             return NULL;
         }
+
+        reset_tcp_user_timeout( acceptfd );
 
         /* newly created socket gets the same properties of the listening socket */
         acceptsock->state               = SOCK_CONNECTED;
@@ -2788,6 +2802,7 @@ static void sock_ioctl( struct fd *fd, ioctl_code_t code, struct async *async )
             {
                 sock->state = SOCK_CONNECTED;
                 sock->connect_time = current_time;
+                reset_tcp_user_timeout( unix_fd );
             }
 
             if (!send_len) return;
