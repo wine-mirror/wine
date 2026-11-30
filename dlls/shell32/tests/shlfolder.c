@@ -943,6 +943,7 @@ static void test_GetAttributesOf(void)
     ITEMIDLIST *newPIDL, *pidls[2], *abs_pidl;
     IEnumIDList *list;
     ULONG fetch;
+    unsigned int cdrom_count = 0;
     BOOL ret;
 
     static const DWORD testdir_flags = SFGAO_CANCOPY | SFGAO_CANMOVE | SFGAO_CANLINK | SFGAO_STORAGE
@@ -1036,6 +1037,52 @@ static void test_GetAttributesOf(void)
     hr = IShellFolder_GetAttributesOf(psfMyComputer, 0, NULL, &dwFlags);
     ok(hr == S_OK, "got %#lx\n", hr);
     todo_wine ok(dwFlags == SFGAO_FOLDER, "got flags %#lx\n", dwFlags);
+
+    /* Testing the attributes of a drive */
+    GetWindowsDirectoryW(path, ARRAY_SIZE(path));
+    path[3] = 0;
+
+    dwFlags = SFGAO_CANRENAME;
+    hr = IShellFolder_ParseDisplayName(psfMyComputer, NULL, NULL, path, NULL, &newPIDL, &dwFlags);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+
+    dwFlags = SFGAO_CANRENAME;
+    hr = IShellFolder_GetAttributesOf(psfMyComputer, 1, (LPCITEMIDLIST *)&newPIDL, &dwFlags);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+
+    dwFlags = ~0u;
+    hr = IShellFolder_GetAttributesOf(psfMyComputer, 1, (LPCITEMIDLIST *)&newPIDL, &dwFlags);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    todo_wine ok(dwFlags & SFGAO_CANRENAME, "got flags %#lx\n", dwFlags);
+
+    ILFree(newPIDL);
+
+    /* CD-ROM drives cannot be renamed */
+    hr = IShellFolder_EnumObjects(psfMyComputer, NULL, SHCONTF_FOLDERS, &list);
+    ok(hr == S_OK, "got %#lx\n", hr);
+    while (IEnumIDList_Next(list, 1, &newPIDL, &fetch) == S_OK)
+    {
+        STRRET strret;
+
+        hr = IShellFolder_GetDisplayNameOf(psfMyComputer, newPIDL, SHGDN_FORPARSING, &strret);
+        ok(hr == S_OK, "got %#lx\n", hr);
+        hr = StrRetToBufW(&strret, newPIDL, path, ARRAY_SIZE(path));
+        ok(hr == S_OK, "got %#lx\n", hr);
+        if (wcslen(path) == 3 && path[1] == ':' && GetDriveTypeW(path) == DRIVE_CDROM)
+        {
+            cdrom_count++;
+            dwFlags = SFGAO_CANRENAME;
+            hr = IShellFolder_GetAttributesOf(psfMyComputer, 1, (LPCITEMIDLIST *)&newPIDL, &dwFlags);
+            ok(hr == S_OK, "%s: got %#lx\n", wine_dbgstr_w(path), hr);
+            ok(!(dwFlags & SFGAO_CANRENAME), "%s: got flags %#lx\n", wine_dbgstr_w(path), dwFlags);
+        }
+        ILFree(newPIDL);
+    }
+    IEnumIDList_Release(list);
+    if (!cdrom_count)
+        skip("No CD-ROM drive found.\n");
 
     IShellFolder_Release(psfMyComputer);
 
