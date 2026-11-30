@@ -1164,9 +1164,13 @@ static void framebuffer_surface_flush( struct opengl_drawable *drawable, UINT fl
 
     if (surface->target)
     {
+        if (flags & GL_FLUSH_UPDATED)
+        {
+            surface->target->virtual_size = drawable->virtual_size;
+            surface->target->monitor_size = drawable->monitor_size;
+        }
         if (flags & GL_FLUSH_PRESENT) drawable->interval = 0;
         opengl_drawable_set_interval( surface->target, drawable->interval );
-        opengl_drawable_resize( surface->target );
         opengl_drawable_flush( surface->target, flags & ~GL_FLUSH_PRESENT );
 
         if (flags & GL_FLUSH_PRESENT)
