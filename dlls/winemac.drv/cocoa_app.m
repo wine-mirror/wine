@@ -465,6 +465,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) keyboardSelectionDidChange
     {
+        TRACE("\n");
         [self keyboardSelectionDidChange:NO];
     }
 
@@ -479,6 +480,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) enabledKeyboardInputSourcesChanged
     {
+        TRACE("\n");
         macdrv_layout_list_needs_update = TRUE;
     }
 
@@ -707,6 +709,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) activeSpaceDidChange
     {
+        TRACE("\n");
         [self updateFullscreenWindows];
         [self adjustWindowLevels];
     }
@@ -1069,6 +1072,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) handleCommandTab
     {
+        TRACE("\n");
+
         if ([NSApp isActive])
         {
             NSRunningApplication* thisApp = [NSRunningApplication currentApplication];
@@ -1266,6 +1271,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
     {
         macdrv_event* event;
         int eventType;
+
+        TRACE("win %p/%p %s\n", macdrv_get_window_hwnd(window), window, begin ? "begin" : "end");
 
         if (begin)
         {
@@ -1830,6 +1837,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
                          queue:nil
                     usingBlock:^(NSNotification *note){
             NSWindow* window = [note object];
+            TRACE("NSWindowDidBecomeKeyNotification win %p\n", window);
             [keyWindows removeObjectIdenticalTo:window];
             [keyWindows insertObject:window atIndex:0];
         }];
@@ -1839,6 +1847,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
                          queue:[NSOperationQueue mainQueue]
                     usingBlock:^(NSNotification *note){
             NSWindow* window = [note object];
+            TRACE("NSWindowWillCloseNotification win %p\n", window);
             if ([window isKindOfClass:[WineWindow class]] && [(WineWindow*)window isFakingClose])
                 return;
             [keyWindows removeObjectIdenticalTo:window];
@@ -1920,6 +1929,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
         pid_t otherPID;
         NSString *ourConfigDir, *otherConfigDir, *ourPrefix, *otherPrefix;
         NSRunningApplication *otherApp;
+
+        TRACE("\n");
 
         /* No point in yielding if we're not the foreground app. */
         if (![NSApp isActive]) return;
@@ -2069,6 +2080,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) releaseMouseCapture
     {
+        TRACE("\n");
+
         // This might be invoked on a background thread by the distributed
         // notification center.  Shunt it to the main thread.
         if (![NSThread isMainThread])
@@ -2130,6 +2143,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
     {
         NSDictionary *userInfo;
 
+        TRACE("display %u flags %x\n", display, flags);
+
         primaryScreenHeightValid = FALSE;
         [self sendDisplaysChanged:FALSE];
         [self adjustWindowLevels];
@@ -2165,6 +2180,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void)applicationDidFinishLaunching:(NSNotification *)notification
     {
+        TRACE("\n");
         CGDisplayRegisterReconfigurationCallback(DisplayReconfigCallback, NULL);
     }
 
@@ -2172,6 +2188,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
     {
         NSNumber* displayID;
         NSDictionary* modesToRealize = [latentDisplayModes autorelease];
+
+        TRACE("\n");
 
         latentDisplayModes = [[NSMutableDictionary alloc] init];
         for (displayID in modesToRealize)
@@ -2210,6 +2228,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
         HWND foreground = NtUserGetForegroundWindow();
         WineWindow* window;
 
+        TRACE("\n");
+
         NtUserClipCursor(NULL);
 
         for (window in [NSApp windows])
@@ -2228,6 +2248,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void) applicationDidUnhide:(NSNotification*)aNotification
     {
+        TRACE("\n");
         [self adjustWindowLevels];
     }
 
@@ -2235,6 +2256,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
     {
         // Note that "flag" is often wrong.  WineWindows are NSPanels and NSPanels
         // don't count as "visible windows" for this purpose.
+        TRACE("\n");
         [self unminimizeWindowIfNoneVisible];
         return YES;
     }
@@ -2246,6 +2268,8 @@ static NSString* WineLocalizedString(unsigned int stringID)
         NSAppleEventDescriptor* desc = [m currentAppleEvent];
         macdrv_event* event;
         WineEventQueue* queue;
+
+        TRACE("\n");
 
         event = macdrv_create_event(APP_QUIT_REQUESTED, nil);
         event->deliver = 1;
@@ -2284,11 +2308,13 @@ static NSString* WineLocalizedString(unsigned int stringID)
 
     - (void)applicationWillBecomeActive:(NSNotification *)notification
     {
+        TRACE("\n");
         macdrv_update_clipboard_async();
     }
 
     - (void)applicationWillResignActive:(NSNotification *)notification
     {
+        TRACE("\n");
         [self adjustWindowLevels:NO];
     }
 
