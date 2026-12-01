@@ -70,12 +70,51 @@ typedef struct _CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_ROOT
     DWORD       CycleDetectionModulus;
 } CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_ROOT;
 
+typedef struct _CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_FLAGS
+{
+    DWORD       cbSize;
+    HCERTSTORE  hRestrictedRoot;
+    HCERTSTORE  hRestrictedTrust;
+    HCERTSTORE  hRestrictedOther;
+    DWORD       cAdditionalStore;
+    HCERTSTORE *rghAdditionalStore;
+    DWORD       dwFlags;
+    DWORD       dwUrlRetrievalTimeout;
+    DWORD       MaximumCachedCertificates;
+    DWORD       CycleDetectionModulus;
+    HCERTSTORE  hExclusiveRoot;
+    HCERTSTORE  hExclusiveTrustedPeople;
+} CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_FLAGS;
+
+/* Tuesday, May 1, 2007 */
+static SYSTEMTIME may2007 = { 2007, 5, 2, 1, 0, 0, 0, 0 };
+/* Wednesday, Oct 1, 2007 */
+static SYSTEMTIME oct2007 = { 2007, 10, 1, 1, 0, 0, 0, 0 };
+/* Wednesday, Oct 28, 2009 */
+static SYSTEMTIME oct2009 = { 2009, 10, 3, 28, 0, 0, 0, 0 };
+/* Wednesday, Oct 28, 2010 */
+static SYSTEMTIME oct2010 = { 2010, 10, 3, 28, 0, 0, 0, 0 };
+/* Friday, June 6, 2013 */
+static SYSTEMTIME jun2013 = { 2013, 6, 5, 6, 0, 0, 0, 0 };
+/* Saturday, Oct 1, 2016 */
+static SYSTEMTIME oct2016 = { 2016, 10, 6, 1, 0, 0, 0, 0 };
+/* Wednesday, Nov 17, 2016 */
+static SYSTEMTIME nov2016 = { 2016, 11, 3, 17, 0, 0, 0, 0 };
+/* Thursday, May 14, 2020 */
+static SYSTEMTIME may2020 = { 2020, 5, 4, 14, 0, 0, 0, 0 };
+
 static void testCreateCertChainEngine(void)
 {
     BOOL ret;
     CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_ROOT config = { 0 };
+    CERT_CHAIN_ENGINE_CONFIG_NO_EXCLUSIVE_FLAGS config2 = { 0 };
     CERT_CHAIN_ENGINE_CONFIG *pConfig = (CERT_CHAIN_ENGINE_CONFIG *)&config;
+    CERT_CHAIN_ENGINE_CONFIG *pConfig2 = (CERT_CHAIN_ENGINE_CONFIG *)&config2;
+    CERT_CHAIN_PARA para = { 0 };
+    PCCERT_CHAIN_CONTEXT chain;
     HCERTCHAINENGINE engine;
+    PCCERT_CONTEXT cert;
+    FILETIME fileTime;
     HCERTSTORE store;
 
     /* Crash
@@ -117,6 +156,28 @@ static void testCreateCertChainEngine(void)
     ok(!ret && ((GetLastError() == CRYPT_E_NOT_FOUND) ||
                 (GetLastError() == ERROR_FILE_NOT_FOUND)),
         "Expected CRYPT_E_NOT_FOUND or ERROR_FILE_NOT_FOUND, got %08lx\n", GetLastError());
+
+    /* Creating a cert engine with hExclusiveRoot works without dwExclusiveFlags. */
+    SystemTimeToFileTime(&may2007, &fileTime);
+    cert = CertCreateCertificateContext(X509_ASN_ENCODING, selfSignedCert, sizeof(selfSignedCert));
+    config2.cbSize = sizeof(config2);
+    config2.hExclusiveRoot = store;
+    ret = CertCreateCertificateChainEngine(pConfig2, &engine);
+    if (!ret && GetLastError() == E_INVALIDARG) /* < win7 */
+    {
+        win_skip("Missing support for hExclusiveRoot\n");
+        CertFreeCertificateContext(cert);
+        CertCloseStore(store, 0);
+        return;
+    }
+    ok(ret, "CertCreateCertificateChainEngine failed: %08lx\n", GetLastError());
+    ret = CertGetCertificateChain(engine, cert, &fileTime, NULL, &para, 0, NULL, &chain);
+    ok(ret, "CertGetCertificateChain failed: %08lx\n", GetLastError());
+    todo_wine ok(!chain->TrustStatus.dwErrorStatus,
+        "Unexpected trust error status: got %#lx\n", chain->TrustStatus.dwErrorStatus);
+    CertFreeCertificateChain(chain);
+    CertFreeCertificateContext(cert);
+    CertFreeCertificateChainEngine(engine);
 
     CertCloseStore(store, 0);
 }
@@ -3505,23 +3566,6 @@ static void checkChainStatus(PCCERT_CHAIN_CONTEXT chain,
              todo, testName, testIndex, i);
     }
 }
-
-/* Tuesday, May 1, 2007 */
-static SYSTEMTIME may2007 = { 2007, 5, 2, 1, 0, 0, 0, 0 };
-/* Wednesday, Oct 1, 2007 */
-static SYSTEMTIME oct2007 = { 2007, 10, 1, 1, 0, 0, 0, 0 };
-/* Wednesday, Oct 28, 2009 */
-static SYSTEMTIME oct2009 = { 2009, 10, 3, 28, 0, 0, 0, 0 };
-/* Wednesday, Oct 28, 2010 */
-static SYSTEMTIME oct2010 = { 2010, 10, 3, 28, 0, 0, 0, 0 };
-/* Friday, June 6, 2013 */
-static SYSTEMTIME jun2013 = { 2013, 6, 5, 6, 0, 0, 0, 0 };
-/* Saturday, Oct 1, 2016 */
-static SYSTEMTIME oct2016 = { 2016, 10, 6, 1, 0, 0, 0, 0 };
-/* Wednesday, Nov 17, 2016 */
-static SYSTEMTIME nov2016 = { 2016, 11, 3, 17, 0, 0, 0, 0 };
-/* Thursday, May 14, 2020 */
-static SYSTEMTIME may2020 = { 2020, 5, 4, 14, 0, 0, 0, 0 };
 
 typedef struct _ChainCheck
 {
