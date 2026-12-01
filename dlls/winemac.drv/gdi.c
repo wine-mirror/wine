@@ -151,9 +151,6 @@ static BOOL macdrv_CreateDC(PHYSDEV *pdev, LPCWSTR device, LPCWSTR output, const
 {
     MACDRV_PDEVICE *physDev = create_mac_physdev();
 
-    TRACE("pdev %p hdc %p device %s output %s initData %p\n", pdev,
-          (*pdev)->hdc, debugstr_w(device), debugstr_w(output), initData);
-
     if (!physDev) return FALSE;
 
     push_dc_driver(pdev, &physDev->dev, &macdrv_funcs.dc_funcs);
@@ -168,9 +165,6 @@ static BOOL macdrv_CreateCompatibleDC(PHYSDEV orig, PHYSDEV *pdev)
 {
     MACDRV_PDEVICE *physDev = create_mac_physdev();
 
-    TRACE("orig %p orig->hdc %p pdev %p pdev->hdc %p\n", orig, (orig ? orig->hdc : NULL), pdev,
-          ((pdev && *pdev) ? (*pdev)->hdc : NULL));
-
     if (!physDev) return FALSE;
 
     push_dc_driver(pdev, &physDev->dev, &macdrv_funcs.dc_funcs);
@@ -184,8 +178,6 @@ static BOOL macdrv_CreateCompatibleDC(PHYSDEV orig, PHYSDEV *pdev)
 static BOOL macdrv_DeleteDC(PHYSDEV dev)
 {
     MACDRV_PDEVICE *physDev = get_macdrv_dev(dev);
-
-    TRACE("hdc %p\n", dev->hdc);
 
     free(physDev);
     return TRUE;
