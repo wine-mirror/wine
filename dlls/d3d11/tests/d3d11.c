@@ -37902,6 +37902,13 @@ static void test_video_support(void)
         D3D_DRIVER_TYPE_WARP
     };
 
+    if (!(device = create_device(NULL)))
+    {
+        skip("Failed to create device.\n");
+        return;
+    }
+    ID3D11Device_Release(device);
+
     if (FAILED(hr = CreateDXGIFactory1(&IID_IDXGIFactory, (void **)&factory)))
     {
         trace("Failed to create IDXGIFactory, hr %#lx.\n", hr);
