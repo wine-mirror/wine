@@ -5316,22 +5316,6 @@ struct allocate_locally_unique_id_reply
 
 
 
-struct create_device_manager_request
-{
-    struct request_header __header;
-    unsigned int access;
-    unsigned int attributes;
-    char __pad_20[4];
-};
-struct create_device_manager_reply
-{
-    struct reply_header __header;
-    obj_handle_t handle;
-    char __pad_12[4];
-};
-
-
-
 struct create_device_request
 {
     struct request_header __header;
@@ -6515,7 +6499,6 @@ enum request
     REQ_get_object_type,
     REQ_get_object_types,
     REQ_allocate_locally_unique_id,
-    REQ_create_device_manager,
     REQ_create_device,
     REQ_delete_device,
     REQ_get_next_device_request,
@@ -6829,7 +6812,6 @@ union generic_request
     struct get_object_type_request get_object_type_request;
     struct get_object_types_request get_object_types_request;
     struct allocate_locally_unique_id_request allocate_locally_unique_id_request;
-    struct create_device_manager_request create_device_manager_request;
     struct create_device_request create_device_request;
     struct delete_device_request delete_device_request;
     struct get_next_device_request_request get_next_device_request_request;
@@ -7141,7 +7123,6 @@ union generic_reply
     struct get_object_type_reply get_object_type_reply;
     struct get_object_types_reply get_object_types_reply;
     struct allocate_locally_unique_id_reply allocate_locally_unique_id_reply;
-    struct create_device_manager_reply create_device_manager_reply;
     struct create_device_reply create_device_reply;
     struct delete_device_reply delete_device_reply;
     struct get_next_device_request_reply get_next_device_request_reply;
@@ -7200,6 +7181,6 @@ union generic_reply
     struct alpc_create_port_reply alpc_create_port_reply;
 };
 
-#define SERVER_PROTOCOL_VERSION 990
+#define SERVER_PROTOCOL_VERSION 991
 
 #endif /* __WINE_WINE_SERVER_PROTOCOL_H */

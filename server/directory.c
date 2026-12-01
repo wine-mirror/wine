@@ -387,11 +387,13 @@ void init_directories( struct fd *intl_fd )
     /* devices */
     static const WCHAR named_pipeW[] = {'N','a','m','e','d','P','i','p','e'};
     static const WCHAR mailslotW[] = {'M','a','i','l','S','l','o','t'};
+    static const WCHAR devmgrW[] = {'D','e','v','i','c','e','M','a','n','a','g','e','r'};
     static const WCHAR condrvW[] = {'C','o','n','D','r','v'};
     static const WCHAR nullW[] = {'N','u','l','l'};
     static const WCHAR afdW[] = {'A','f','d'};
     static const struct unicode_str named_pipe_str = {named_pipeW, sizeof(named_pipeW)};
     static const struct unicode_str mailslot_str = {mailslotW, sizeof(mailslotW)};
+    static const struct unicode_str devmgr_str = {devmgrW, sizeof(devmgrW)};
     static const struct unicode_str condrv_str = {condrvW, sizeof(condrvW)};
     static const struct unicode_str null_str = {nullW, sizeof(nullW)};
     static const struct unicode_str afd_str = {afdW, sizeof(afdW)};
@@ -444,6 +446,7 @@ void init_directories( struct fd *intl_fd )
     named_pipe_device = create_named_pipe_device( &dir_device->obj, named_pipe_str, OBJ_PERMANENT, NULL );
     mailslot_device   = create_mailslot_device( &dir_device->obj, mailslot_str, OBJ_PERMANENT, NULL );
     null_device       = create_unix_device( &dir_device->obj, null_str, OBJ_PERMANENT, NULL, "/dev/null" );
+    release_object( create_device_manager_device( &dir_device->obj, devmgr_str, OBJ_PERMANENT, NULL ));
     release_object( create_console_device( &dir_device->obj, condrv_str, OBJ_PERMANENT, NULL ));
     release_object( create_socket_device( &dir_device->obj, afd_str, OBJ_PERMANENT, NULL ));
 

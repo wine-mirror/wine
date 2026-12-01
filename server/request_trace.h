@@ -2937,17 +2937,6 @@ static void dump_allocate_locally_unique_id_reply( const struct allocate_locally
     dump_luid( " luid=", &req->luid );
 }
 
-static void dump_create_device_manager_request( const struct create_device_manager_request *req )
-{
-    fprintf( stderr, " access=%08x", req->access );
-    fprintf( stderr, ", attributes=%08x", req->attributes );
-}
-
-static void dump_create_device_manager_reply( const struct create_device_manager_reply *req )
-{
-    fprintf( stderr, " handle=%04x", req->handle );
-}
-
 static void dump_create_device_request( const struct create_device_request *req )
 {
     fprintf( stderr, " rootdir=%04x", req->rootdir );
@@ -3785,7 +3774,6 @@ static const dump_func req_dumpers[REQ_NB_REQUESTS] =
     (dump_func)dump_get_object_type_request,
     (dump_func)dump_get_object_types_request,
     (dump_func)dump_allocate_locally_unique_id_request,
-    (dump_func)dump_create_device_manager_request,
     (dump_func)dump_create_device_request,
     (dump_func)dump_delete_device_request,
     (dump_func)dump_get_next_device_request_request,
@@ -4096,7 +4084,6 @@ static const dump_func reply_dumpers[REQ_NB_REQUESTS] =
     (dump_func)dump_get_object_type_reply,
     (dump_func)dump_get_object_types_reply,
     (dump_func)dump_allocate_locally_unique_id_reply,
-    (dump_func)dump_create_device_manager_reply,
     NULL,
     NULL,
     (dump_func)dump_get_next_device_request_reply,
@@ -4407,7 +4394,6 @@ static const char * const req_names[REQ_NB_REQUESTS] =
     "get_object_type",
     "get_object_types",
     "allocate_locally_unique_id",
-    "create_device_manager",
     "create_device",
     "delete_device",
     "get_next_device_request",

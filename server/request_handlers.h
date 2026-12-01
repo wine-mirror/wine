@@ -257,7 +257,6 @@ DECL_HANDLER(get_object_name);
 DECL_HANDLER(get_object_type);
 DECL_HANDLER(get_object_types);
 DECL_HANDLER(allocate_locally_unique_id);
-DECL_HANDLER(create_device_manager);
 DECL_HANDLER(create_device);
 DECL_HANDLER(delete_device);
 DECL_HANDLER(get_next_device_request);
@@ -568,7 +567,6 @@ static const req_handler req_handlers[REQ_NB_REQUESTS] =
     (req_handler)req_get_object_type,
     (req_handler)req_get_object_types,
     (req_handler)req_allocate_locally_unique_id,
-    (req_handler)req_create_device_manager,
     (req_handler)req_create_device,
     (req_handler)req_delete_device,
     (req_handler)req_get_next_device_request,
@@ -2084,11 +2082,6 @@ C_ASSERT( sizeof(struct get_object_types_reply) == 16 );
 C_ASSERT( sizeof(struct allocate_locally_unique_id_request) == 16 );
 C_ASSERT( offsetof(struct allocate_locally_unique_id_reply, luid) == 8 );
 C_ASSERT( sizeof(struct allocate_locally_unique_id_reply) == 16 );
-C_ASSERT( offsetof(struct create_device_manager_request, access) == 12 );
-C_ASSERT( offsetof(struct create_device_manager_request, attributes) == 16 );
-C_ASSERT( sizeof(struct create_device_manager_request) == 24 );
-C_ASSERT( offsetof(struct create_device_manager_reply, handle) == 8 );
-C_ASSERT( sizeof(struct create_device_manager_reply) == 16 );
 C_ASSERT( offsetof(struct create_device_request, rootdir) == 12 );
 C_ASSERT( offsetof(struct create_device_request, user_ptr) == 16 );
 C_ASSERT( offsetof(struct create_device_request, manager) == 24 );
