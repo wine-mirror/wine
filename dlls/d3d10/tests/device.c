@@ -244,7 +244,11 @@ float4 main(float4 pos : POSITION) : POSITION
     UINT offset;
     HRESULT hr;
 
-    device = create_device();
+    if (!(device = create_device()))
+    {
+        skip("Failed to create device.\n");
+        return;
+    }
 
     hr = ID3D10Device_CreateVertexShader(device, simple_vs, sizeof(simple_vs), &vs);
     ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
