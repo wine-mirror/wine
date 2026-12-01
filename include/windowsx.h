@@ -309,9 +309,6 @@ extern "C" {
 #define ComboBox_InsertString(hwndCtl, index, lpsz) \
 	((int)SendMessage((hwndCtl), CB_INSERTSTRING, (WPARAM)(int)(index), (LPARAM)(LPCTSTR)(lpsz)))
 
-#define ComboBox_LimitText(hwndCtl, cchLimit) \
-	((int)SendMessage((hwndCtl), CB_LIMITTEXT, (WPARAM)(int)(cchLimit), 0L))
-
 #define ComboBox_ResetContent(hwndCtl) \
 	((int)SendMessage((hwndCtl), CB_RESETCONTENT, 0L, 0L))
 
