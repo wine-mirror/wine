@@ -4159,6 +4159,18 @@ static void fontname_tokens_to_str(struct list *tokens, WCHAR *nameW)
 
 static BOOL font_apply_differentiation_rules(struct dwrite_font_data *font, WCHAR *familyW, WCHAR *faceW)
 {
+    static const WCHAR *stretchnames[] =
+    {
+        [DWRITE_FONT_STRETCH_ULTRA_CONDENSED] = L"Ultra Condensed",
+        [DWRITE_FONT_STRETCH_EXTRA_CONDENSED] = L"Extra Condensed",
+        [DWRITE_FONT_STRETCH_CONDENSED] = L"Condensed",
+        [DWRITE_FONT_STRETCH_SEMI_CONDENSED] = L"Semi Condensed",
+        [DWRITE_FONT_STRETCH_SEMI_EXPANDED] = L"Semi Expanded",
+        [DWRITE_FONT_STRETCH_EXPANDED] = L"Expanded",
+        [DWRITE_FONT_STRETCH_EXTRA_EXPANDED] = L"Extra Expanded",
+        [DWRITE_FONT_STRETCH_ULTRA_EXPANDED] = L"Ultra Expanded",
+    };
+
     struct name_token stretch_name, weight_name, style_name;
     WCHAR familynameW[255], facenameW[255], finalW[255];
     WCHAR weightW[32], stretchW[32], styleW[32];
@@ -4254,22 +4266,7 @@ static BOOL font_apply_differentiation_rules(struct dwrite_font_data *font, WCHA
         stretchW[0] = 0;
     /* use predefined stretch names */
     else
-    {
-        static const WCHAR *stretchnamesW[] =
-        {
-            NULL, /* DWRITE_FONT_STRETCH_UNDEFINED */
-            L"Ultra Condensed",
-            L"Extra Condensed",
-            L"Condensed",
-            L"Semi Condensed",
-            NULL, /* DWRITE_FONT_STRETCH_NORMAL */
-            L"Semi Expanded",
-            L"Expanded",
-            L"Extra Expanded",
-            L"Ultra Expanded"
-        };
-        wcscpy(stretchW, stretchnamesW[font->stretch]);
-    }
+        wcscpy(stretchW, stretchnames[font->stretch]);
 
     /* resolved style name */
     if (style_name.ptr)
