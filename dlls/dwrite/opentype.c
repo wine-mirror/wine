@@ -2413,9 +2413,6 @@ static BOOL opentype_decode_namerecord(const struct dwrite_fonttable *table, uns
     offset = GET_BE_WORD(record->offset);
     encoding = GET_BE_WORD(record->encodingID);
 
-    if (!(name = table_read_ensure(table, string_offset + offset, length)))
-        return FALSE;
-
     if (lang_id < 0x8000)
     {
         WCHAR locale[LOCALE_NAME_MAX_LENGTH];
@@ -2427,6 +2424,9 @@ static BOOL opentype_decode_namerecord(const struct dwrite_fonttable *table, uns
 
         if (length)
         {
+            if (!(name = table_read_ensure(table, string_offset + offset, length)))
+                return FALSE;
+
             if (codepage)
             {
                 DWORD len = MultiByteToWideChar(codepage, 0, name, length, NULL, 0);
