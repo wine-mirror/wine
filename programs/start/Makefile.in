@@ -1,5 +1,5 @@
 MODULE    = start.exe
-IMPORTS   = shell32 user32
+DELAYIMPORTS = shell32 user32
 
 EXTRADLLFLAGS = -mconsole -municode
 
