@@ -136,10 +136,27 @@ static HRESULT WINAPI wave_track_InitPlay(IDirectMusicTrack8 *iface,
     return S_OK;
 }
 
-static HRESULT WINAPI wave_track_EndPlay(IDirectMusicTrack8 *iface, void *pStateData)
+static HRESULT WINAPI wave_track_EndPlay(IDirectMusicTrack8 *iface, void *state_data)
 {
     struct wave_track *This = impl_from_IDirectMusicTrack8(iface);
-    FIXME("(%p, %p): stub\n", This, pStateData);
+    struct wave_part *part;
+    struct wave_item *item;
+    HRESULT hr;
+
+    TRACE("(%p, %p)\n", This, state_data);
+
+    LIST_FOR_EACH_ENTRY(part, &This->parts, struct wave_part, entry)
+    {
+        LIST_FOR_EACH_ENTRY(item, &part->items, struct wave_item, entry)
+        {
+            if (!item->buffer) continue;
+
+            hr = IDirectSoundBuffer_Stop(item->buffer);
+            if (FAILED(hr))
+                WARN("Failed to stop wave buffer, hr %#lx\n", hr);
+        }
+    }
+
     return S_OK;
 }
 
