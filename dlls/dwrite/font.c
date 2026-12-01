@@ -26,6 +26,7 @@
 #define COBJMACROS
 
 #include "dwrite_private.h"
+#include "shlwapi.h"
 #include "unixlib.h"
 
 WINE_DEFAULT_DEBUG_CHANNEL(dwrite);
@@ -4174,8 +4175,8 @@ static BOOL font_apply_differentiation_rules(struct dwrite_font_data *font, WCHA
     /* remove rightmost regular variant from face name */
     regular_ptr = facename_remove_regular_term(facenameW, len);
 
-    /* append face name to family name, FIXME check if face name is a substring of family name */
-    if (*facenameW)
+    /* Append face name to the family name, unless it already contains it as a substring. */
+    if (*facenameW && !StrStrIW(familynameW, facenameW))
     {
         wcscat(familynameW, L" ");
         wcscat(familynameW, facenameW);
