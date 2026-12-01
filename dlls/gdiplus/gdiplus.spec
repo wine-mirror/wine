@@ -238,7 +238,7 @@
 238 stdcall GdipGetCompositingQuality(ptr ptr)
 239 stdcall GdipGetCustomLineCapBaseCap(ptr ptr)
 240 stdcall GdipGetCustomLineCapBaseInset(ptr ptr)
-241 stub GdipGetCustomLineCapStrokeCaps
+241 stdcall GdipGetCustomLineCapStrokeCaps(ptr ptr ptr)
 242 stdcall GdipGetCustomLineCapStrokeJoin(ptr ptr)
 243 stdcall GdipGetCustomLineCapType(ptr ptr)
 244 stdcall GdipGetCustomLineCapWidthScale(ptr ptr)

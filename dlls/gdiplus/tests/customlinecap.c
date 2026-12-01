@@ -413,6 +413,7 @@ static void test_captype(void)
 static void test_strokecap(void)
 {
     GpCustomLineCap *cap;
+    GpLineCap start = LineCapCustom, end = LineCapCustom;
     GpStatus stat;
     GpPath *path;
 
@@ -425,7 +426,19 @@ static void test_strokecap(void)
     stat = GdipCreateCustomLineCap(NULL, path, LineCapFlat, 0.0, &cap);
     ok(stat == Ok, "Failed to create cap, %d\n", stat);
 
-    stat = GdipSetCustomLineCapStrokeCaps(cap, LineCapSquare, LineCapFlat);
+    stat = GdipGetCustomLineCapStrokeCaps(NULL, &start, &end);
+    expect(InvalidParameter, stat);
+    stat = GdipGetCustomLineCapStrokeCaps(cap, NULL, &end);
+    expect(InvalidParameter, stat);
+    stat = GdipGetCustomLineCapStrokeCaps(cap, &start, NULL);
+    expect(InvalidParameter, stat);
+
+    stat = GdipGetCustomLineCapStrokeCaps(cap, &start, &end);
+    expect(Ok, stat);
+    expect(LineCapFlat, start);
+    expect(LineCapFlat, end);
+
+    stat = GdipSetCustomLineCapStrokeCaps(cap, LineCapSquare, LineCapRound);
     ok(stat == Ok, "Unexpected return code, %d\n", stat);
 
     stat = GdipSetCustomLineCapStrokeCaps(cap, LineCapSquareAnchor, LineCapFlat);
@@ -433,6 +446,12 @@ static void test_strokecap(void)
 
     stat = GdipSetCustomLineCapStrokeCaps(cap, LineCapFlat, LineCapSquareAnchor);
     ok(stat == InvalidParameter, "Unexpected return code, %d\n", stat);
+
+    stat = GdipGetCustomLineCapStrokeCaps(cap, &start, &end);
+    expect(Ok, stat);
+    expect(LineCapSquare, start);
+    expect(LineCapRound, end);
+
     GdipDeleteCustomLineCap(cap);
     GdipDeletePath(path);
 }

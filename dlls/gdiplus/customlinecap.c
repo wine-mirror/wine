@@ -179,6 +179,18 @@ GpStatus WINGDIPAPI GdipGetCustomLineCapWidthScale(GpCustomLineCap* custom,
     return Ok;
 }
 
+GpStatus WINGDIPAPI GdipGetCustomLineCapStrokeCaps(GpCustomLineCap *cap, GpLineCap *start, GpLineCap *end)
+{
+    TRACE("(%p, %p, %p)\n", cap, start, end);
+
+    if (!cap || !start || !end)
+        return InvalidParameter;
+
+    *start = cap->strokeStartCap;
+    *end = cap->strokeEndCap;
+    return Ok;
+}
+
 GpStatus WINGDIPAPI GdipSetCustomLineCapStrokeCaps(GpCustomLineCap* custom,
     GpLineCap startcap, GpLineCap endcap)
 {
