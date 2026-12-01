@@ -173,7 +173,7 @@ static void testCreateCertChainEngine(void)
     ok(ret, "CertCreateCertificateChainEngine failed: %08lx\n", GetLastError());
     ret = CertGetCertificateChain(engine, cert, &fileTime, NULL, &para, 0, NULL, &chain);
     ok(ret, "CertGetCertificateChain failed: %08lx\n", GetLastError());
-    todo_wine ok(!chain->TrustStatus.dwErrorStatus,
+    ok(!chain->TrustStatus.dwErrorStatus,
         "Unexpected trust error status: got %#lx\n", chain->TrustStatus.dwErrorStatus);
     CertFreeCertificateChain(chain);
     CertFreeCertificateContext(cert);
