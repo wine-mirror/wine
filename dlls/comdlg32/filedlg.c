@@ -2872,8 +2872,8 @@ BOOL FILEDLG95_OnOpen(HWND hwnd)
             if (SUCCEEDED(IShellBrowser_BrowseObject(fodInfos->Shell.FOIShellBrowser, pidlCurrent, SBSP_ABSOLUTE))
                 && fodInfos->ofnInfos->Flags & OFN_EXPLORER)
             {
-              SendCustomDlgNotificationMessage(hwnd, CDN_FOLDERCHANGE);
               SendMessageA(fodInfos->DlgInfos.hwndFileName, WM_SETTEXT, 0, (LPARAM)"");
+              SendCustomDlgNotificationMessage(hwnd, CDN_FOLDERCHANGE);
             }
 	  }
 	  else if( nOpenAction == ONOPEN_SEARCH )
