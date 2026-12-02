@@ -246,7 +246,7 @@ done:
     success = TRUE;
 
 fail:
-    macdrv_free_monitors(monitors, num_monitors);
+    free(monitors);
     NtClose(parent_hkey);
     if (!success && parent_hkey)
         reg_delete_tree(mac_driver_hkey, initial_mode_keyW, sizeof(initial_mode_keyW));
@@ -1083,25 +1083,27 @@ UINT macdrv_UpdateDisplayDevices(const struct gdi_device_manager *device_manager
             /* Initialize monitors */
             for (monitor = monitors; monitor < monitors + monitor_count; monitor++)
             {
+                CFDataRef edid = macdrv_copy_display_edid(monitor->id);
                 struct gdi_monitor gdi_monitor =
                 {
                     .rc_monitor = rect_from_cgrect(monitor->rc_monitor),
                     .rc_work = rect_from_cgrect(monitor->rc_work),
-                    .edid_len = monitor->edid_len,
-                    .edid = monitor->edid,
+                    .edid_len = edid ? CFDataGetLength(edid) : 0,
+                    .edid = edid ? (unsigned char *)CFDataGetBytePtr(edid) : NULL,
                     .hdr_enabled = monitor->hdr_enabled,
                 };
                 device_manager->add_monitor( &gdi_monitor, param );
+                if (edid) CFRelease(edid);
 
                 /* Get the current mode */
                 if (monitor->id == adapter->id)
                     display_get_current_mode(monitor, &current_mode);
             }
 
+            free(monitors);
             if (!(modes = display_get_modes(adapter->id, &mode_count))) break;
             device_manager->add_modes( &current_mode, mode_count, modes, param );
             free(modes);
-            macdrv_free_monitors(monitors, monitor_count);
         }
 
         macdrv_free_adapters(adapters);
