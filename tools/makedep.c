@@ -621,21 +621,27 @@ static const char *escape_cstring( const char *str )
 
 
 /*******************************************************************
+ *         find_pe_arch
+ */
+static unsigned int find_pe_arch( const char *arch )
+{
+    for (unsigned int i = 1; i < archs.count; i++) if (!strcmp( archs.str[i], arch )) return i;
+    return 0;
+}
+
+
+/*******************************************************************
  *         is_native_arch_disabled
  *
  * Check if the makefile was disabled for a PE arch that matches the native arch.
  */
 static bool is_native_arch_disabled( struct makefile *make )
 {
-    unsigned int arch;
+    unsigned int native_arch;
 
     if (archs.count == 1) return false;
-    if (!so_dll_supported) return true;
-
-    for (arch = 1; arch < archs.count; arch++)
-        if (make->disabled[arch] && !strcmp( archs.str[0], archs.str[arch] ))
-            return true;
-    return false;
+    if ((native_arch = find_pe_arch( archs.str[0] ))) return make->disabled[native_arch];
+    return !find_pe_arch( "none" );
 }
 
 
@@ -4052,6 +4058,8 @@ static void output_import_lib( struct makefile *make, unsigned int arch )
     unsigned int hybrid_arch = hybrid_archs[arch];
 
     if (native_archs[arch]) return;
+    if (arch && !is_multiarch( arch )) return;
+    if (!arch && !so_dll_supported) return;
 
     strarray_add( &make->clean_files, name );
     if (needs_delay_lib( make, arch ))
@@ -4118,6 +4126,7 @@ static void output_static_lib( struct makefile *make, unsigned int arch )
     if (make->disabled[arch]) return;
     if (native_archs[arch]) return;
     if (arch && !is_multiarch( arch )) return;
+    if (!arch && !so_dll_supported) return;
 
     strarray_add( &make->clean_files, name );
     output( "%s: %s", obj_dir_path( make, name ), winebuild );
@@ -4491,7 +4500,7 @@ static void output_sources( struct makefile *make )
     if (make->staticlib)
     {
         for (arch = 0; arch < archs.count; arch++)
-            if (is_multiarch( arch ) || (so_dll_supported && !make->external))
+            if (is_multiarch( arch ) || (!make->external && !is_native_arch_disabled( make )))
                 output_static_lib( make, arch );
     }
     else if (make->module)
@@ -4499,7 +4508,8 @@ static void output_sources( struct makefile *make )
         for (arch = 0; arch < archs.count; arch++)
         {
             if (is_multiarch( arch )) output_module( make, arch );
-            if (make->importlib && (is_multiarch( arch ) || (!arch && !is_native_arch_disabled( make ))))
+            if (!make->importlib) continue;
+            if (is_multiarch( arch ) || !is_native_arch_disabled( make ))
                 output_import_lib( make, arch );
         }
         if (make->is_exe && !make->is_win16 && unix_lib_supported && strendswith( make->module, ".exe" ))
@@ -4515,7 +4525,7 @@ static void output_sources( struct makefile *make )
     }
     else if (make->programs.count) output_programs( make );
 
-    if (make->unixlib) output_unix_lib( make );
+    if (make->unixlib && !is_native_arch_disabled( make )) output_unix_lib( make );
 
     STRARRAY_FOR_EACH( script, &make->scripts ) install_script( make, script );
 
@@ -5121,17 +5131,6 @@ static bool parse_option( const char *opt )
         exit(1);
     }
     return true;
-}
-
-
-/*******************************************************************
- *         find_pe_arch
- */
-static unsigned int find_pe_arch( const char *arch )
-{
-    unsigned int i;
-    for (i = 1; i < archs.count; i++) if (!strcmp( archs.str[i], arch )) return i;
-    return 0;
 }
 
 
