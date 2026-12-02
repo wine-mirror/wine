@@ -472,7 +472,7 @@ static NTSTATUS read_complete( struct console *console, NTSTATUS status, const v
     IO_STATUS_BLOCK io;
     char *ptr;
 
-    if (console->read_ioctl == IOCTL_CONDRV_READ_CONSOLE_CONTROL) total += console->key_state;
+    if (console->read_ioctl == IOCTL_CONDRV_READ_CONSOLE_CONTROL) total += sizeof(console->key_state);
 
     if (!(req = malloc( total ))) return STATUS_NO_MEMORY;
     req->signal = signal;
