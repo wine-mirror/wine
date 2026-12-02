@@ -3387,7 +3387,8 @@ static const struct wined3d_device_context_ops wined3d_cs_st_ops =
 static BOOL wined3d_cs_queue_is_empty(const struct wined3d_cs *cs, const struct wined3d_cs_queue *queue)
 {
     wined3d_from_cs(cs);
-    return *(volatile ULONG *)&queue->head == queue->tail;
+    /* See the WriteRelease() in wined3d_cs_queue_submit(). */
+    return ReadAcquire((LONG *)&queue->head) == queue->tail;
 }
 
 static void wined3d_cs_queue_submit(struct wined3d_cs_queue *queue, struct wined3d_cs *cs)
@@ -3398,6 +3399,9 @@ static void wined3d_cs_queue_submit(struct wined3d_cs_queue *queue, struct wined
     packet = (struct wined3d_cs_packet *)&queue->data[queue->head & WINED3D_CS_QUEUE_MASK];
     TRACE("Queuing %s.\n", debug_cs_packet(packet));
     packet_size = FIELD_OFFSET(struct wined3d_cs_packet, data[packet->size]);
+    /* We need the packet contents to be visible if the head has been changed,
+     * so this store needs release semantics, paired with the acquire in
+     * wined3d_cs_queue_is_empty(). */
     WriteRelease((LONG *)&queue->head, queue->head + packet_size);
 
     if (InterlockedCompareExchange(&cs->waiting_for_event, FALSE, TRUE))
