@@ -2114,7 +2114,7 @@ void wined3d_texture_update_sub_resource(struct wined3d_texture *texture, unsign
         location = WINED3D_LOCATION_SYSMEM;
 
     /* Only load the sub-resource for partial updates. */
-    if (!full_box)
+    if (full_box)
         wined3d_texture_prepare_location(texture, sub_resource_idx, context, location);
     else
         wined3d_texture_load_location(texture, sub_resource_idx, context, location);
