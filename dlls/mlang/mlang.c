@@ -851,7 +851,6 @@ static UINT ConvertJISJapaneseToUnicode(LPCSTR input, DWORD count,
 static UINT ConvertUnknownJapaneseToUnicode(LPCSTR input, DWORD count,
                                             LPWSTR output, DWORD out_count)
 {
-    CHAR *sjis_string;
     UINT rc = 0;
     int code = DetectJapaneseCode(input,count);
     TRACE("Japanese code %i\n",code);
@@ -880,17 +879,7 @@ static UINT ConvertUnknownJapaneseToUnicode(LPCSTR input, DWORD count,
         break;
 
     case 50220:
-        sjis_string = malloc(count);
-        rc = ConvertJIS2SJIS(input,count,sjis_string);
-        if (rc)
-        {
-            TRACE("%s\n",debugstr_an(sjis_string,rc));
-            if (output)
-                rc = MultiByteToWideChar(932,0,sjis_string,rc,output,out_count);
-            else
-                rc = MultiByteToWideChar(932,0,sjis_string,rc,0,0);
-        }
-        free(sjis_string);
+        rc = ConvertJISJapaneseToUnicode(input, count, output, out_count);
         break;
     }
     return rc;
