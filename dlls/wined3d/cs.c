@@ -3459,7 +3459,8 @@ static void *wined3d_cs_queue_require_space(struct wined3d_cs_queue *queue, size
 
     for (;;)
     {
-        ULONG tail = (*(volatile ULONG *)&queue->tail) & WINED3D_CS_QUEUE_MASK;
+        /* See the WriteRelease in wined3d_cs_execute_next(). */
+        ULONG tail = ReadAcquire((LONG *)&queue->tail) & WINED3D_CS_QUEUE_MASK;
         ULONG new_pos;
 
         /* Empty. */
@@ -3604,6 +3605,10 @@ static inline bool wined3d_cs_execute_next(struct wined3d_cs *cs, struct wined3d
         TRACE("%s executed.\n", debug_cs_packet(packet));
     }
 
+    /* We need the read of the packet data to be complete if the tail has been
+     * changed (i.e. we will not write the tail early and allow the data to be
+     * overwritten before we read it). Therefore this write needs release
+     * semantics, paired with the acquire in wined3d_cs_queue_require_space(). */
     WriteRelease((LONG *)&queue->tail, tail);
     return true;
 }
