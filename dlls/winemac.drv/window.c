@@ -535,12 +535,7 @@ static struct macdrv_win_data *macdrv_create_win_data(HWND hwnd, const struct wi
     data->rects = *rects;
 
     if (parent == NtUserGetDesktopWindow())
-    {
         create_cocoa_window(data);
-        TRACE("win %p/%p window %s whole %s client %s\n",
-               hwnd, data->cocoa_window, wine_dbgstr_rect(&data->rects.window),
-               wine_dbgstr_rect(&data->rects.visible), wine_dbgstr_rect(&data->rects.client));
-    }
 
     TRACE("win %p/%p window %s whole %s client %s\n",
            hwnd, data->cocoa_window, wine_dbgstr_rect(&data->rects.window),
