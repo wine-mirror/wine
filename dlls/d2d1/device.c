@@ -2943,8 +2943,10 @@ static void STDMETHODCALLTYPE d2d_device_context_DrawGeometryRealization(ID2D1De
 {
     struct d2d_device_context *context = impl_from_ID2D1DeviceContext(iface);
     struct d2d_geometry_realization *r = unsafe_impl_from_ID2D1GeometryRealization(realization);
+    const struct d2d_geometry *geometry_impl = unsafe_impl_from_ID2D1Geometry(r->geometry);
+    struct d2d_brush *brush_impl = unsafe_impl_from_ID2D1Brush(brush);
 
-    FIXME("iface %p, realization %p, brush %p semi-stub!\n", iface, realization, brush);
+    TRACE("iface %p, realization %p, brush %p.\n", iface, realization, brush);
 
     if (context->target.type == D2D_TARGET_COMMAND_LIST)
     {
@@ -2959,6 +2961,12 @@ static void STDMETHODCALLTYPE d2d_device_context_DrawGeometryRealization(ID2D1De
         }
         return;
     }
+
+    /* TODO: presumably this should instead render realized primitives */
+    if (r->filled)
+        d2d_device_context_fill_geometry(context, geometry_impl, brush_impl, NULL);
+    else
+        d2d_device_context_draw_geometry(context, geometry_impl, brush_impl, r->stroke_width);
 }
 
 static HRESULT STDMETHODCALLTYPE d2d_device_context_CreateInk(ID2D1DeviceContext6 *iface,
