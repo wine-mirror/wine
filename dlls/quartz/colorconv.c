@@ -355,13 +355,13 @@ static int video_frame_wrap_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt, LONG
     /* swscale requires 16byte padding on the input buffer */
     if (!check_buffer_padding(buffer, size, 16))
     {
-        ERR("frame %s isn't padded with 16 bytes\n", debugstr_avframe(frame));
+        WARN("frame %s isn't padded with 16 bytes and will be copied\n", debugstr_avframe(frame));
         return -1;
     }
     /* swscale requires 16byte alignment for data pointers when SSE2 optimizations are used. */
     if (!check_arrays_alignment(frame->data, frame->linesize, size, 16))
     {
-        ERR("frame %s isn't aligned to 16 bytes\n", debugstr_avframe(frame));
+        WARN("frame %s isn't aligned to 16 bytes and will be copied\n", debugstr_avframe(frame));
         return -1;
     }
 
@@ -376,7 +376,7 @@ static int video_frame_copy_from_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt,
     int size, input_strides[4];
     UINT8 *input_planes[4];
 
-    ERR("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
+    TRACE("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
 
     size = fill_arrays_with_format(input_planes, input_strides, buffer, mt);
     av_image_copy(frame->data, frame->linesize, (const UINT8 **)input_planes, input_strides,
@@ -390,7 +390,7 @@ static int video_frame_copy_to_buffer(AVFrame *frame, const AM_MEDIA_TYPE *mt, A
     int size, output_strides[4];
     UINT8 *output_planes[4];
 
-    ERR("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
+    TRACE("frame %s, mt %p, buffer %p\n", debugstr_avframe(frame), mt, buffer);
 
     size = fill_arrays_with_format(output_planes, output_strides, buffer, mt);
     av_image_copy(output_planes, output_strides, (const UINT8 **)frame->data, frame->linesize,
