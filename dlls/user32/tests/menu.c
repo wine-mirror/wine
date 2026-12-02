@@ -4408,6 +4408,41 @@ if (0) /* FIXME: uncomment once Wine is fixed */ {
     DeleteObject(hbmp);
 }
 
+static void test_SetMenuItemBitmaps(void)
+{
+    MENUITEMINFOW info = { sizeof(info), MIIM_CHECKMARKS };
+    HBITMAP invalid = (HBITMAP)(ULONG_PTR)0x12345678;
+    unsigned int checked;
+    HMENU menu;
+    DWORD error;
+    BOOL ret;
+
+    for (checked = 0; checked < 2; ++checked)
+    {
+        winetest_push_context("%s", checked ? "checked" : "unchecked");
+        menu = CreatePopupMenu();
+        ok(!!menu, "CreatePopupMenu failed\n");
+        ret = AppendMenuW(menu, MF_STRING, 123, L"item");
+        ok(ret, "AppendMenuW failed\n");
+
+        SetLastError(0xdeadbeef);
+        ret = SetMenuItemBitmaps(menu, 123, MF_BYCOMMAND, checked ? NULL : invalid, checked ? invalid : NULL);
+        error = GetLastError();
+        todo_wine
+        ok(!ret, "SetMenuItemBitmaps succeeded\n");
+        todo_wine
+        ok(error == ERROR_INVALID_PARAMETER, "Expected ERROR_INVALID_PARAMETER, got %lu\n", error);
+
+        ret = GetMenuItemInfoW(menu, 123, FALSE, &info);
+        ok(ret, "GetMenuItemInfoW failed\n");
+        todo_wine
+        ok(!info.hbmpUnchecked && !info.hbmpChecked, "Unexpected checkmark bitmaps %p/%p\n",
+           info.hbmpUnchecked, info.hbmpChecked);
+        DestroyMenu(menu);
+        winetest_pop_context();
+    }
+}
+
 START_TEST(menu)
 {
     register_menu_check_class();
@@ -4440,4 +4475,5 @@ START_TEST(menu)
     test_menu_circref();
     test_emptypopup();
     test_AppendMenu();
+    test_SetMenuItemBitmaps();
 }
