@@ -1357,95 +1357,51 @@ done:
 
 #elif defined(__APPLE__)
 
-static void load_mac_font_callback(const void *value, void *context)
+static void load_mac_font(const char *path)
 {
-    CFURLRef url = value;
-    CFStringRef pathStr;
-    CFIndex len;
-    char* path;
+    const char *ext = strrchr(path, '.');
 
-    pathStr = CFURLCopyFileSystemPath(url, kCFURLPOSIXPathStyle);
-    if (!pathStr) return;
-
-    len = CFStringGetMaximumSizeOfFileSystemRepresentation(pathStr);
-    path = malloc( len );
-    if (path && CFStringGetFileSystemRepresentation(pathStr, path, len))
-    {
-        TRACE("font file %s\n", path);
-        AddFontToList(NULL, path, NULL, 0, ADDFONT_EXTERNAL_FONT);
-    }
-    free( path );
-    CFRelease(pathStr);
+    if (ext && (!strcasecmp(ext, ".pfa") || !strcasecmp(ext, ".pfb"))) return;
+    TRACE("font file %s\n", path);
+    AddFontToList(NULL, path, NULL, 0, ADDFONT_EXTERNAL_FONT);
 }
 
 static void load_mac_fonts(void)
 {
-    CFStringRef removeDupesKey;
-    CFBooleanRef removeDupesValue;
-    CFDictionaryRef options;
-    CTFontCollectionRef col;
-    CFArrayRef descs;
-    CFMutableSetRef urls;
+    CFMutableSetRef seen;
+    CFArrayRef urls;
     CFIndex i;
+    char buffer[PATH_MAX];
 
-    removeDupesKey = kCTFontCollectionRemoveDuplicatesOption;
-    removeDupesValue = kCFBooleanTrue;
-    options = CFDictionaryCreate(NULL, (const void**)&removeDupesKey, (const void**)&removeDupesValue, 1,
-                                 &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    col = CTFontCollectionCreateFromAvailableFonts(options);
-    if (options) CFRelease(options);
-    if (!col)
+    if (!(urls = CTFontManagerCopyAvailableFontURLs()))
     {
-        WARN("CTFontCollectionCreateFromAvailableFonts failed\n");
+        WARN("CTFontManagerCopyAvailableFontURLs failed\n");
         return;
     }
 
-    descs = CTFontCollectionCreateMatchingFontDescriptors(col);
-    CFRelease(col);
-    if (!descs)
-    {
-        WARN("CTFontCollectionCreateMatchingFontDescriptors failed\n");
-        return;
-    }
-
-    urls = CFSetCreateMutable(NULL, 0, &kCFTypeSetCallBacks);
-    if (!urls)
+    if (!(seen = CFSetCreateMutable(NULL, CFArrayGetCount(urls), &kCFTypeSetCallBacks)))
     {
         WARN("CFSetCreateMutable failed\n");
-        CFRelease(descs);
+        CFRelease(urls);
         return;
     }
 
-    for (i = 0; i < CFArrayGetCount(descs); i++)
+    /* Different faces can have URLs for the same file, i.e.
+     * file:///System/Library/Fonts/Menlo.ttc#postscript-name=Menlo-Italic */
+    for (i = 0; i < CFArrayGetCount(urls); i++)
     {
-        CTFontDescriptorRef desc;
-        CFURLRef url;
-        CFStringRef ext;
-
-        desc = CFArrayGetValueAtIndex(descs, i);
-        url = CTFontDescriptorCopyAttribute(desc, kCTFontURLAttribute);
-        if (!url) continue;
-
-        ext = CFURLCopyPathExtension(url);
-        if (ext)
+        CFStringRef path = CFURLCopyFileSystemPath(CFArrayGetValueAtIndex(urls, i), kCFURLPOSIXPathStyle);
+        if (!path) continue;
+        if (!CFSetContainsValue(seen, path))
         {
-            BOOL skip = (CFStringCompare(ext, CFSTR("pfa"), kCFCompareCaseInsensitive) == kCFCompareEqualTo ||
-                         CFStringCompare(ext, CFSTR("pfb"), kCFCompareCaseInsensitive) == kCFCompareEqualTo);
-            CFRelease(ext);
-            if (skip)
-            {
-                CFRelease(url);
-                continue;
-            }
+            CFSetAddValue(seen, path);
+            if (CFStringGetFileSystemRepresentation(path, buffer, sizeof(buffer)))
+                load_mac_font(buffer);
         }
-
-        CFSetAddValue(urls, url);
-        CFRelease(url);
+        CFRelease(path);
     }
 
-    CFRelease(descs);
-
-    CFSetApplyFunction(urls, load_mac_font_callback, NULL);
+    CFRelease(seen);
     CFRelease(urls);
 }
 
