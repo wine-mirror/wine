@@ -1,13 +1,6 @@
 /*
  * Unit tests for ddraw functions
  *
- *
- * Part of this test involves changing the screen resolution. But this is
- * really disrupting if the user is doing something else and is not very nice
- * to CRT screens. Plus, ideally it needs someone watching it to check that
- * each mode displays correctly.
- * So this is only done if the test is being run in interactive mode.
- *
  * Copyright (C) 2003 Sami Aario
  *
  * This library is free software; you can redistribute it and/or
@@ -563,8 +556,9 @@ static void setdisplaymode(int i)
                 SetRect(&virt, 0, 0, GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
                 OffsetRect(&virt, GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
                 SetRect(&scrn, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-                trace("Mode (%ldx%ld) [%ldx%ld] (%ld %ld)-(%ld %ld)\n", modes[i].dwWidth, modes[i].dwHeight,
-                      scrn.right, scrn.bottom, virt.left, virt.top, virt.right, virt.bottom);
+                if (winetest_debug > 1)
+                    trace("Mode (%ldx%ld) [%ldx%ld] (%ld %ld)-(%ld %ld).\n", modes[i].dwWidth, modes[i].dwHeight,
+                          scrn.right, scrn.bottom, virt.left, virt.top, virt.right, virt.bottom);
                 if (!EqualRect(&scrn, &orig_rect))
                 {
                     BOOL rect_result, ret;
@@ -573,7 +567,7 @@ static void setdisplaymode(int i)
                     ret = GetClientRect(hwnd, &test);
                     ok(ret, "GetClientRect returned %d\n", ret);
                     ret = EqualRect(&scrn, &test);
-                    todo_wine ok(ret, "Fullscreen window has wrong size\n");
+                    ok(ret, "Fullscreen window has wrong size\n");
 
                     /* Check that switching to normal cooperative level
                        does not restore the display mode */
@@ -1049,8 +1043,7 @@ START_TEST(ddrawmodes)
     test_DirectDrawEnumerateExW();
 
     enumdisplaymodes();
-    if (winetest_interactive)
-        testdisplaymodes();
+    testdisplaymodes();
     flushdisplaymodes();
     testddraw3();
     testddraw7();
