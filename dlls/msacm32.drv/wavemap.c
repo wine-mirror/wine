@@ -71,6 +71,54 @@ static	BOOL	WAVEMAP_IsData(const WAVEMAPDATA* wm)
     return (!IsBadReadPtr(wm, sizeof(WAVEMAPDATA)) && wm->self == wm);
 }
 
+static	void	WAVEMAP_ConvertPosition(WAVEMAPDATA *wm, MMTIME *inner_pos, MMTIME *outer_pos)
+{
+    if (inner_pos->wType == TIME_BYTES)
+    {
+        DWORD inner_samples_per_outer_sample = wm->nSamplesPerSecInner / wm->nSamplesPerSecOuter;
+
+        if (inner_samples_per_outer_sample > 0)
+        {
+            DWORD inner_bytes_per_sample = wm->avgSpeedInner / wm->nSamplesPerSecInner;
+            DWORD inner_bytes_per_outer_sample = inner_bytes_per_sample * inner_samples_per_outer_sample;
+            DWORD remainder;
+
+            /* If we are upsampling (going from lower sample rate to higher),
+            **   we need to make a special accommodation for times when we've
+            **   written a partial output sample.  This happens frequently
+            **   to us because we use msacm to do our upsampling, and it
+            **   will upsample on an unaligned basis.
+            ** For example, if you convert a 2 byte wide 8,000 'outer'
+            **   buffer to a 2 byte wide 48,000 inner device, you would
+            **   expect 2 bytes of input to produce 12 bytes of output.
+            **   Instead, msacm will produce 8 bytes of output.
+            **   But reporting our position as 1 byte of output is
+            **   nonsensical; the output buffer position needs to be
+            **   aligned on outer sample size, and aggressively rounded up.
+            */
+            remainder = inner_pos->u.cb % inner_bytes_per_outer_sample;
+            if (remainder > 0)
+            {
+                inner_pos->u.cb -= remainder;
+                inner_pos->u.cb += inner_bytes_per_outer_sample;
+            }
+        }
+
+        outer_pos->u.cb = MulDiv(inner_pos->u.cb, wm->avgSpeedOuter, wm->avgSpeedInner);
+
+        /* Once we have the TIME_BYTES right, we can easily convert to TIME_MS */
+        if (outer_pos->wType == TIME_MS)
+            outer_pos->u.ms = MulDiv(outer_pos->u.cb, 1000, wm->avgSpeedOuter);
+        else
+            outer_pos->wType = TIME_BYTES;
+    }
+    else if (outer_pos->wType == TIME_SAMPLES && inner_pos->wType == TIME_SAMPLES)
+        outer_pos->u.sample = MulDiv(inner_pos->u.sample, wm->nSamplesPerSecOuter, wm->nSamplesPerSecInner);
+    else
+        /* other time types don't require conversion */
+        outer_pos->u = inner_pos->u;
+}
+
 /*======================================================================*
  *                  WAVE OUT part                                       *
  *======================================================================*/
@@ -444,49 +492,7 @@ static	DWORD	wodGetPosition(WAVEMAPDATA* wom, LPMMTIME lpTime, DWORD dwParam2)
     /* This can change timepos.wType if the requested type is not supported */
     val = waveOutGetPosition(wom->u.out.hInnerWave, &timepos, dwParam2);
 
-    if (timepos.wType == TIME_BYTES)
-    {
-        DWORD dwInnerSamplesPerOuter = wom->nSamplesPerSecInner / wom->nSamplesPerSecOuter;
-        if (dwInnerSamplesPerOuter > 0)
-        {
-            DWORD dwInnerBytesPerSample = wom->avgSpeedInner / wom->nSamplesPerSecInner;
-            DWORD dwInnerBytesPerOuterSample = dwInnerBytesPerSample * dwInnerSamplesPerOuter;
-            DWORD remainder = 0;
-
-            /* If we are up sampling (going from lower sample rate to higher),
-            **   we need to make a special accommodation for times when we've
-            **   written a partial output sample.  This happens frequently
-            **   to us because we use msacm to do our up sampling, and it
-            **   will up sample on an unaligned basis.
-            ** For example, if you convert a 2 byte wide 8,000 'outer'
-            **   buffer to a 2 byte wide 48,000 inner device, you would
-            **   expect 2 bytes of input to produce 12 bytes of output.
-            **   Instead, msacm will produce 8 bytes of output.
-            **   But reporting our position as 1 byte of output is
-            **   nonsensical; the output buffer position needs to be
-            **   aligned on outer sample size, and aggressively rounded up.
-            */
-            remainder = timepos.u.cb % dwInnerBytesPerOuterSample;
-            if (remainder > 0)
-            {
-                timepos.u.cb -= remainder;
-                timepos.u.cb += dwInnerBytesPerOuterSample;
-            }
-        }
-
-        lpTime->u.cb = MulDiv(timepos.u.cb, wom->avgSpeedOuter, wom->avgSpeedInner);
-
-        /* Once we have the TIME_BYTES right, we can easily convert to TIME_MS */
-        if (lpTime->wType == TIME_MS)
-            lpTime->u.ms = MulDiv(lpTime->u.cb, 1000, wom->avgSpeedOuter);
-        else
-            lpTime->wType = TIME_BYTES;
-    }
-    else if (lpTime->wType == TIME_SAMPLES && timepos.wType == TIME_SAMPLES)
-        lpTime->u.sample = MulDiv(timepos.u.sample, wom->nSamplesPerSecOuter, wom->nSamplesPerSecInner);
-    else
-        /* other time types don't require conversion */
-        lpTime->u = timepos.u;
+    WAVEMAP_ConvertPosition(wom, &timepos, lpTime);
 
     return val;
 }
@@ -999,49 +1005,7 @@ static	DWORD	widGetPosition(WAVEMAPDATA* wim, LPMMTIME lpTime, DWORD dwParam2)
     /* This can change timepos.wType if the requested type is not supported */
     val = waveInGetPosition(wim->u.in.hInnerWave, &timepos, dwParam2);
 
-    if (timepos.wType == TIME_BYTES)
-    {
-        DWORD dwInnerSamplesPerOuter = wim->nSamplesPerSecInner / wim->nSamplesPerSecOuter;
-        if (dwInnerSamplesPerOuter > 0)
-        {
-            DWORD dwInnerBytesPerSample = wim->avgSpeedInner / wim->nSamplesPerSecInner;
-            DWORD dwInnerBytesPerOuterSample = dwInnerBytesPerSample * dwInnerSamplesPerOuter;
-            DWORD remainder = 0;
-
-            /* If we are up sampling (going from lower sample rate to higher),
-            **   we need to make a special accommodation for times when we've
-            **   written a partial output sample.  This happens frequently
-            **   to us because we use msacm to do our up sampling, and it
-            **   will up sample on an unaligned basis.
-            ** For example, if you convert a 2 byte wide 8,000 'outer'
-            **   buffer to a 2 byte wide 48,000 inner device, you would
-            **   expect 2 bytes of input to produce 12 bytes of output.
-            **   Instead, msacm will produce 8 bytes of output.
-            **   But reporting our position as 1 byte of output is
-            **   nonsensical; the output buffer position needs to be
-            **   aligned on outer sample size, and aggressively rounded up.
-            */
-            remainder = timepos.u.cb % dwInnerBytesPerOuterSample;
-            if (remainder > 0)
-            {
-                timepos.u.cb -= remainder;
-                timepos.u.cb += dwInnerBytesPerOuterSample;
-            }
-        }
-
-        lpTime->u.cb = MulDiv(timepos.u.cb, wim->avgSpeedOuter, wim->avgSpeedInner);
-
-        /* Once we have the TIME_BYTES right, we can easily convert to TIME_MS */
-        if (lpTime->wType == TIME_MS)
-            lpTime->u.ms = MulDiv(lpTime->u.cb, 1000, wim->avgSpeedOuter);
-        else
-            lpTime->wType = TIME_BYTES;
-    }
-    else if (lpTime->wType == TIME_SAMPLES && timepos.wType == TIME_SAMPLES)
-        lpTime->u.sample = MulDiv(timepos.u.sample, wim->nSamplesPerSecOuter, wim->nSamplesPerSecInner);
-    else
-        /* other time types don't require conversion */
-        lpTime->u = timepos.u;
+    WAVEMAP_ConvertPosition(wim, &timepos, lpTime);
 
     return val;
 }
