@@ -596,6 +596,7 @@ static gboolean autoplug_query_cb(GstElement *bin, GstPad *child,
 
         GST_INFO("Result %"GST_PTR_FORMAT, result);
         gst_query_set_caps_result(query, result);
+        gst_caps_unref(result);
 
         return TRUE;
     }
