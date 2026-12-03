@@ -263,6 +263,8 @@ static NTSTATUS wg_parser_stream_enable(void *args)
 
     pthread_mutex_lock(&parser->mutex);
 
+    if (stream->desired_caps)
+        gst_caps_unref(stream->desired_caps);
     stream->desired_caps = wg_format_to_caps(format);
     stream->enabled = true;
 
