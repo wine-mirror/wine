@@ -4443,6 +4443,50 @@ static void test_SetMenuItemBitmaps(void)
     }
 }
 
+static void test_SetMenuItemInfo_checkmarks(void)
+{
+    MENUITEMINFOW info = { sizeof(info), MIIM_CHECKMARKS };
+    HBITMAP invalid = (HBITMAP)(ULONG_PTR)0x12345678;
+    unsigned int unicode, checked;
+    HMENU menu;
+    DWORD error;
+    BOOL ret;
+
+    for (unicode = 0; unicode < 2; ++unicode)
+    {
+        winetest_push_context("SetMenuItemInfo%s", unicode ? "W" : "A");
+        for (checked = 0; checked < 2; ++checked)
+        {
+            winetest_push_context("%s", checked ? "checked" : "unchecked");
+            menu = CreatePopupMenu();
+            ok(!!menu, "CreatePopupMenu failed\n");
+            ret = AppendMenuW(menu, MF_STRING, 123, L"item");
+            ok(ret, "AppendMenuW failed\n");
+
+            info.hbmpUnchecked = checked ? NULL : invalid;
+            info.hbmpChecked = checked ? invalid : NULL;
+            SetLastError(0xdeadbeef);
+            if (unicode) ret = SetMenuItemInfoW(menu, 123, FALSE, &info);
+            else ret = SetMenuItemInfoA(menu, 123, FALSE, (MENUITEMINFOA *)&info);
+            error = GetLastError();
+            todo_wine
+            ok(!ret, "SetMenuItemInfo succeeded\n");
+            todo_wine
+            ok(error == ERROR_INVALID_PARAMETER, "Expected ERROR_INVALID_PARAMETER, got %lu\n", error);
+
+            info.hbmpUnchecked = info.hbmpChecked = NULL;
+            ret = GetMenuItemInfoW(menu, 123, FALSE, &info);
+            ok(ret, "GetMenuItemInfoW failed\n");
+            todo_wine
+            ok(!info.hbmpUnchecked && !info.hbmpChecked, "Unexpected checkmark bitmaps %p/%p\n",
+               info.hbmpUnchecked, info.hbmpChecked);
+            DestroyMenu(menu);
+            winetest_pop_context();
+        }
+        winetest_pop_context();
+    }
+}
+
 START_TEST(menu)
 {
     register_menu_check_class();
@@ -4476,4 +4520,5 @@ START_TEST(menu)
     test_emptypopup();
     test_AppendMenu();
     test_SetMenuItemBitmaps();
+    test_SetMenuItemInfo_checkmarks();
 }
