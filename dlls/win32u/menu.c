@@ -1352,7 +1352,10 @@ UINT WINAPI NtUserThunkedMenuItemInfo( HMENU handle, UINT pos, UINT flags, UINT 
         break;
 
     case NtUserSetMenuItemInfo:
-        if (!info || info->cbSize != sizeof(*info))
+        if (!info || info->cbSize != sizeof(*info) ||
+            ((info->fMask & MIIM_CHECKMARKS) &&
+             ((info->hbmpChecked && get_gdi_object_type( info->hbmpChecked ) != NTGDI_OBJ_BITMAP) ||
+              (info->hbmpUnchecked && get_gdi_object_type( info->hbmpUnchecked ) != NTGDI_OBJ_BITMAP))))
         {
             RtlSetLastWin32Error( ERROR_INVALID_PARAMETER );
             return FALSE;

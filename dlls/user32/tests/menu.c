@@ -4428,14 +4428,11 @@ static void test_SetMenuItemBitmaps(void)
         SetLastError(0xdeadbeef);
         ret = SetMenuItemBitmaps(menu, 123, MF_BYCOMMAND, checked ? NULL : invalid, checked ? invalid : NULL);
         error = GetLastError();
-        todo_wine
         ok(!ret, "SetMenuItemBitmaps succeeded\n");
-        todo_wine
         ok(error == ERROR_INVALID_PARAMETER, "Expected ERROR_INVALID_PARAMETER, got %lu\n", error);
 
         ret = GetMenuItemInfoW(menu, 123, FALSE, &info);
         ok(ret, "GetMenuItemInfoW failed\n");
-        todo_wine
         ok(!info.hbmpUnchecked && !info.hbmpChecked, "Unexpected checkmark bitmaps %p/%p\n",
            info.hbmpUnchecked, info.hbmpChecked);
         DestroyMenu(menu);
@@ -4469,15 +4466,12 @@ static void test_SetMenuItemInfo_checkmarks(void)
             if (unicode) ret = SetMenuItemInfoW(menu, 123, FALSE, &info);
             else ret = SetMenuItemInfoA(menu, 123, FALSE, (MENUITEMINFOA *)&info);
             error = GetLastError();
-            todo_wine
             ok(!ret, "SetMenuItemInfo succeeded\n");
-            todo_wine
             ok(error == ERROR_INVALID_PARAMETER, "Expected ERROR_INVALID_PARAMETER, got %lu\n", error);
 
             info.hbmpUnchecked = info.hbmpChecked = NULL;
             ret = GetMenuItemInfoW(menu, 123, FALSE, &info);
             ok(ret, "GetMenuItemInfoW failed\n");
-            todo_wine
             ok(!info.hbmpUnchecked && !info.hbmpChecked, "Unexpected checkmark bitmaps %p/%p\n",
                info.hbmpUnchecked, info.hbmpChecked);
             DestroyMenu(menu);
