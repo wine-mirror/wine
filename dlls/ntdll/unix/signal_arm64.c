@@ -450,6 +450,17 @@ void *get_wow_context( CONTEXT *context )
 
 
 /***********************************************************************
+ *           set_frame_pc
+ */
+static void set_frame_pc( struct syscall_frame *frame, ULONG64 pc )
+{
+    frame->pc = pc;
+    if (is_emulated_code( frame->pc )) frame->restore_flags |= RESTORE_FLAGS_EMULATION;
+    else frame->restore_flags &= ~RESTORE_FLAGS_EMULATION;
+}
+
+
+/***********************************************************************
  *              NtSetContextThread  (NTDLL.@)
  *              ZwSetContextThread  (NTDLL.@)
  */
@@ -481,10 +492,8 @@ NTSTATUS WINAPI NtSetContextThread( HANDLE handle, const CONTEXT *context )
         frame->fp    = context->Fp;
         frame->lr    = context->Lr;
         frame->sp    = context->Sp;
-        frame->pc    = context->Pc;
         frame->cpsr  = context->Cpsr & cpsr_user_mask;
-        if (is_emulated_code( frame->pc )) flags |= RESTORE_FLAGS_EMULATION;
-        else frame->restore_flags &= ~RESTORE_FLAGS_EMULATION;
+        set_frame_pc( frame, context->Pc );
     }
     if (flags & (CONTEXT_FLOATING_POINT | CONTEXT_ARM64_FLOATING_POINT_LOW))
     {
@@ -918,7 +927,7 @@ NTSTATUS call_user_apc_dispatcher( CONTEXT *context, unsigned int flags, ULONG_P
     stack->alertable = TRUE;
 
     frame->sp = (ULONG64)stack;
-    frame->pc = (ULONG64)pKiUserApcDispatcher;
+    set_frame_pc( frame, (ULONG64)pKiUserApcDispatcher );
     frame->restore_flags |= CONTEXT_CONTROL;
     syscall_frame_fixup_for_fastpath( frame );
     return status;
@@ -930,7 +939,7 @@ NTSTATUS call_user_apc_dispatcher( CONTEXT *context, unsigned int flags, ULONG_P
  */
 void call_raise_user_exception_dispatcher( struct thread_data *data )
 {
-    get_syscall_frame(data)->pc = (UINT64)pKiRaiseUserExceptionDispatcher;
+    set_frame_pc( get_syscall_frame(data), (UINT64)pKiRaiseUserExceptionDispatcher );
 }
 
 
@@ -949,7 +958,7 @@ NTSTATUS call_user_exception_dispatcher( struct thread_data *data, EXCEPTION_REC
     memmove( &stack->rec, rec, sizeof(*rec) );
     context_init_empty_xstate( &stack->context, stack->redzone );
 
-    frame->pc = (ULONG64)pKiUserExceptionDispatcher;
+    set_frame_pc( frame, (ULONG64)pKiUserExceptionDispatcher );
     frame->sp = (ULONG64)stack;
     frame->restore_flags |= CONTEXT_CONTROL;
     syscall_frame_fixup_for_fastpath( frame );
@@ -1783,9 +1792,9 @@ void init_syscall_frame( LPTHREAD_START_ROUTINE entry, void *arg, TEB *teb )
     signal_set_full_context( ctx );
 
     frame->sp    = (ULONG64)ctx;
-    frame->pc    = (ULONG64)pLdrInitializeThunk;
     frame->x[0]  = (ULONG64)ctx;
     frame->x[18] = (ULONG64)teb;
+    set_frame_pc( frame, (ULONG64)pLdrInitializeThunk );
     syscall_frame_fixup_for_fastpath( frame );
 
     pthread_sigmask( SIG_UNBLOCK, &server_block_set, NULL );
