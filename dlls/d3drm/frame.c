@@ -3811,7 +3811,7 @@ static HRESULT WINAPI d3drm_animation2_GetKeys(IDirect3DRMAnimation2 *iface, D3D
     {
         if (keys)
         {
-            for (i = 0; keys && i < count; ++i)
+            for (i = 0; i < count; ++i)
             {
                 keys[i].dwSize = sizeof(*keys);
                 keys[i].dwKeyType = D3DRMANIMATION_SCALEKEY;
