@@ -1,6 +1,6 @@
 MODULE    = hidclass.sys
 IMPORTLIB = hidclass
-IMPORTS   = hal ntoskrnl user32 hidparse win32u
+IMPORTS   = hal ntoskrnl hidparse win32u
 
 EXTRADLLFLAGS = -Wl,--subsystem,native
 
