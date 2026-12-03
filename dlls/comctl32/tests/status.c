@@ -611,8 +611,46 @@ static void test_sizegrip(void)
     LONG style;
     RECT rc, rcClient;
     POINT pt;
-    int width, r;
+    int width, r, i;
+    static const struct
+    {
+        DWORD style;
+        int hittest;
+        BOOL todo;
+    }
+    visibility_tests[] =
+    {
+        { 0, HTBOTTOMRIGHT, TRUE }, /* 0 */
+        { CCS_TOP, HTCLIENT },
+        { CCS_LEFT, HTCLIENT },
+        { CCS_RIGHT, HTCLIENT },
+        { CCS_BOTTOM, HTCLIENT },
+        { CCS_NOMOVEY, HTCLIENT }, /* 5 */
+        { CCS_NORESIZE, HTBOTTOMRIGHT, TRUE },
+        { CCS_NOPARENTALIGN, HTCLIENT },
+        { CCS_ADJUSTABLE, HTBOTTOMRIGHT, TRUE },
+        { CCS_NODIVIDER, HTBOTTOMRIGHT, TRUE },
+        { CCS_VERT, HTBOTTOMRIGHT, TRUE }, /* 10 */
+        { CCS_BOTTOM | CCS_NORESIZE, HTCLIENT },
+        { CCS_TOP | CCS_ADJUSTABLE, HTCLIENT },
+        { CCS_RIGHT | CCS_NODIVIDER, HTCLIENT },
+        { CCS_NOPARENTALIGN | CCS_NORESIZE, HTCLIENT },
+        { CCS_NOPARENTALIGN | CCS_ADJUSTABLE, HTCLIENT }, /* 15 */
+        { CCS_NOPARENTALIGN | CCS_NODIVIDER, HTCLIENT },
+        { SBARS_TOOLTIPS, HTBOTTOMRIGHT, TRUE },
+        { CCS_TOP | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_LEFT | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_RIGHT | SBARS_SIZEGRIP, HTBOTTOMRIGHT }, /* 20 */
+        { CCS_BOTTOM | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_NOMOVEY | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_NORESIZE | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_NOPARENTALIGN | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_ADJUSTABLE | SBARS_SIZEGRIP, HTBOTTOMRIGHT }, /* 25 */
+        { CCS_NODIVIDER | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+        { CCS_VERT | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
+    };
 
+    /* create status bar with size grip */
     hwndStatus = CreateWindowA(SUBCLASS_NAME, "", WS_CHILD|WS_VISIBLE|SBARS_SIZEGRIP,
       0, 0, 100, 100, g_hMainWnd, NULL, NULL, NULL);
 
@@ -728,6 +766,26 @@ static void test_sizegrip(void)
 
     SetWindowLongA(g_hMainWnd, GWL_STYLE, style);
     DestroyWindow(hwndStatus);
+
+    /* test visibility in various styles */
+    for (i = 0; i < ARRAY_SIZE(visibility_tests); i++)
+    {
+        winetest_push_context("%d", i);
+        hwndStatus = CreateWindowA(SUBCLASS_NAME, "",
+                WS_CHILD | WS_VISIBLE | visibility_tests[i].style,
+                0, 0, 100, 100, g_hMainWnd, NULL, NULL, NULL);
+
+        GetClientRect(hwndStatus, &rc);
+        MapWindowPoints(hwndStatus, HWND_DESKTOP, (POINT *)&rc, 2);
+        rc.left = rc.right - width;
+
+        r = SendMessageA(hwndStatus, WM_NCHITTEST, 0, MAKELPARAM(rc.left, rc.top));
+        todo_wine_if(visibility_tests[i].todo)
+        expect(visibility_tests[i].hittest, r);
+
+        DestroyWindow(hwndStatus);
+        winetest_pop_context();
+    }
 }
 
 static void init_functions(void)
