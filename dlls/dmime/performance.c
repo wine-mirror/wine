@@ -2302,9 +2302,26 @@ static HRESULT WINAPI performance_tool_ProcessPMsg(IDirectMusicTool *iface,
     }
 
     case DMUS_PMSGT_WAVE:
+    {
+        DMUS_WAVE_PMSG *wave = (DMUS_WAVE_PMSG *)msg;
+        WAVEFORMATEX format = {0};
+        DWORD pos;
+
+        if (FAILED(hr = IDirectSoundBuffer_GetFormat((IDirectSoundBuffer *)msg->punkUser, &format, sizeof(format),
+                NULL)))
+            WARN("Failed to get wave buffer format, hr %#lx\n", hr);
+
+        IDirectSoundBuffer_Stop((IDirectSoundBuffer *)msg->punkUser);
+
+        pos = wave->rtStartOffset * format.nSamplesPerSec / 10000000 * format.nBlockAlign;
+        if (FAILED(hr = IDirectSoundBuffer_SetCurrentPosition((IDirectSoundBuffer *)msg->punkUser, pos)))
+            WARN("Failed to set wave buffer current position, hr %#lx\n", hr);
+
         if (FAILED(hr = IDirectSoundBuffer_Play((IDirectSoundBuffer *)msg->punkUser, 0, 0, 0)))
             WARN("Failed to play wave buffer, hr %#lx\n", hr);
+
         break;
+    }
 
     case DMUS_PMSGT_INTERNAL_SEGMENT_TICK:
         msg->rtTime += 10000000;
