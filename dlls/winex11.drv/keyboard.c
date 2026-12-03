@@ -110,7 +110,7 @@ static void init_default_keyc2scan( Display *display )
         {0x28, XK_apostrophe}, {0x29, XK_grave}, {0x2a, XK_Shift_L}, {0x2b, XK_backslash},
         {0x2c, XK_z}, {0x2d, XK_x}, {0x2e, XK_c}, {0x2f, XK_v}, {0x30, XK_b}, {0x31, XK_n},
         {0x32, XK_m}, {0x33, XK_comma}, {0x34, XK_period}, {0x35, XK_slash}, {0x36, XK_Shift_R},
-        {0x37, XK_asterisk}, {0x38, XK_Alt_L}, {0x38, XK_Meta_L}, {0x39, XK_space}, {0x3a, XK_Caps_Lock},
+        {0x37, XK_asterisk}, {0x38, XK_Alt_L}, {0x39, XK_space}, {0x3a, XK_Caps_Lock},
         {0x3b, XK_F1}, {0x3c, XK_F2}, {0x3d, XK_F3}, {0x3e, XK_F4}, {0x3f, XK_F5}, {0x40, XK_F6},
         {0x41, XK_F7}, {0x42, XK_F8}, {0x43, XK_F9}, {0x44, XK_F10}, {0x45, XK_Num_Lock},
         {0x46, XK_Scroll_Lock}, {0x47, XK_KP_7}, {0x48, XK_KP_8}, {0x49, XK_KP_9},
@@ -119,8 +119,7 @@ static void init_default_keyc2scan( Display *display )
         {0x52, XK_KP_0}, {0x53, XK_KP_Decimal}, {0x57, XK_F11}, {0x58, XK_F12},
 
         {0x11c, XK_KP_Enter}, {0x11d, XK_Control_R}, {0x135, XK_KP_Divide},
-        {0x138, XK_Alt_R}, {0x138, XK_Meta_R}, {0x138, XK_ISO_Level3_Shift},
-        {0x147, XK_Home}, {0x148, XK_Up}, {0x149, XK_Page_Up},
+        {0x138, XK_Alt_R}, {0x147, XK_Home}, {0x148, XK_Up}, {0x149, XK_Page_Up},
         {0x14b, XK_Left}, {0x14d, XK_Right}, {0x14f, XK_End},
         {0x150, XK_Down}, {0x151, XK_Page_Down}, {0x152, XK_Insert}, {0x153, XK_Delete},
         {0x15b, XK_Super_L}, {0x15c, XK_Super_R}, {0x15d, XK_Menu},
@@ -133,6 +132,10 @@ static void init_default_keyc2scan( Display *display )
         KeySym keysym;
 
         if (!(keysym = XLookupKeysym( &event, 0 ))) continue;
+        if (keysym == XK_ISO_Level3_Shift) keysym = XK_Alt_R;
+        else if (keysym == XK_Meta_R) keysym = XK_Alt_R;
+        else if (keysym == XK_Meta_L) keysym = XK_Alt_L;
+
         for (i = 0; i < ARRAY_SIZE(keysym_map); i++) if (keysym_map[i].keysym == keysym) break;
         if (i < ARRAY_SIZE(keysym_map)) default_keyc2scan[keyc - min_keycode] = keysym_map[i].scancode;
         else WARN( "Failed to map keyc %#x keysym %#lx\n", keyc, keysym );
