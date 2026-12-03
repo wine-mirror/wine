@@ -885,6 +885,22 @@ struct unix_face
     struct bitmap_font_size size;
 };
 
+static void *map_font_data( const char *name, UINT *size )
+{
+    void *data = MAP_FAILED;
+    struct stat st;
+    int fd;
+
+    if ((fd = open( name, O_RDONLY )) == -1) return MAP_FAILED;
+    if (!fstat( fd, &st ))
+    {
+        *size = st.st_size;
+        data = mmap( NULL, *size, PROT_READ, MAP_PRIVATE, fd, 0 );
+    }
+    close( fd );
+    return data;
+}
+
 static struct unix_face *unix_face_create( const char *unix_name, void *data_ptr, UINT data_size,
                                            UINT face_index, UINT flags )
 {
@@ -892,28 +908,15 @@ static struct unix_face *unix_face_create( const char *unix_name, void *data_ptr
 
     const struct ttc_sfnt_v1 *ttc_sfnt_v1;
     const struct tt_name_v0 *tt_name_v0;
+    const BOOL map_file = unix_name && !data_ptr;
     struct unix_face *This;
-    struct stat st;
     DWORD face_count;
-    int fd, length;
+    int length;
 
     TRACE( "unix_name %s, face_index %u, data_ptr %p, data_size %u, flags %#x\n",
            unix_name, face_index, data_ptr, data_size, flags );
 
-    if (unix_name)
-    {
-        if ((fd = open( unix_name, O_RDONLY )) == -1) return NULL;
-        if (fstat( fd, &st ) == -1)
-        {
-            close( fd );
-            return NULL;
-        }
-        data_size = st.st_size;
-        data_ptr = mmap( NULL, data_size, PROT_READ, MAP_PRIVATE, fd, 0 );
-        close( fd );
-        if (data_ptr == MAP_FAILED) return NULL;
-    }
-
+    if (map_file && (data_ptr = map_font_data( unix_name, &data_size )) == MAP_FAILED) return NULL;
     if (!(This = calloc( 1, sizeof(*This) ))) goto done;
 
     if (opentype_get_ttc_sfnt_v1( data_ptr, data_size, face_index, &face_count, &ttc_sfnt_v1 ) &&
@@ -1002,7 +1005,7 @@ static struct unix_face *unix_face_create( const char *unix_name, void *data_ptr
     }
 
 done:
-    if (unix_name) munmap( data_ptr, data_size );
+    if (map_file) munmap( data_ptr, data_size );
     return This;
 }
 
@@ -1036,6 +1039,12 @@ static int add_unix_face( const char *unix_name, const WCHAR *file, void *data_p
 
     if (!HIWORD( flags )) flags |= ADDFONT_AA_FLAGS( default_aa_flags );
 
+    if (unix_name)
+    {
+        data_ptr = NULL;
+        data_size = 0;
+    }
+
     ret = add_gdi_face( unix_face->family_name, unix_face->second_name, unix_face->style_name, unix_face->full_name,
                         file, data_ptr, data_size, face_index, unix_face->fs, unix_face->ntm_flags, unix_face->weight,
                         unix_face->font_version, flags, unix_face->scalable ? NULL : &unix_face->size );
@@ -1060,6 +1069,8 @@ static INT AddFontToList(const WCHAR *dos_name, const char *unix_name, void *fon
     /* we always load external fonts from files - otherwise we would get a crash in update_reg_entries */
     assert(unix_name || !(flags & ADDFONT_EXTERNAL_FONT));
 
+    if (unix_name && (font_data_ptr = map_font_data( unix_name, &font_data_size )) == MAP_FAILED) return 0;
+
     if (!dos_name && unix_name && !ntdll_get_dos_file_name( unix_name, &filename, FILE_OPEN ))
         dos_name = filename;
 
@@ -1067,6 +1078,7 @@ static INT AddFontToList(const WCHAR *dos_name, const char *unix_name, void *fon
         ret += add_unix_face( unix_name, dos_name, font_data_ptr, font_data_size, face_index, flags, &num_faces );
     while (num_faces > ++face_index);
 
+    if (unix_name) munmap( font_data_ptr, font_data_size );
     free( filename );
     return ret;
 }
