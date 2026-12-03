@@ -616,28 +616,27 @@ static void test_sizegrip(void)
     {
         DWORD style;
         int hittest;
-        BOOL todo;
     }
     visibility_tests[] =
     {
-        { 0, HTBOTTOMRIGHT, TRUE }, /* 0 */
+        { 0, HTBOTTOMRIGHT }, /* 0 */
         { CCS_TOP, HTCLIENT },
         { CCS_LEFT, HTCLIENT },
         { CCS_RIGHT, HTCLIENT },
         { CCS_BOTTOM, HTCLIENT },
         { CCS_NOMOVEY, HTCLIENT }, /* 5 */
-        { CCS_NORESIZE, HTBOTTOMRIGHT, TRUE },
+        { CCS_NORESIZE, HTBOTTOMRIGHT },
         { CCS_NOPARENTALIGN, HTCLIENT },
-        { CCS_ADJUSTABLE, HTBOTTOMRIGHT, TRUE },
-        { CCS_NODIVIDER, HTBOTTOMRIGHT, TRUE },
-        { CCS_VERT, HTBOTTOMRIGHT, TRUE }, /* 10 */
+        { CCS_ADJUSTABLE, HTBOTTOMRIGHT },
+        { CCS_NODIVIDER, HTBOTTOMRIGHT },
+        { CCS_VERT, HTBOTTOMRIGHT }, /* 10 */
         { CCS_BOTTOM | CCS_NORESIZE, HTCLIENT },
         { CCS_TOP | CCS_ADJUSTABLE, HTCLIENT },
         { CCS_RIGHT | CCS_NODIVIDER, HTCLIENT },
         { CCS_NOPARENTALIGN | CCS_NORESIZE, HTCLIENT },
         { CCS_NOPARENTALIGN | CCS_ADJUSTABLE, HTCLIENT }, /* 15 */
         { CCS_NOPARENTALIGN | CCS_NODIVIDER, HTCLIENT },
-        { SBARS_TOOLTIPS, HTBOTTOMRIGHT, TRUE },
+        { SBARS_TOOLTIPS, HTBOTTOMRIGHT },
         { CCS_TOP | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
         { CCS_LEFT | SBARS_SIZEGRIP, HTBOTTOMRIGHT },
         { CCS_RIGHT | SBARS_SIZEGRIP, HTBOTTOMRIGHT }, /* 20 */
@@ -780,7 +779,6 @@ static void test_sizegrip(void)
         rc.left = rc.right - width;
 
         r = SendMessageA(hwndStatus, WM_NCHITTEST, 0, MAKELPARAM(rc.left, rc.top));
-        todo_wine_if(visibility_tests[i].todo)
         expect(visibility_tests[i].hittest, r);
 
         DestroyWindow(hwndStatus);

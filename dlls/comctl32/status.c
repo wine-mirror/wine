@@ -110,6 +110,19 @@ STATUSBAR_ComputeHeight(STATUS_INFO *infoPtr)
     return height;
 }
 
+static BOOL
+STATUSBAR_HasSizeGrip (const STATUS_INFO *infoPtr)
+{
+    static const DWORD ccs_position_mask = CCS_NOPARENTALIGN | CCS_TOP | CCS_NOMOVEY;
+    DWORD style;
+
+    if (GetWindowLongW (infoPtr->Notify, GWL_STYLE) & WS_MAXIMIZE)
+        return FALSE;
+
+    style = GetWindowLongW (infoPtr->Self, GWL_STYLE);
+    return (style & SBARS_SIZEGRIP) || !(style & ccs_position_mask);
+}
+
 static void
 STATUSBAR_DrawSizeGrip (HWND hwnd, HDC hdc, LPRECT lpRect)
 {
@@ -266,9 +279,8 @@ STATUSBAR_Refresh (STATUS_INFO *infoPtr, HDC hdc)
 
     SelectObject (hdc, hOldFont);
 
-    if ((GetWindowLongW (infoPtr->Self, GWL_STYLE) & SBARS_SIZEGRIP)
-            && !(GetWindowLongW (infoPtr->Notify, GWL_STYLE) & WS_MAXIMIZE))
-	    STATUSBAR_DrawSizeGrip (infoPtr->Self, hdc, &rect);
+    if (STATUSBAR_HasSizeGrip (infoPtr))
+        STATUSBAR_DrawSizeGrip (infoPtr->Self, hdc, &rect);
 
     return 0;
 }
@@ -982,8 +994,8 @@ STATUSBAR_WMGetText (const STATUS_INFO *infoPtr, INT size, LPWSTR buf)
 static BOOL
 STATUSBAR_WMNCHitTest (const STATUS_INFO *infoPtr, INT x, INT y)
 {
-    if ((GetWindowLongW (infoPtr->Self, GWL_STYLE) & SBARS_SIZEGRIP)
-            && !(GetWindowLongW (infoPtr->Notify, GWL_STYLE) & WS_MAXIMIZE)) {
+    if (STATUSBAR_HasSizeGrip (infoPtr))
+    {
 	RECT  rect;
 	POINT pt;
 
