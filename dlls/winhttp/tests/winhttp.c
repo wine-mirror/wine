@@ -6401,6 +6401,7 @@ static void test_decompression(void)
 {
     HINTERNET ses, req, con;
     DWORD decompression, len, status, size;
+    WCHAR *headers;
     BOOL ret;
 
     ses = WinHttpOpen( L"winetest", WINHTTP_ACCESS_TYPE_NO_PROXY, NULL, NULL, 0 );
@@ -6433,6 +6434,26 @@ static void test_decompression(void)
     ret = WinHttpQueryHeaders( req, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER, NULL, &len, &size, 0 );
     ok( !ret && GetLastError() == ERROR_WINHTTP_HEADER_NOT_FOUND, "got %lu\n", GetLastError() );
     ok( len == 0xdeadbeef, "got %lu\n", len );
+
+    size = 0;
+    ret = WinHttpQueryHeaders( req, WINHTTP_QUERY_RAW_HEADERS_CRLF, NULL, NULL, &size, 0 );
+    ok( !ret, "success\n" );
+
+    headers = malloc( size );
+    ret = WinHttpQueryHeaders( req, WINHTTP_QUERY_RAW_HEADERS_CRLF, NULL, headers, &size, 0 );
+    ok( ret, "got %lu\n", GetLastError() );
+    ok( !wcsstr(headers, L"Content-Length"), "Unexpected header\n" );
+    free( headers );
+
+    size = 0;
+    ret = WinHttpQueryHeaders( req, WINHTTP_QUERY_RAW_HEADERS, NULL, NULL, &size, 0 );
+    ok( !ret, "success\n" );
+
+    headers = malloc( size );
+    ret = WinHttpQueryHeaders( req, WINHTTP_QUERY_RAW_HEADERS, NULL, headers, &size, 0 );
+    ok( ret, "got %lu\n", GetLastError() );
+    ok( !wcsstr(headers, L"Content-Length"), "Unexpected header\n" );
+    free( headers );
 
     for (;;)
     {

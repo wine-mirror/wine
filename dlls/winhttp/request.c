@@ -2740,6 +2740,23 @@ static DWORD handle_authorization( struct request *request, DWORD status )
     return ERROR_WINHTTP_LOGIN_FAILURE;
 }
 
+static void remove_raw_header( struct request *request, const WCHAR *header )
+{
+    WCHAR *p, *q;
+    int len = wcslen( request->raw_headers ) + 1;
+
+    while ((p = wcsstr( request->raw_headers, header )))
+    {
+        if ((q = wcsstr( p, L"\r\n" )))
+        {
+            q += 2;
+            memmove( p, q, (len - (q - request->raw_headers)) * sizeof(WCHAR) );
+            len -= q - p;
+        }
+        else p += wcslen( header );
+    }
+}
+
 static DWORD init_gzip_stream( struct request *request, BOOL is_gzip )
 {
     struct gzip_stream *gzip_stream;
@@ -2770,6 +2787,7 @@ static DWORD init_gzip_stream( struct request *request, BOOL is_gzip )
     request->data_stream = &gzip_stream->data_stream;
 
     remove_header( request, L"Content-Length", FALSE );
+    remove_raw_header( request, L"Content-Length" );
     request->content_length = ~0ull;
     return ERROR_SUCCESS;
 }
