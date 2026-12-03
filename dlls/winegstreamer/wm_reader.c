@@ -127,7 +127,10 @@ static ULONG WINAPI output_props_Release(IWMOutputMediaProps *iface)
     TRACE("%p decreasing refcount to %lu.\n", props, refcount);
 
     if (!refcount)
+    {
+        CoTaskMemFree(props->mt.pbFormat);
         free(props);
+    }
 
     return refcount;
 }
