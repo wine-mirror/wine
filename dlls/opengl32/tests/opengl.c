@@ -3753,6 +3753,11 @@ static void test_framebuffer(void)
     GLint value;
     BOOL amd;
 
+    if (!ext.glGetFramebufferParameteriv)
+    {
+        skip( "missing glGetFramebufferParameteriv\n" );
+        return;
+    }
 
     /* Test the default framebuffer status for a window that becomes visible after wglMakeCurrent() */
     hwnd = CreateWindowW( L"static", NULL, WS_POPUP, 0, 0, 200, 200, NULL, NULL, NULL, NULL );
@@ -5591,9 +5596,13 @@ static void test_other_process_window( HDC hdc )
     ok_ptr( ctx, !=, NULL );
     ok_ret( TRUE, wglMakeCurrent( hdc, ctx ) );
 
-    ext.glGetFramebufferParameteriv( GL_FRAMEBUFFER, GL_DOUBLEBUFFER, &value );
-    ok_ret( GL_NO_ERROR, glGetError() );
-    ok_x4( value, ==, GL_TRUE );
+    if (!ext.glGetFramebufferParameteriv) skip( "missing glGetFramebufferParameteriv\n" );
+    else
+    {
+        ext.glGetFramebufferParameteriv( GL_FRAMEBUFFER, GL_DOUBLEBUFFER, &value );
+        ok_ret( GL_NO_ERROR, glGetError() );
+        ok_x4( value, ==, GL_TRUE );
+    }
 
     glClearColor( 1.0, 0.0, 0.0, 1.0 );
     ok_ret( 0, glGetError() );
@@ -5674,9 +5683,13 @@ static void test_other_process_window( HDC hdc )
     ok_ptr( child_ctx, !=, NULL );
     ok_ret( TRUE, wglMakeCurrent( child_hdc, child_ctx ) );
 
-    ext.glGetFramebufferParameteriv( GL_FRAMEBUFFER, GL_DOUBLEBUFFER, &value );
-    ok_ret( GL_NO_ERROR, glGetError() );
-    ok_x4( value, ==, GL_TRUE );
+    if (!ext.glGetFramebufferParameteriv) value = GL_TRUE;
+    else
+    {
+        ext.glGetFramebufferParameteriv( GL_FRAMEBUFFER, GL_DOUBLEBUFFER, &value );
+        ok_ret( GL_NO_ERROR, glGetError() );
+        ok_x4( value, ==, GL_TRUE );
+    }
 
     glClearColor( 1.0, 0.0, 0.0, 1.0 );
     ok_ret( 0, glGetError() );
