@@ -94,41 +94,37 @@ static BOOL use_xkb;
 
 static void init_default_keyc2scan( Display *display )
 {
-    static const struct
+    KeySym keysym_map[0x200] =
     {
-        WORD scancode;
-        KeySym keysym;
-    } keysym_map[] =
-    {
-        {0x01, XK_Escape}, {0x02, XK_1}, {0x03, XK_2}, {0x04, XK_3}, {0x05, XK_4}, {0x06, XK_5},
-        {0x07, XK_6}, {0x08, XK_7}, {0x09, XK_8}, {0x0a, XK_9}, {0x0b, XK_0}, {0x0c, XK_minus},
-        {0x0d, XK_equal}, {0x0e, XK_BackSpace}, {0x0f, XK_Tab}, {0x10, XK_q}, {0x11, XK_w},
-        {0x12, XK_e}, {0x13, XK_r}, {0x14, XK_t}, {0x15, XK_y}, {0x16, XK_u}, {0x17, XK_i},
-        {0x18, XK_o}, {0x19, XK_p}, {0x1a, XK_bracketleft}, {0x1b, XK_bracketright}, {0x1c, XK_Return},
-        {0x1d, XK_Control_L}, {0x1e, XK_a}, {0x1f, XK_s}, {0x20, XK_d}, {0x21, XK_f}, {0x22, XK_g},
-        {0x23, XK_h}, {0x24, XK_j}, {0x25, XK_k}, {0x26, XK_l}, {0x27, XK_semicolon},
-        {0x28, XK_apostrophe}, {0x29, XK_grave}, {0x2a, XK_Shift_L}, {0x2b, XK_backslash},
-        {0x2c, XK_z}, {0x2d, XK_x}, {0x2e, XK_c}, {0x2f, XK_v}, {0x30, XK_b}, {0x31, XK_n},
-        {0x32, XK_m}, {0x33, XK_comma}, {0x34, XK_period}, {0x35, XK_slash}, {0x36, XK_Shift_R},
-        {0x37, XK_asterisk}, {0x38, XK_Alt_L}, {0x39, XK_space}, {0x3a, XK_Caps_Lock},
-        {0x3b, XK_F1}, {0x3c, XK_F2}, {0x3d, XK_F3}, {0x3e, XK_F4}, {0x3f, XK_F5}, {0x40, XK_F6},
-        {0x41, XK_F7}, {0x42, XK_F8}, {0x43, XK_F9}, {0x44, XK_F10}, {0x45, XK_Num_Lock},
-        {0x46, XK_Scroll_Lock}, {0x47, XK_KP_7}, {0x48, XK_KP_8}, {0x49, XK_KP_9},
-        {0x4a, XK_KP_Subtract}, {0x4b, XK_KP_4}, {0x4c, XK_KP_5}, {0x4d, XK_KP_6},
-        {0x4e, XK_KP_Add}, {0x4f, XK_KP_1}, {0x50, XK_KP_2}, {0x51, XK_KP_3},
-        {0x52, XK_KP_0}, {0x53, XK_KP_Decimal}, {0x57, XK_F11}, {0x58, XK_F12},
+        [0x01] = XK_Escape, [0x02] = XK_1, [0x03] = XK_2, [0x04] = XK_3, [0x05] = XK_4, [0x06] = XK_5,
+        [0x07] = XK_6, [0x08] = XK_7, [0x09] = XK_8, [0x0a] = XK_9, [0x0b] = XK_0, [0x0c] = XK_minus,
+        [0x0d] = XK_equal, [0x0e] = XK_BackSpace, [0x0f] = XK_Tab, [0x10] = XK_q, [0x11] = XK_w,
+        [0x12] = XK_e, [0x13] = XK_r, [0x14] = XK_t, [0x15] = XK_y, [0x16] = XK_u, [0x17] = XK_i,
+        [0x18] = XK_o, [0x19] = XK_p, [0x1a] = XK_bracketleft, [0x1b] = XK_bracketright, [0x1c] = XK_Return,
+        [0x1d] = XK_Control_L, [0x1e] = XK_a, [0x1f] = XK_s, [0x20] = XK_d, [0x21] = XK_f, [0x22] = XK_g,
+        [0x23] = XK_h, [0x24] = XK_j, [0x25] = XK_k, [0x26] = XK_l, [0x27] = XK_semicolon,
+        [0x28] = XK_apostrophe, [0x29] = XK_grave, [0x2a] = XK_Shift_L, [0x2b] = XK_backslash,
+        [0x2c] = XK_z, [0x2d] = XK_x, [0x2e] = XK_c, [0x2f] = XK_v, [0x30] = XK_b, [0x31] = XK_n,
+        [0x32] = XK_m, [0x33] = XK_comma, [0x34] = XK_period, [0x35] = XK_slash, [0x36] = XK_Shift_R,
+        [0x37] = XK_asterisk, [0x38] = XK_Alt_L, [0x39] = XK_space, [0x3a] = XK_Caps_Lock,
+        [0x3b] = XK_F1, [0x3c] = XK_F2, [0x3d] = XK_F3, [0x3e] = XK_F4, [0x3f] = XK_F5, [0x40] = XK_F6,
+        [0x41] = XK_F7, [0x42] = XK_F8, [0x43] = XK_F9, [0x44] = XK_F10, [0x45] = XK_Num_Lock,
+        [0x46] = XK_Scroll_Lock, [0x47] = XK_KP_7, [0x48] = XK_KP_8, [0x49] = XK_KP_9,
+        [0x4a] = XK_KP_Subtract, [0x4b] = XK_KP_4, [0x4c] = XK_KP_5, [0x4d] = XK_KP_6,
+        [0x4e] = XK_KP_Add, [0x4f] = XK_KP_1, [0x50] = XK_KP_2, [0x51] = XK_KP_3,
+        [0x52] = XK_KP_0, [0x53] = XK_KP_Decimal, [0x57] = XK_F11, [0x58] = XK_F12,
 
-        {0x11c, XK_KP_Enter}, {0x11d, XK_Control_R}, {0x135, XK_KP_Divide},
-        {0x138, XK_Alt_R}, {0x147, XK_Home}, {0x148, XK_Up}, {0x149, XK_Page_Up},
-        {0x14b, XK_Left}, {0x14d, XK_Right}, {0x14f, XK_End},
-        {0x150, XK_Down}, {0x151, XK_Page_Down}, {0x152, XK_Insert}, {0x153, XK_Delete},
-        {0x15b, XK_Super_L}, {0x15c, XK_Super_R}, {0x15d, XK_Menu},
+        [0x11c] = XK_KP_Enter, [0x11d] = XK_Control_R, [0x135] = XK_KP_Divide,
+        [0x138] = XK_Alt_R, [0x147] = XK_Home, [0x148] = XK_Up, [0x149] = XK_Page_Up,
+        [0x14b] = XK_Left, [0x14d] = XK_Right, [0x14f] = XK_End,
+        [0x150] = XK_Down, [0x151] = XK_Page_Down, [0x152] = XK_Insert, [0x153] = XK_Delete,
+        [0x15b] = XK_Super_L, [0x15c] = XK_Super_R, [0x15d] = XK_Menu,
     };
 
     for (unsigned int keyc = min_keycode; keyc <= max_keycode; keyc++)
     {
         XKeyEvent event = { .display = display, .keycode = keyc };
-        unsigned int i;
+        WORD scan;
         KeySym keysym;
 
         if (!(keysym = XLookupKeysym( &event, 0 ))) continue;
@@ -136,8 +132,8 @@ static void init_default_keyc2scan( Display *display )
         else if (keysym == XK_Meta_R) keysym = XK_Alt_R;
         else if (keysym == XK_Meta_L) keysym = XK_Alt_L;
 
-        for (i = 0; i < ARRAY_SIZE(keysym_map); i++) if (keysym_map[i].keysym == keysym) break;
-        if (i < ARRAY_SIZE(keysym_map)) default_keyc2scan[keyc - min_keycode] = keysym_map[i].scancode;
+        for (scan = 1; scan < ARRAY_SIZE(keysym_map); scan++) if (keysym_map[scan] == keysym) break;
+        if (scan < ARRAY_SIZE(keysym_map)) default_keyc2scan[keyc - min_keycode] = scan;
         else WARN( "Failed to map keyc %#x keysym %#lx\n", keyc, keysym );
     }
 }
