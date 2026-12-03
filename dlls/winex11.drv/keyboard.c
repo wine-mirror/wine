@@ -124,7 +124,7 @@ static void init_default_keyc2scan( Display *display )
     for (unsigned int keyc = min_keycode; keyc <= max_keycode; keyc++)
     {
         XKeyEvent event = { .display = display, .keycode = keyc };
-        WORD scan;
+        WORD scan, next = 0;
         KeySym keysym;
 
         if (!(keysym = XLookupKeysym( &event, 0 ))) continue;
@@ -132,9 +132,17 @@ static void init_default_keyc2scan( Display *display )
         else if (keysym == XK_Meta_R) keysym = XK_Alt_R;
         else if (keysym == XK_Meta_L) keysym = XK_Alt_L;
 
-        for (scan = 1; scan < ARRAY_SIZE(keysym_map); scan++) if (keysym_map[scan] == keysym) break;
-        if (scan < ARRAY_SIZE(keysym_map)) default_keyc2scan[keyc - min_keycode] = scan;
-        else WARN( "Failed to map keyc %#x keysym %#lx\n", keyc, keysym );
+        for (scan = 1; scan < ARRAY_SIZE(keysym_map); scan++)
+        {
+            if (keysym_map[scan] == keysym) break;
+            if (!next && !keysym_map[scan]) next = scan;
+        }
+        if (scan == ARRAY_SIZE(keysym_map)) scan = next;
+        if (!scan) continue; /* no more scancodes */
+
+        TRACE( "Mapping keyc %#x keysym %#lx with scancode %#x\n", keyc, keysym, scan );
+        default_keyc2scan[keyc - min_keycode] = scan;
+        keysym_map[scan] = keysym;
     }
 }
 
