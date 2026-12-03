@@ -112,7 +112,7 @@ static void init_default_keyc2scan( Display *display )
         [0x46] = XK_Scroll_Lock, [0x47] = XK_KP_7, [0x48] = XK_KP_8, [0x49] = XK_KP_9,
         [0x4a] = XK_KP_Subtract, [0x4b] = XK_KP_4, [0x4c] = XK_KP_5, [0x4d] = XK_KP_6,
         [0x4e] = XK_KP_Add, [0x4f] = XK_KP_1, [0x50] = XK_KP_2, [0x51] = XK_KP_3,
-        [0x52] = XK_KP_0, [0x53] = XK_KP_Decimal, [0x57] = XK_F11, [0x58] = XK_F12,
+        [0x52] = XK_KP_0, [0x53] = XK_KP_Decimal, [0x54] = XK_Sys_Req, [0x57] = XK_F11, [0x58] = XK_F12,
 
         [0x11c] = XK_KP_Enter, [0x11d] = XK_Control_R, [0x135] = XK_KP_Divide,
         [0x138] = XK_Alt_R, [0x147] = XK_Home, [0x148] = XK_Up, [0x149] = XK_Page_Up,
