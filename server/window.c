@@ -943,9 +943,8 @@ static void screen_to_client( struct window *win, int *x, int *y, unsigned int d
 }
 
 /* check if window and all its ancestors are visible */
-int is_window_visible( user_handle_t window )
+int is_window_visible( struct window *win )
 {
-    struct window *win = get_user_object( window, NTUSER_OBJ_WINDOW );
     for (;;)
     {
         if (!is_visible( win )) return 0;
@@ -955,11 +954,9 @@ int is_window_visible( user_handle_t window )
     }
 }
 
-int is_window_transparent( user_handle_t window )
+int is_window_transparent( struct window *win )
 {
-    struct window *win = get_user_object( window, NTUSER_OBJ_WINDOW );
-    if (!win) return 0;
-    return is_layered( win ) && is_transparent( win );
+    return win && is_layered( win ) && is_transparent( win );
 }
 
 static bool is_window_using_parent_dc( struct window *win )

@@ -529,6 +529,7 @@ static int update_desktop_cursor_pos( struct desktop *desktop, user_handle_t win
     desktop_shm_t *desktop_shm = desktop->shared;
     int updated;
     unsigned int time = get_tick_count();
+    struct window *window;
 
     x = max( min( x, desktop_shm->cursor.clip.right - 1 ), desktop_shm->cursor.clip.left );
     y = max( min( y, desktop_shm->cursor.clip.bottom - 1 ), desktop_shm->cursor.clip.top );
@@ -542,7 +543,8 @@ static int update_desktop_cursor_pos( struct desktop *desktop, user_handle_t win
     }
     SHARED_WRITE_END;
 
-    if (!win || !is_window_visible( win ) || is_window_transparent( win ))
+    if (!win || !(window = get_user_object( win, NTUSER_OBJ_WINDOW )) ||
+        !is_window_visible( window ) || is_window_transparent( window ))
         win = shallow_window_from_point( desktop, x, y );
     if (update_desktop_cursor_window( desktop, win )) updated = 1;
 
@@ -1786,7 +1788,8 @@ static user_handle_t find_hardware_message_window( struct desktop *desktop, stru
     case QS_MOUSEBUTTON:
         if (!input || !(win = input_shm->capture))
         {
-            if (is_window_visible( msg->win ) && !is_window_transparent( msg->win )) win = msg->win;
+            struct window *window = get_user_object( msg->win, NTUSER_OBJ_WINDOW );
+            if (is_window_visible( window ) && !is_window_transparent( window )) win = msg->win;
             else win = shallow_window_from_point( desktop, msg->x, msg->y );
             *thread = window_thread_from_point( win, msg->x, msg->y );
         }
