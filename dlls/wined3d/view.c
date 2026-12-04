@@ -608,6 +608,7 @@ static void wined3d_render_target_view_gl_cs_init(void *object)
     {
         struct wined3d_texture_gl *texture_gl = wined3d_texture_gl(texture_from_resource(resource));
         unsigned int depth_or_layer_count;
+        unsigned int buffer_idx = 0;
 
         if (resource->type == WINED3D_RTYPE_TEXTURE_3D)
             depth_or_layer_count = wined3d_texture_get_level_depth(&texture_gl->t, desc->u.texture.level_idx);
@@ -628,13 +629,18 @@ static void wined3d_render_target_view_gl_cs_init(void *object)
                 return;
             }
 
-            create_texture_view(&view_gl->gl_view[0], texture_gl->target, desc, texture_gl, view_gl->v.format);
+            swapchain = texture_gl->t.swapchain;
+            if (swapchain)
+                buffer_idx = swapchain->current_buffer_index;
+
+            create_texture_view(&view_gl->gl_view[buffer_idx], texture_gl->target, desc,
+                    texture_gl, view_gl->v.format);
             for (i = 1; i < view_gl->view_count; ++i)
             {
-                swapchain = texture_gl->t.swapchain;
                 back_buffers = swapchain->back_buffers;
-                create_texture_view(&view_gl->gl_view[i], texture_gl->target, desc,
-                        wined3d_texture_gl(back_buffers[i]), view_gl->v.format);
+                create_texture_view(&view_gl->gl_view[(buffer_idx + i) % view_gl->view_count],
+                        texture_gl->target, desc, wined3d_texture_gl(back_buffers[i]),
+                        view_gl->v.format);
             }
         }
     }
@@ -914,6 +920,7 @@ static void wined3d_render_target_view_vk_cs_init(void *object)
     struct wined3d_resource *resource;
     struct wined3d_context *context;
     VkImageUsageFlags vk_usage = 0;
+    unsigned int buffer_idx = 0;
     uint32_t default_flags = 0;
     unsigned int i;
 
@@ -949,26 +956,30 @@ static void wined3d_render_target_view_vk_cs_init(void *object)
 
     context = context_acquire(resource->device, NULL, 0);
 
-    view_vk->vk_image_view[0] = wined3d_view_vk_create_vk_image_view(wined3d_context_vk(context),
+    swapchain = texture_vk->t.swapchain;
+    if (swapchain)
+        buffer_idx = swapchain->current_buffer_index;
+
+    view_vk->vk_image_view[buffer_idx] = wined3d_view_vk_create_vk_image_view(wined3d_context_vk(context),
             desc, texture_vk, format_vk, COLOR_FIXUP_IDENTITY, true, vk_usage);
-    if (!view_vk->vk_image_view[0])
+    if (!view_vk->vk_image_view[buffer_idx])
         goto release;
 
-    TRACE("Created image view 0x%s.\n", wine_dbgstr_longlong(view_vk->vk_image_view[0]));
+    TRACE("Created image view 0x%s.\n", wine_dbgstr_longlong(view_vk->vk_image_view[buffer_idx]));
 
     for (i = 1; i < view_vk->view_count; ++i)
     {
         /* A RTV can only be created on backbuffer 0, not higher buffers. So we don't have to worry
          * about a start offset here. */
-        swapchain = texture_vk->t.swapchain;
         back_buffers = swapchain->back_buffers;
         texture_vk = wined3d_texture_vk(back_buffers[i]);
-        view_vk->vk_image_view[i] = wined3d_view_vk_create_vk_image_view(wined3d_context_vk(context),
+        view_vk->vk_image_view[(buffer_idx + i) % view_vk->view_count] = wined3d_view_vk_create_vk_image_view(wined3d_context_vk(context),
                 desc, texture_vk, format_vk, COLOR_FIXUP_IDENTITY, true, vk_usage);
-        if (!view_vk->vk_image_view[i])
+        if (!view_vk->vk_image_view[(buffer_idx + i) % view_vk->view_count])
             goto release;
 
-        TRACE("Created image view[%u] 0x%s.\n", i, wine_dbgstr_longlong(view_vk->vk_image_view[i]));
+        TRACE("Created image view[%u] 0x%s.\n", i,
+                wine_dbgstr_longlong(view_vk->vk_image_view[(buffer_idx + i) % view_vk->view_count]));
     }
 
 release:
