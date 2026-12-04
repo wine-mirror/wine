@@ -949,11 +949,10 @@ int is_window_visible( user_handle_t window )
     for (;;)
     {
         if (!is_visible( win )) return 0;
-        win = win->parent;
+        if (!(win = win->parent)) return 1;
         /* if parent is minimized children are not visible */
         if (is_minimized( win )) return 0;
     }
-    return 1;
 }
 
 int is_window_transparent( user_handle_t window )
