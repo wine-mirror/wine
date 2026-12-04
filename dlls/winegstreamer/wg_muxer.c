@@ -359,7 +359,7 @@ NTSTATUS wg_muxer_add_stream(void *args)
         goto out;
     if (!(template = gst_pad_template_new("src", GST_PAD_SRC, GST_PAD_ALWAYS, stream->my_src_caps)))
         goto out;
-    sprintf(src_pad_name, "wg_muxer_stream_src_%u", stream->id);
+    snprintf(src_pad_name, sizeof(src_pad_name), "wg_muxer_stream_src_%u", stream->id);
     if (!(stream->my_src = gst_pad_new_from_template(template, src_pad_name)))
         goto out;
     gst_pad_set_element_private(stream->my_src, stream);
@@ -442,7 +442,7 @@ NTSTATUS wg_muxer_start(void *args)
     {
         char buffer[64];
 
-        sprintf(buffer, "wg_muxer_stream_src_%u", stream->id);
+        snprintf(buffer, sizeof(buffer), "wg_muxer_stream_src_%u", stream->id);
         gst_segment_init(&stream->segment, GST_FORMAT_BYTES);
         if (!gst_pad_set_active(stream->my_src, 1))
             return status;
