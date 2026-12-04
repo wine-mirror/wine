@@ -1882,7 +1882,7 @@ static bool texture_binding_might_invalidate_fs_settings(const struct wined3d_st
         return true;
 
     if (!stage && stateblock->stateblock_state.rs[WINED3D_RS_COLORKEYENABLE]
-            && (texture->color_key_flags & WINED3D_CKEY_SRC_BLT))
+            && (texture->color_key_flags & WINED3D_CKEY_SRC_BLT) != (prev->color_key_flags & WINED3D_CKEY_SRC_BLT))
         return true;
 
     old_format = prev->resource.format;
