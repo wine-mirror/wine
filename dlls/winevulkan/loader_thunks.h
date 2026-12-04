@@ -100,6 +100,7 @@ enum unix_call
     unix_vkCmdClearColorImage,
     unix_vkCmdClearDepthStencilImage,
     unix_vkCmdControlVideoCodingKHR,
+    unix_vkCmdConvertCooperativeVectorMatrixEXT,
     unix_vkCmdConvertCooperativeVectorMatrixNV,
     unix_vkCmdCopyAccelerationStructureKHR,
     unix_vkCmdCopyAccelerationStructureNV,
@@ -357,6 +358,7 @@ enum unix_call
     unix_vkCmdWriteTimestamp2,
     unix_vkCmdWriteTimestamp2KHR,
     unix_vkCompileDeferredNV,
+    unix_vkConvertCooperativeVectorMatrixEXT,
     unix_vkConvertCooperativeVectorMatrixNV,
     unix_vkCopyAccelerationStructureKHR,
     unix_vkCopyAccelerationStructureToMemoryKHR,
@@ -594,6 +596,7 @@ enum unix_call
     unix_vkGetPhysicalDeviceCooperativeMatrixProperties2EXT,
     unix_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR,
     unix_vkGetPhysicalDeviceCooperativeMatrixPropertiesNV,
+    unix_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT,
     unix_vkGetPhysicalDeviceCooperativeVectorPropertiesNV,
     unix_vkGetPhysicalDeviceDescriptorSizeEXT,
     unix_vkGetPhysicalDeviceExternalBufferProperties,
@@ -1381,11 +1384,18 @@ struct vkCmdControlVideoCodingKHR_params
     const VkVideoCodingControlInfoKHR *pCodingControlInfo;
 };
 
+struct vkCmdConvertCooperativeVectorMatrixEXT_params
+{
+    VkCommandBuffer commandBuffer;
+    uint32_t infoCount;
+    const VkConvertCooperativeVectorMatrixInfoEXT *pInfos;
+};
+
 struct vkCmdConvertCooperativeVectorMatrixNV_params
 {
     VkCommandBuffer commandBuffer;
     uint32_t infoCount;
-    const VkConvertCooperativeVectorMatrixInfoNV *pInfos;
+    const VkConvertCooperativeVectorMatrixInfoEXT *pInfos;
 };
 
 struct vkCmdCopyAccelerationStructureKHR_params
@@ -3250,10 +3260,17 @@ struct vkCompileDeferredNV_params
     VkResult result;
 };
 
+struct vkConvertCooperativeVectorMatrixEXT_params
+{
+    VkDevice device;
+    const VkConvertCooperativeVectorMatrixInfoEXT *pInfo;
+    VkResult result;
+};
+
 struct vkConvertCooperativeVectorMatrixNV_params
 {
     VkDevice device;
-    const VkConvertCooperativeVectorMatrixInfoNV *pInfo;
+    const VkConvertCooperativeVectorMatrixInfoEXT *pInfo;
     VkResult result;
 };
 
@@ -5127,11 +5144,19 @@ struct vkGetPhysicalDeviceCooperativeMatrixPropertiesNV_params
     VkResult result;
 };
 
+struct vkGetPhysicalDeviceCooperativeVectorPropertiesEXT_params
+{
+    VkPhysicalDevice physicalDevice;
+    uint32_t *pPropertyCount;
+    VkCooperativeVectorPropertiesEXT *pProperties;
+    VkResult result;
+};
+
 struct vkGetPhysicalDeviceCooperativeVectorPropertiesNV_params
 {
     VkPhysicalDevice physicalDevice;
     uint32_t *pPropertyCount;
-    VkCooperativeVectorPropertiesNV *pProperties;
+    VkCooperativeVectorPropertiesEXT *pProperties;
     VkResult result;
 };
 

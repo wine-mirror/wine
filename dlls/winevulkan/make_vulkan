@@ -62,7 +62,7 @@ from enum import Enum
 LOGGER = logging.Logger("vulkan")
 LOGGER.addHandler(logging.StreamHandler())
 
-VK_XML_VERSION = "1.4.369"
+VK_XML_VERSION = "1.4.370"
 
 # Filenames to create.
 WINE_VULKAN_H = "../../include/wine/vulkan.h"
@@ -104,6 +104,7 @@ UNSUPPORTED_EXTENSIONS = {
     "VK_NV_private_data_base_handle", # Questionable use case across wine boundary
 
     # Extensions for other platforms
+    "VK_EXT_external_semaphore_drm_syncobj",
     "VK_EXT_metal_objects",
     "VK_GOOGLE_surfaceless_query",
     "VK_SEC_amigo_profiling", # Angle specific.
