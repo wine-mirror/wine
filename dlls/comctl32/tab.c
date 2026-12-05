@@ -271,9 +271,9 @@ static inline LRESULT TAB_SetCurSel (TAB_INFO *infoPtr, INT iItem)
   return prevItem;
 }
 
-static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem)
+static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem, BOOL notify)
 {
-  TRACE("(%p %d)\n", infoPtr, iItem);
+  TRACE("(%p %d %d)\n", infoPtr, iItem, notify);
 
   if (iItem < 0) {
       if (!(infoPtr->dwStyle & TCS_BUTTONS))
@@ -281,9 +281,10 @@ static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem)
           infoPtr->uFocus = -1;
           if (infoPtr->iSelected != -1) {
               infoPtr->iSelected = -1;
-              TAB_SendSimpleNotify(infoPtr, TCN_SELCHANGE);
+              if (notify)
+                TAB_SendSimpleNotify(infoPtr, TCN_SELCHANGE);
               TAB_InvalidateTabArea(infoPtr);
-              if (!(infoPtr->dwStyle & TCS_BUTTONS))
+              if (notify && !(infoPtr->dwStyle & TCS_BUTTONS))
                 NotifyWinEvent(EVENT_OBJECT_SELECTION, infoPtr->hwnd, OBJID_CLIENT, 0);
           }
       }
@@ -305,8 +306,11 @@ static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem)
         if (TAB_InternalGetItemRect(infoPtr, iItem, &r, NULL))
             InvalidateRect(infoPtr->hwnd, &r, FALSE);
 
-        TAB_SendSimpleNotify(infoPtr, TCN_FOCUSCHANGE);
-        NotifyWinEvent(EVENT_OBJECT_FOCUS, infoPtr->hwnd, OBJID_CLIENT, iItem + 1);
+        if (notify)
+        {
+          TAB_SendSimpleNotify(infoPtr, TCN_FOCUSCHANGE);
+          NotifyWinEvent(EVENT_OBJECT_FOCUS, infoPtr->hwnd, OBJID_CLIENT, iItem + 1);
+        }
       }
     }
     else
@@ -317,7 +321,8 @@ static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem)
         if (infoPtr->iSelected != -1)
           TAB_GetItem(infoPtr, infoPtr->iSelected)->dwState &= ~TCIS_BUTTONPRESSED;
         TAB_GetItem(infoPtr, iItem)->dwState |= TCIS_BUTTONPRESSED;
-        if (!TAB_SendSimpleNotify(infoPtr, TCN_SELCHANGING))  {
+        if (notify && !TAB_SendSimpleNotify(infoPtr, TCN_SELCHANGING))
+        {
           infoPtr->iSelected = iItem;
           TAB_SendSimpleNotify(infoPtr, TCN_SELCHANGE);
         }
@@ -325,7 +330,8 @@ static LRESULT TAB_SetCurFocus (TAB_INFO *infoPtr, INT iItem)
           infoPtr->iSelected = iItem;
         TAB_EnsureSelectionVisible(infoPtr);
         TAB_InvalidateTabArea(infoPtr);
-        NotifyWinEvent(EVENT_OBJECT_SELECTION, infoPtr->hwnd, OBJID_CLIENT, iItem + 1);
+        if (notify)
+          NotifyWinEvent(EVENT_OBJECT_SELECTION, infoPtr->hwnd, OBJID_CLIENT, iItem + 1);
       }
     }
   }
@@ -529,7 +535,7 @@ static LRESULT TAB_KeyDown(TAB_INFO* infoPtr, WPARAM keyCode, LPARAM lParam)
 
   /* If we changed to a valid item, change focused item */
   if (newItem >= 0 && newItem < infoPtr->uNumItem && infoPtr->uFocus != newItem)
-      TAB_SetCurFocus(infoPtr, newItem);
+      TAB_SetCurFocus(infoPtr, newItem, TRUE);
 
   return 0;
 }
@@ -2678,7 +2684,7 @@ TAB_InsertItemT (TAB_INFO *infoPtr, INT iItem, const TCITEMW *pti, BOOL bUnicode
 
   /* If we haven't set the current focus yet, set it now. */
   if (infoPtr->uFocus == -1)
-    TAB_SetCurFocus(infoPtr, iItem);
+    TAB_SetCurFocus(infoPtr, iItem, FALSE);
 
   return iItem;
 }
@@ -3367,7 +3373,7 @@ TAB_WindowProc (HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
       return TAB_GetCurFocus (infoPtr);
 
     case TCM_SETCURFOCUS:
-      return TAB_SetCurFocus (infoPtr, (INT)wParam);
+      return TAB_SetCurFocus (infoPtr, (INT)wParam, TRUE);
 
     case TCM_SETMINTABWIDTH:
       return TAB_SetMinTabWidth(infoPtr, (INT)lParam);
