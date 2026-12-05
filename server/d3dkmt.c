@@ -538,6 +538,7 @@ static void d3dkmt_sync_destroy( struct object *obj )
     }
 
     if (sync->base.global) free_object_handle( sync->base.global );
+    if (sync->base.fd) release_object( sync->base.fd );
     free( sync->base.runtime );
 }
 
