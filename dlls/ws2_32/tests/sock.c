@@ -8924,6 +8924,203 @@ static void test_write_watch(void)
     VirtualFree( base, 0, MEM_FREE );
 }
 
+static DWORD (WINAPI *pProcessSocketNotifications)(HANDLE, UINT32, SOCK_NOTIFY_REGISTRATION *,
+        UINT32, ULONG, OVERLAPPED_ENTRY *, UINT32 *);
+
+static void init_notify_reg(SOCK_NOTIFY_REGISTRATION *reg, SOCKET s, ULONG_PTR key,
+        UINT16 filter, UINT8 op, UINT8 flags)
+{
+    reg->socket = s;
+    reg->completionKey = (void *)key;
+    reg->eventFilter = filter;
+    reg->operation = op;
+    reg->triggerFlags = flags;
+    reg->registrationResult = 0xdeadbeef;
+}
+
+/* Register (or modify) one socket. Errors are only reported in registrationResult. */
+#define register_notify(a, b, c, d, e, f, g) register_notify_(__LINE__, a, b, c, d, e, f, g)
+static DWORD register_notify_(int line, HANDLE port, SOCKET s, ULONG_PTR key,
+        UINT16 filter, UINT8 op, UINT8 flags, DWORD expect)
+{
+    SOCK_NOTIFY_REGISTRATION reg;
+    DWORD ret;
+
+    init_notify_reg(&reg, s, key, filter, op, flags);
+    ret = pProcessSocketNotifications(port, 1, &reg, 0, 0, NULL, NULL);
+    ok_(__FILE__, line)(!ret, "got ret %lu\n", ret);
+    ok_(__FILE__, line)(reg.registrationResult == expect, "got registrationResult %lu, expected %lu\n",
+            reg.registrationResult, expect);
+    return reg.registrationResult;
+}
+
+/* Dequeue at most one notification. Returns the event mask, or 0 on timeout. */
+#define get_notify(a, b, c) get_notify_(__LINE__, a, b, c)
+static UINT32 get_notify_(int line, HANDLE port, UINT32 timeout, ULONG_PTR expect_key)
+{
+    OVERLAPPED_ENTRY entry;
+    UINT32 count = 0xdeadbeef;
+    DWORD ret;
+
+    memset(&entry, 0xcc, sizeof(entry));
+    ret = pProcessSocketNotifications(port, 0, NULL, timeout, 1, &entry, &count);
+    if (ret == WAIT_TIMEOUT)
+    {
+        ok_(__FILE__, line)(!count, "got count %u on timeout\n", count);
+        return 0;
+    }
+    ok_(__FILE__, line)(!ret, "got ret %lu\n", ret);
+    ok_(__FILE__, line)(count == 1, "got count %u\n", count);
+    ok_(__FILE__, line)(entry.lpCompletionKey == expect_key, "got key %#Ix, expected %#Ix\n",
+            entry.lpCompletionKey, expect_key);
+    ok_(__FILE__, line)(!entry.lpOverlapped, "got overlapped %p\n", entry.lpOverlapped);
+    return entry.dwNumberOfBytesTransferred;
+}
+
+static void test_ProcessSocketNotifications(void)
+{
+    SOCK_NOTIFY_REGISTRATION regs[2];
+    OVERLAPPED_ENTRY entries[4];
+    SOCKET client, server;
+    UINT32 count, events;
+    char buffer[16];
+    HANDLE port;
+    DWORD ret;
+
+    pProcessSocketNotifications = (void *)GetProcAddress(GetModuleHandleA("ws2_32.dll"),
+            "ProcessSocketNotifications");
+    if (!pProcessSocketNotifications)
+    {
+        skip("ProcessSocketNotifications is not available.\n");
+        return;
+    }
+
+    port = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 0);
+    ok(!!port, "failed to create port, error %lu\n", GetLastError());
+
+    /* Nothing registered, nothing to dequeue. */
+    count = 0xdeadbeef;
+    ret = pProcessSocketNotifications(port, 0, NULL, 0, ARRAY_SIZE(entries), entries, &count);
+    ok(ret == WAIT_TIMEOUT, "got %lu\n", ret);
+    ok(!count, "got count %u\n", count);
+
+    /* Invalid trigger flags fail with WSAEINVAL, but still create an entry,
+     * which can be removed. */
+    tcp_socketpair(&client, &server);
+    register_notify(port, server, 0x10, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            0, WSAEINVAL);
+    register_notify(port, server, 0x10, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL, WSAEINVAL);
+    register_notify(port, server, 0x10, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_PERSISTENT, WSAEINVAL);
+    register_notify(port, server, 0x10, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_EDGE | SOCK_NOTIFY_TRIGGER_PERSISTENT,
+            WSAEINVAL);
+    register_notify(port, server, 0x10, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_ONESHOT | SOCK_NOTIFY_TRIGGER_PERSISTENT,
+            WSAEINVAL);
+    register_notify(port, server, 0x10, 0, SOCK_NOTIFY_OP_REMOVE, 0, ERROR_SUCCESS);
+    events = get_notify(port, 1000, 0x10);
+    ok(events == SOCK_NOTIFY_EVENT_REMOVE, "got events %#x\n", events);
+    closesocket(client);
+    closesocket(server);
+
+    tcp_socketpair(&client, &server);
+
+    /* Level-triggered, persistent IN. No data yet, so no notification.
+     * 32-bit processes on Windows 11 get WSAEINVAL even for valid registrations. */
+    init_notify_reg(&regs[0], server, 1, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_PERSISTENT);
+    ret = pProcessSocketNotifications(port, 1, regs, 0, 0, NULL, NULL);
+    ok(!ret, "got %lu\n", ret);
+    ok(!regs[0].registrationResult || broken(regs[0].registrationResult == WSAEINVAL) /* 32-bit */,
+            "got %lu\n", regs[0].registrationResult);
+    if (regs[0].registrationResult)
+    {
+        win_skip("ProcessSocketNotifications rejects registrations in 32-bit processes.\n");
+        closesocket(client);
+        closesocket(server);
+        CloseHandle(port);
+        return;
+    }
+    events = get_notify(port, 0, 1);
+    ok(!events, "got events %#x\n", events);
+
+    ret = send(client, "data", 4, 0);
+    ok(ret == 4, "got %ld\n", ret);
+
+    events = get_notify(port, 1000, 1);
+    ok(events == SOCK_NOTIFY_EVENT_IN, "got events %#x\n", events);
+
+    /* Level-triggered: the data is still there, so it fires again. */
+    events = get_notify(port, 1000, 1);
+    ok(events == SOCK_NOTIFY_EVENT_IN, "got events %#x\n", events);
+
+    /* Draining the data stops it. */
+    ret = recv(server, buffer, sizeof(buffer), 0);
+    ok(ret == 4, "got %ld\n", ret);
+    events = get_notify(port, 100, 1);
+    ok(!events, "got events %#x\n", events);
+
+    /* Disable: data arrives, but no notification. */
+    register_notify(port, server, 1, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_DISABLE,
+            0, ERROR_SUCCESS);
+    ret = send(client, "data", 4, 0);
+    ok(ret == 4, "got %ld\n", ret);
+    events = get_notify(port, 100, 1);
+    ok(!events, "got events %#x\n", events);
+
+    /* Re-enable as one-shot: pending data fires once, then it is disarmed.
+     * The key is fixed when the entry is created, so it stays 1. */
+    register_notify(port, server, 2, SOCK_NOTIFY_REGISTER_EVENT_IN, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_ONESHOT, ERROR_SUCCESS);
+    events = get_notify(port, 1000, 1);
+    ok(events == SOCK_NOTIFY_EVENT_IN, "got events %#x\n", events);
+    events = get_notify(port, 100, 1);
+    ok(!events, "got events %#x\n", events);
+    ret = recv(server, buffer, sizeof(buffer), 0);
+    ok(ret == 4, "got %ld\n", ret);
+
+    /* Register and dequeue in one call: a connected socket is writable, so
+     * level-triggered OUT fires right away. */
+    init_notify_reg(&regs[0], client, 3, SOCK_NOTIFY_REGISTER_EVENT_OUT, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_ONESHOT);
+    count = 0xdeadbeef;
+    memset(entries, 0xcc, sizeof(entries));
+    ret = pProcessSocketNotifications(port, 1, regs, 1000, ARRAY_SIZE(entries), entries, &count);
+    ok(!ret, "got %lu\n", ret);
+    ok(!regs[0].registrationResult, "got %lu\n", regs[0].registrationResult);
+    ok(count == 1, "got count %u\n", count);
+    ok(entries[0].lpCompletionKey == 3, "got key %#Ix\n", entries[0].lpCompletionKey);
+    ok(entries[0].dwNumberOfBytesTransferred == SOCK_NOTIFY_EVENT_OUT,
+            "got events %#lx\n", entries[0].dwNumberOfBytesTransferred);
+
+    /* Hangup: closing the peer reports HANGUP (IN may be set too). */
+    register_notify(port, server, 4, SOCK_NOTIFY_REGISTER_EVENT_HANGUP, SOCK_NOTIFY_OP_ENABLE,
+            SOCK_NOTIFY_TRIGGER_LEVEL | SOCK_NOTIFY_TRIGGER_ONESHOT, ERROR_SUCCESS);
+    events = get_notify(port, 100, 1);
+    ok(!events, "got events %#x\n", events);
+    closesocket(client);
+    events = get_notify(port, 1000, 1);
+    ok(events & SOCK_NOTIFY_EVENT_HANGUP, "got events %#x\n", events);
+
+    /* Remove queues a final REMOVE notification, with the entry's key. */
+    register_notify(port, server, 5, 0, SOCK_NOTIFY_OP_REMOVE, 0, ERROR_SUCCESS);
+    events = get_notify(port, 1000, 1);
+    ok(events == SOCK_NOTIFY_EVENT_REMOVE, "got events %#x\n", events);
+    events = get_notify(port, 100, 1);
+    ok(!events, "got events %#x\n", events);
+
+    /* Removing again succeeds. */
+    init_notify_reg(&regs[0], server, 5, 0, SOCK_NOTIFY_OP_REMOVE, 0);
+    ret = pProcessSocketNotifications(port, 1, regs, 0, 0, NULL, NULL);
+    ok(!ret, "got %lu\n", ret);
+    ok(!regs[0].registrationResult, "got %lu\n", regs[0].registrationResult);
+
+    closesocket(server);
+    CloseHandle(port);
+}
+
 static void test_WSAPoll(void)
 {
     const struct sockaddr_in bind_addr = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
@@ -15665,6 +15862,7 @@ START_TEST( sock )
     test_WSASendTo();
     test_WSARecv();
     test_WSAPoll();
+    test_ProcessSocketNotifications();
     test_write_watch();
 
     test_events();
