@@ -18807,6 +18807,255 @@ static void test_svg_element(BOOL d3d11)
     release_test_context(&ctx);
 }
 
+/* Elements that are valid SVG, but are not supported by D2D. */
+static const WCHAR *unsupported_svg_tags[] =
+{
+    L"a", L"altGlyph", L"altGlyphDef", L"altGlyphItem", L"animate",
+    L"animateColor", L"animateMotion", L"animateTransform",
+    L"color-profile", L"cursor",
+    L"feBlend", L"feColorMatrix", L"feComponentTransfer", L"feComposite",
+    L"feConvolveMatrix", L"feDiffuseLighting", L"feDisplacementMap",
+    L"feDistantLight", L"feFlood", L"feFuncA", L"feFuncB", L"feFuncG",
+    L"feFuncR", L"feGaussianBlur", L"feImage", L"feMerge", L"feMergeNode",
+    L"feMorphology", L"feOffset", L"fePointLight", L"feSpecularLighting",
+    L"feSpotLight", L"feTile", L"feTurbulence",
+    L"filter", L"font", L"font-face", L"font-face-format",
+    L"font-face-name", L"font-face-src", L"font-face-uri", L"foreignObject",
+    L"glyph", L"glyphRef", L"hkern",
+    L"marker", L"mask", L"metadata", L"missing-glyph", L"mpath",
+    L"pattern", L"script", L"set", L"style", L"switch", L"symbol",
+    L"text", L"textPath", L"tref", L"tspan", L"view", L"vkern",
+};
+
+static const struct
+{
+    const WCHAR *tag;
+    const WCHAR *host_tag;
+}
+svg_elements[] =
+{
+    /* descriptive elements */
+    {L"desc"}, {L"title"},
+
+    /* shapes and references */
+    {L"circle"}, {L"ellipse"},
+    {L"line"}, {L"path"},
+    {L"polygon"}, {L"polyline"},
+    {L"rect"}, {L"use"},
+
+    /* raster images */
+    {L"image"},
+
+    /* gradient stops */
+    {L"stop", L"linearGradient"},
+
+    /* gradients */
+    {L"linearGradient"}, {L"radialGradient"},
+
+    /* clipping paths */
+    {L"clipPath"},
+
+    /* containers */
+    {L"svg"}, {L"defs"},
+    {L"g"},
+};
+
+static BOOL svg_tag_is_descriptive(const WCHAR *tag)
+{
+    return !wcscmp(tag, L"desc")
+        || !wcscmp(tag, L"title");
+}
+
+static BOOL svg_tag_is_shape(const WCHAR *tag)
+{
+    return !wcscmp(tag, L"circle")
+        || !wcscmp(tag, L"ellipse")
+        || !wcscmp(tag, L"line")
+        || !wcscmp(tag, L"path")
+        || !wcscmp(tag, L"polygon")
+        || !wcscmp(tag, L"polyline")
+        || !wcscmp(tag, L"rect")
+        || !wcscmp(tag, L"use");
+}
+
+static BOOL svg_tag_is_gradient(const WCHAR *tag)
+{
+    return !wcscmp(tag, L"linearGradient")
+        || !wcscmp(tag, L"radialGradient");
+}
+
+static BOOL svg_tag_is_container(const WCHAR *tag)
+{
+    return !wcscmp(tag, L"svg")
+        || !wcscmp(tag, L"defs")
+        || !wcscmp(tag, L"g");
+}
+
+static BOOL svg_can_contain(const WCHAR *parent_tag, const WCHAR *child_tag)
+{
+    if (svg_tag_is_descriptive(parent_tag))
+        return FALSE;
+    if (svg_tag_is_descriptive(child_tag))
+        return TRUE;
+    if (!wcscmp(child_tag, L"stop"))
+        return svg_tag_is_gradient(parent_tag);
+    if (!wcscmp(parent_tag, L"clipPath"))
+        return svg_tag_is_shape(child_tag);
+    return svg_tag_is_container(parent_tag);
+}
+
+static void test_svg_element_create_child(BOOL d3d11)
+{
+    struct d2d1_test_context ctx;
+    ID2D1SvgDocument *document;
+    ID2D1SvgElement *root;
+    ID2D1SvgElement *host, *parent, *child;
+    ID2D1SvgElement *elem;
+    HRESULT hr, expected_hr;
+    D2D1_SIZE_F vp_size;
+    unsigned int i, j;
+    WCHAR name[16];
+    ULONG refcount;
+    BOOL valid;
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    if (!ctx.context5)
+    {
+        win_skip("SVG document is not supported.\n");
+        release_test_context(&ctx);
+        return;
+    }
+
+    set_size_f(&vp_size, 800.0f, 600.0f);
+    document = NULL;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!document, "Got unexpected document %p.\n", document);
+    root = NULL;
+    ID2D1SvgDocument_GetRoot(document, &root);
+    todo_wine ok(!!root, "Got unexpected root %p.\n", root);
+    if (!root)
+    {
+        ID2D1SvgDocument_Release(document);
+        release_test_context(&ctx);
+        return;
+    }
+
+    /* Check each parent -> child combination over supported SVG elements. */
+    for (i = 0; i < ARRAY_SIZE(svg_elements); ++i)
+    {
+        winetest_push_context("%s", debugstr_w(svg_elements[i].tag));
+        host = root;
+        if (svg_elements[i].host_tag)
+        {
+            /* Create an intermediate element when 'parent' cannot be a direct child of root. */
+            host = NULL;
+            hr = ID2D1SvgElement_CreateChild(root, svg_elements[i].host_tag, &host);
+            ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+            ok(!!host, "Got unexpected child %p.\n", host);
+        }
+        parent = NULL;
+        hr = ID2D1SvgElement_CreateChild(host, svg_elements[i].tag, &parent);
+        ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+        ok(!!parent, "Got unexpected child %p.\n", parent);
+
+        hr = ID2D1SvgElement_GetTagName(parent, name, ARRAY_SIZE(name));
+        ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+        ok(!wcscmp(name, svg_elements[i].tag), "Got unexpected tag name %s.\n", debugstr_w(name));
+
+        for (j = 0; j < ARRAY_SIZE(svg_elements); ++j)
+        {
+            winetest_push_context("%s", debugstr_w(svg_elements[j].tag));
+            valid = svg_can_contain(svg_elements[i].tag, svg_elements[j].tag);
+            expected_hr = valid ? S_OK : E_INVALIDARG;
+            child = valid ? NULL : (void *)0xdeadbeef;
+            hr = ID2D1SvgElement_CreateChild(parent, svg_elements[j].tag, &child);
+            ok(hr == expected_hr, "Got unexpected hr %#lx.\n", hr);
+            ok(valid ? !!child : !child, "Got unexpected child %p.\n", child);
+            if (child)
+            {
+                hr = ID2D1SvgElement_RemoveChild(parent, child);
+                ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+                ID2D1SvgElement_Release(child);
+            }
+            winetest_pop_context();
+        }
+
+        hr = ID2D1SvgElement_RemoveChild(host, parent);
+        ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+        ID2D1SvgElement_Release(parent);
+        if (host != root)
+        {
+            hr = ID2D1SvgElement_RemoveChild(root, host);
+            ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+            ID2D1SvgElement_Release(host);
+        }
+        winetest_pop_context();
+    }
+
+    /* Check creating SVG elements with valid but unsupported tags. */
+    for (i = 0; i < ARRAY_SIZE(unsupported_svg_tags); ++i)
+    {
+        child = (void *)0xdeadbeef;
+        hr = ID2D1SvgElement_CreateChild(root, unsupported_svg_tags[i], &child);
+        winetest_push_context("%s", debugstr_w(unsupported_svg_tags[i]));
+        ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+        ok(!child, "Got unexpected child %p.\n", child);
+        winetest_pop_context();
+    }
+
+    /* Check creating SVG element with invalid tag. */
+    child = (void *)0xdeadbeef;
+    hr = ID2D1SvgElement_CreateChild(root, L"bogus", &child);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!child, "Got unexpected child %p.\n", child);
+    /* Tag names are case-sensitive. */
+    child = (void *)0xdeadbeef;
+    hr = ID2D1SvgElement_CreateChild(root, L"RECT", &child);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!child, "Got unexpected child %p.\n", child);
+
+    /* A held child keeps its detached, released parent alive. */
+    parent = NULL;
+    hr = ID2D1SvgElement_CreateChild(root, L"linearGradient", &parent);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!parent, "Got unexpected child %p.\n", parent);
+    child = NULL;
+    hr = ID2D1SvgElement_CreateChild(parent, L"stop", &child);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!child, "Got unexpected child %p.\n", child);
+    elem = NULL;
+    ID2D1SvgElement_GetParent(child, &elem);
+    ok(elem == parent, "Got unexpected parent %p.\n", elem);
+    ID2D1SvgElement_Release(elem);
+    hr = ID2D1SvgElement_RemoveChild(root, parent);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    elem = (void *)0xdeadbeef;
+    ID2D1SvgElement_GetParent(parent, &elem);
+    ok(!elem, "Got unexpected parent %p.\n", elem);
+    ID2D1SvgElement_Release(parent);
+    parent = NULL;
+    ID2D1SvgElement_GetParent(child, &parent);
+    ok(!!parent, "Got unexpected parent %p.\n", parent);
+    /* Removing the child releases its hold on the parent. */
+    hr = ID2D1SvgElement_RemoveChild(parent, child);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    elem = (void *)0xdeadbeef;
+    ID2D1SvgElement_GetParent(child, &elem);
+    ok(!elem, "Got unexpected parent %p.\n", elem);
+    hr = ID2D1SvgElement_RemoveChild(root, parent);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ID2D1SvgElement_Release(child);
+    refcount = ID2D1SvgElement_Release(parent);
+    ok(refcount == 0, "Got unexpected refcount %lu.\n", refcount);
+
+    ID2D1SvgElement_Release(root);
+    ID2D1SvgDocument_Release(document);
+    release_test_context(&ctx);
+}
+
 START_TEST(d2d1)
 {
     HMODULE d2d1_dll = GetModuleHandleA("d2d1.dll");
@@ -18939,6 +19188,7 @@ START_TEST(d2d1)
     queue_test(test_sprite_batch);
     queue_d3d10_test(test_svg_document);
     queue_d3d10_test(test_svg_element);
+    queue_d3d10_test(test_svg_element_create_child);
 
     run_queued_tests();
 }
