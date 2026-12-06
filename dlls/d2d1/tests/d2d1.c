@@ -18568,9 +18568,13 @@ static void test_sprite_batch(BOOL d3d11)
 static void test_svg_document(BOOL d3d11)
 {
     struct d2d1_test_context ctx;
-    ID2D1SvgDocument *document;
+    ID2D1SvgDocument *document, *document2;
+    ID2D1SvgDocument *doc;
+    ID2D1SvgElement *root, *root2;
+    ID2D1SvgElement *elem;
     ID2D1Factory *factory;
     D2D1_SIZE_F vp_size;
+    ULONG refcount;
     HRESULT hr;
 
     if (!init_test_context(&ctx, d3d11))
@@ -18634,7 +18638,99 @@ static void test_svg_document(BOOL d3d11)
     ok(vp_size.width == 400.0f && vp_size.height == 300.0f,
             "Got unexpected size {%f, %f}.\n", vp_size.width, vp_size.height);
 
+    root = NULL;
+    ID2D1SvgDocument_GetRoot(document, &root);
+    todo_wine ok(!!root, "Got unexpected root %p.\n", root);
+    if (!root)
+    {
+        ID2D1SvgDocument_Release(document);
+        release_test_context(&ctx);
+        return;
+    }
+    doc = NULL;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(doc == document, "Got unexpected document %p.\n", doc);
+    ID2D1SvgDocument_Release(doc);
+
+    ID2D1SvgElement_Release(root);
+    root = NULL;
+    ID2D1SvgDocument_GetRoot(document, &root);
+    ok(!!root, "Got unexpected root %p.\n", root);
+    doc = NULL;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(doc == document, "Got unexpected document %p.\n", doc);
+    ID2D1SvgDocument_Release(doc);
+
+    /* Setting the current root is a no-op. */
+    hr = ID2D1SvgDocument_SetRoot(document, root);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    elem = NULL;
+    ID2D1SvgDocument_GetRoot(document, &elem);
+    ok(elem == root, "Got unexpected root %p.\n", elem);
+    ID2D1SvgElement_Release(elem);
+
+    /* Test replacing and restoring root element of document. */
+    hr = ID2D1SvgDocument_SetRoot(document, NULL);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    elem = (void *)0xdeadbeef;
+    ID2D1SvgDocument_GetRoot(document, &elem);
+    ok(!elem, "Got unexpected root element %p.\n", elem);
+    doc = (void *)0xdeadbeef;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(!doc, "Got unexpected document %p.\n", doc);
+    hr = ID2D1SvgDocument_SetRoot(document, root);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    doc = NULL;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(doc == document, "Got unexpected document %p.\n", doc);
+    ID2D1SvgDocument_Release(doc);
+    elem = NULL;
+    ID2D1SvgDocument_GetRoot(document, &elem);
+    ok(root == elem, "Got unexpected root element %p.\n", elem);
+    ID2D1SvgElement_Release(elem);
+
+    /* Tests with a second document. */
+    set_size_f(&vp_size, 800.0f, 600.0f);
+    document2 = NULL;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document2);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!document2, "Got unexpected document %p.\n", document2);
+    root2 = NULL;
+    ID2D1SvgDocument_GetRoot(document2, &root2);
+    ok(!!root2, "Got unexpected root %p.\n", root2);
+    hr = ID2D1SvgDocument_SetRoot(document, root2);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    doc = (void *)0xdeadbeef;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(!doc, "Got unexpected document %p.\n", doc);
+    doc = NULL;
+    ID2D1SvgElement_GetDocument(root2, &doc);
+    ok(doc == document, "Got unexpected document %p.\n", doc);
+    ID2D1SvgDocument_Release(doc);
+    elem = NULL;
+    ID2D1SvgDocument_GetRoot(document, &elem);
+    ok(elem == root2, "Got unexpected root %p.\n", elem);
+    ID2D1SvgElement_Release(elem);
+    elem = (void *)0xdeadbeef;
+    ID2D1SvgDocument_GetRoot(document2, &elem);
+    ok(!elem, "Got unexpected root %p.\n", elem);
+    ID2D1SvgDocument_Release(document2);
+    ID2D1SvgElement_Release(root);
+    root = root2;
+
+    /* A held root keeps its released document alive. */
     ID2D1SvgDocument_Release(document);
+    doc = NULL;
+    ID2D1SvgElement_GetDocument(root, &doc);
+    ok(!!doc, "Got unexpected document %p.\n", doc);
+    elem = NULL;
+    ID2D1SvgDocument_GetRoot(doc, &elem);
+    ok(elem == root, "Got unexpected root %p.\n", elem);
+    ID2D1SvgElement_Release(elem);
+    ID2D1SvgElement_Release(root);
+    refcount = ID2D1SvgDocument_Release(doc);
+    ok(refcount == 0, "Got unexpected refcount %lu.\n", refcount);
+
     release_test_context(&ctx);
 }
 
