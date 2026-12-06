@@ -18734,6 +18734,79 @@ static void test_svg_document(BOOL d3d11)
     release_test_context(&ctx);
 }
 
+static void test_svg_element(BOOL d3d11)
+{
+    struct d2d1_test_context ctx;
+    ID2D1SvgDocument *document;
+    ID2D1SvgElement *root;
+    ID2D1Factory *factory;
+    D2D1_SIZE_F vp_size;
+    WCHAR name[16];
+    UINT32 count;
+    HRESULT hr;
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    if (!ctx.context5)
+    {
+        win_skip("SVG document is not supported.\n");
+        release_test_context(&ctx);
+        return;
+    }
+
+    set_size_f(&vp_size, 800.0f, 600.0f);
+    document = NULL;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!document, "Got unexpected document %p.\n", document);
+    root = NULL;
+    ID2D1SvgDocument_GetRoot(document, &root);
+    todo_wine ok(!!root, "Got unexpected root %p.\n", root);
+    if (!root)
+    {
+        ID2D1SvgDocument_Release(document);
+        release_test_context(&ctx);
+        return;
+    }
+
+    check_interface(root, &IID_IUnknown, TRUE);
+    check_interface(root, &IID_ID2D1Resource, TRUE);
+    check_interface(root, &IID_ID2D1SvgElement, TRUE);
+
+    factory = NULL;
+    ID2D1SvgElement_GetFactory(root, &factory);
+    ok(factory == ctx.factory, "Got unexpected factory %p, expected %p.\n", factory, ctx.factory);
+    ID2D1Factory_Release(factory);
+
+    count = ID2D1SvgElement_GetTagNameLength(root);
+    ok(count == 3, "Got unexpected tag name length %u.\n", count);
+    /* If count is >= tag name length + 1, successfully get tag name. */
+    wcscpy(name, L"xxxxx");
+    hr = ID2D1SvgElement_GetTagName(root, name, count + 1);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(name, L"svg"), "Got unexpected tag name %s.\n", debugstr_w(name));
+    /* If count is > 0 and < tag name length + 1, get partial tag name and set
+     * insufficient-buffer error. */
+    wcscpy(name, L"xxxxx");
+    hr = ID2D1SvgElement_GetTagName(root, name, count);
+    ok(hr == D2DERR_INSUFFICIENT_BUFFER, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(name, L"sv"), "Got unexpected tag name %s.\n", debugstr_w(name));
+    wcscpy(name, L"xxxxx");
+    hr = ID2D1SvgElement_GetTagName(root, name, 1);
+    ok(hr == D2DERR_INSUFFICIENT_BUFFER, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(name, L""), "Got unexpected tag name %s.\n", debugstr_w(name));
+    wcscpy(name, L"xxxxx");
+    /* If count = 0, set invalid-arg error and don't touch buffer. */
+    hr = ID2D1SvgElement_GetTagName(root, name, 0);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(name, L"xxxxx"), "Got unexpected tag name %s.\n", debugstr_w(name));
+
+    ID2D1SvgElement_Release(root);
+    ID2D1SvgDocument_Release(document);
+    release_test_context(&ctx);
+}
+
 START_TEST(d2d1)
 {
     HMODULE d2d1_dll = GetModuleHandleA("d2d1.dll");
@@ -18865,6 +18938,7 @@ START_TEST(d2d1)
     queue_d3d10_test(test_glyph_run_world_bounds);
     queue_test(test_sprite_batch);
     queue_d3d10_test(test_svg_document);
+    queue_d3d10_test(test_svg_element);
 
     run_queued_tests();
 }
