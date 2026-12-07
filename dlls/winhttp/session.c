@@ -370,6 +370,18 @@ static BOOL session_set_option( struct object_header *hdr, DWORD option, void *b
         return TRUE;
     }
 
+    case WINHTTP_OPTION_AUTOLOGON_POLICY:
+    {
+        if (buflen != sizeof(hdr->logon_policy))
+        {
+            SetLastError( ERROR_INSUFFICIENT_BUFFER );
+            return FALSE;
+        }
+        hdr->logon_policy = *(DWORD *)buffer;
+        TRACE( "logon_policy %#lx\n", hdr->logon_policy );
+        return TRUE;
+    }
+
     default:
         FIXME( "unimplemented option %lu\n", option );
         SetLastError( ERROR_WINHTTP_INVALID_OPTION );
@@ -713,6 +725,7 @@ HINTERNET WINAPI WinHttpConnect( HINTERNET hsession, const WCHAR *server, INTERN
     connect->hdr.context = session->hdr.context;
     connect->hdr.redirect_policy = session->hdr.redirect_policy;
     connect->hdr.decompression = session->hdr.decompression;
+    connect->hdr.logon_policy = session->hdr.logon_policy;
 
     addref_object( &session->hdr );
     connect->session = session;
@@ -1517,6 +1530,7 @@ HINTERNET WINAPI WinHttpOpenRequest( HINTERNET hconnect, const WCHAR *verb, cons
     request->hdr.context = connect->hdr.context;
     request->hdr.redirect_policy = connect->hdr.redirect_policy;
     request->hdr.decompression = connect->hdr.decompression;
+    request->hdr.logon_policy = connect->hdr.logon_policy;
     init_queue( &request->queue );
 
     addref_object( &connect->hdr );
