@@ -1536,7 +1536,7 @@ static void adapter_vk_destroy_rendertarget_view(struct wined3d_rendertarget_vie
     for (i = view_vk->view_count - 1; i; --i)
     {
         wined3d_view_vk_destroy(resource->device, NULL, &view_vk->vk_image_view[i],
-                NULL, NULL, NULL, &view_vk->command_buffer_id, view_vk);
+                NULL, NULL, NULL, &view_vk->command_buffer_id, NULL);
     }
     wined3d_view_vk_destroy(resource->device, NULL, &view_vk->vk_image_view[0],
             NULL, NULL, NULL, &view_vk->command_buffer_id, view_vk);
