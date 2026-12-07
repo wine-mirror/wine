@@ -842,11 +842,28 @@ static size_t convert_get_raw_length(struct input_buffer *buffer)
     {
         if (buffer->code_page == CP_UTF8)
         {
-            /* Incomplete single byte char, look for a start byte of multibyte char. */
+            /* Not a single-byte case. */
             if (raw->data[size-1] & 0x80)
             {
-                while (--size && !(raw->data[size] & 0xc0))
-                    ;
+                /* Leading byte 11xxxxxx, skip one. */
+                if ((raw->data[size-1] & 0xc0) == 0xc0)
+                {
+                    --size;
+                }
+                /* One of continuation bytes 10xxxxxx. */
+                else if ((raw->data[size-1] & 0xc0) == 0x80)
+                {
+                    /* Second byte of 3 or 4 byte sequence, skip two. */
+                    if (size >= 2 && ((raw->data[size-2] & 0xe0) == 0xe0))
+                    {
+                        size -= 2;
+                    }
+                    /* Third byte of 4 byte sequence, skip three. */
+                    else if (size >= 3 && ((raw->data[size-3] & 0xf0) == 0xf0))
+                    {
+                        size -= 3;
+                    }
+                }
             }
         }
         else if (is_mb_codepage(buffer->code_page))
