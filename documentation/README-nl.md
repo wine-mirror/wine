@@ -1,7 +1,7 @@
 ## INTRODUCTIE
 
 Wine is een programma wat het mogelijk maakt om Microsoft Windows
-programma's (waaronder uitvoerbare DOS, Windows 3.x, Win32 en Win64
+programma's (waaronder uitvoerbare Windows 3.x, Win32 en Win64
 bestanden) op Unix uit te voeren. Het bestaat uit een programma-
 lader die het Microsoft Windows binaire bestand laadt en uitvoert.
 Een bibliotheek (Winelib genaamd) die de Windows API aanroepen laat

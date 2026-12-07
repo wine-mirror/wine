@@ -1,6 +1,6 @@
 ## 소개
 
-Wine은 Microsoft Windows 프로그램(DOS, Windows 3.x, Win32 및 Win64 실행
+Wine은 Microsoft Windows 프로그램(Windows 3.x, Win32 및 Win64 실행
 파일 포함)을 유닉스 상에서 실행할 수 있게 해 주는 프로그램입니다.  Wine은
 Microsoft Windows 바이너리를 로드하고 실행하는 프로그램 로더와 Unix, X11
 또는 Mac API를 써서 Windows API를 구현한 라이브러리(Winelib)로 이루어져

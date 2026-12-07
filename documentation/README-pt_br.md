@@ -1,7 +1,7 @@
 ## INTRODUÇÃO
 
 Wine é um programa que permite executar programas Microsoft Windows
-(incluindo executáveis DOS, Windows 3.x, Win32 e Win64) no Unix.
+(incluindo executáveis Windows 3.x, Win32 e Win64) no Unix.
 Constituído de um programa carregador (loader) que carrega e executa
 um binário Microsoft Windows, e uma biblioteca (chamada Winelib) que
 implementa chamadas da API do Windows usando os equivalentes do Unix

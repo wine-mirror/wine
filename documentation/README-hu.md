@@ -1,7 +1,7 @@
 ## BEVEZETÉS
 
 A Wine egy program amivel lehetõség nyílik a Microsoft Windows
-programok futtatására (beleértve a  DOS, Windows 3.x és Win32
+programok futtatására (beleértve a Windows 3.x és Win32
 futtatható állományokat) Unix alatt.  Tartalmaz egy program betöltõt,
 ami betölt és futtat egy Microsoft Windows binárist, és egy
 függvénykönyvtárat (nevén Winelib), ami implementálja a Windows

@@ -1,6 +1,6 @@
 ## 简介
 
-Wine 是能够使 Microsoft Windows 程序（包括 DOS、Windows 3.x、Win32
+Wine 是能够使 Microsoft Windows 程序（包括 Windows 3.x、Win32
 以及 Win64 可执行程序）在 Unix 上运行的应用程序。
 它包含一个用来加载并执行 Microsoft Windows 二进制程序的程序加载器，
 以及一个使用 Unix 或 X11 的等价功能实现 Windows API 调用的函数库

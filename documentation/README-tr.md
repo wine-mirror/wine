@@ -1,6 +1,6 @@
 ## GİRİŞ
 
-Wine Microsoft Windows uygulamalarını (DOS, Windows 3.x ve Win32
+Wine Microsoft Windows uygulamalarını (Windows 3.x ve Win32
 uygulamaları dahil) Unix uyumlu sistemler üzerinde çalıştırmanıza izin
 veren bir programdır. Microsoft Windows çalıştırılabilir dosyalarını
 yükleyip çalıştıran bir program yükleyici ve Windows API çağrılarını Unix

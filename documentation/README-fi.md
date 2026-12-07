@@ -1,6 +1,6 @@
 ## JOHDANTO
 
-Wine on ohjelma, jonka avulla Windows-ohjelmia (mukaan luettuna DOS-,
+Wine on ohjelma, jonka avulla Windows-ohjelmia (mukaan luettuna
 Windows 3.x, Win32 ja Win64 -ohjelmat) voi ajaa Unix-järjestelmissä.
 Wine koostuu ohjelmanlataajasta, joka lataa ja käynnistää Windowsin
 ohjelmatiedostoja, sekä kirjastosta nimeltä Winelib, joka toteuttaa

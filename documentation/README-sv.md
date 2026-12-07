@@ -1,7 +1,7 @@
 ## INLEDNING
 
 Wine är ett program som gör det möjligt att köra Windows-program
-(inkluderat DOS, Windows 3.x, Win32 och Win64) i Unix. Det består av en
+(inkluderat Windows 3.x, Win32 och Win64) i Unix. Det består av en
 programstartare som startar och kör Windows-programfiler, samt ett
 bibliotek (kallat Winelib) som implementerar Windows API-anrop med hjälp
 av motsvarande Unix-, X11- eller Mac-anrop. Biblioteket kan också användas
