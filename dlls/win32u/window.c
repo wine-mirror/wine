@@ -1354,6 +1354,12 @@ static LONG_PTR get_window_long_size( HWND hwnd, INT offset, UINT size, BOOL ans
     LONG_PTR retval = 0;
     WND *win;
 
+    /* some builtin window classes allow manipulating their private state, probably for compatibility */
+    switch (get_window_fnid( hwnd ))
+    {
+    case MAKE_FNID(NTUSER_WNDPROC_BUTTON): if (size == 2) internal = TRUE; break;
+    }
+
     switch (offset)
     {
     default:
@@ -1569,6 +1575,12 @@ static LONG_PTR set_window_long_internal( HWND hwnd, INT offset, UINT size,
     WND *win;
 
     TRACE( "%p %d %lx %c\n", hwnd, offset, newval, ansi ? 'A' : 'W' );
+
+    /* some builtin window classes allow manipulating their private state, probably for compatibility */
+    switch (get_window_fnid( hwnd ))
+    {
+    case MAKE_FNID(NTUSER_WNDPROC_BUTTON): if (size == 2) internal = TRUE; break;
+    }
 
     if (is_broadcast(hwnd))
     {

@@ -2770,16 +2770,16 @@ static void test_builtin_classes(void)
     todo_wine ok( ret == 8, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowWord( hwnd, 0 );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
     ok( ret == 0, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = SetWindowWord( hwnd, 0, 0xdead );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
     ok( ret == 0, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowWord( hwnd, 0 );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
-    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdead, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowLongA( hwnd, 0 );
     ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
@@ -2795,23 +2795,23 @@ static void test_builtin_classes(void)
 
     /* (Set|Get)WindowWord may be used to change the button internal state */
     ret = SendMessageW( hwnd, BM_GETCHECK, 0, 0 );
-    todo_wine ok( ret == 1, "got %#x\n", ret );
+    ok( ret == 1, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowWord( hwnd, 0 );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
-    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdead, "got %#x\n", ret );
     ret = SendMessageW( hwnd, BM_SETCHECK, BST_CHECKED, 0 );
     ok( ret == 0, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowWord( hwnd, 0 );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
-    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdead, "got %#x\n", ret );
     ret = SendMessageW( hwnd, BM_SETCHECK, BST_UNCHECKED, 0 );
     ok( ret == 0, "got %#x\n", ret );
     SetLastError( 0xdeadbeef );
     ret = GetWindowWord( hwnd, 0 );
-    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
-    todo_wine ok( ret == 0xdeac, "got %#x\n", ret );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdeac, "got %#x\n", ret );
 
     DestroyWindow( hwnd );
 
