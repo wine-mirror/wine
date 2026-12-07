@@ -2693,6 +2693,202 @@ static void test_RealGetWindowClass_process( HWND hwnd, const char *expect, BOOL
     check_real_class_name( hwnd, expect, todo );
 }
 
+static void test_builtin_classes(void)
+{
+    static const struct test
+    {
+        const WCHAR *name;
+        BOOL todo_error;
+    } tests[] =
+    {
+        { .name = L"ScrollBar" },
+        { .name = L"#32768" },
+        { .name = L"#32769", .todo_error = TRUE },
+        { .name = L"#32772", .todo_error = TRUE },
+        { .name = L"ComboBox" },
+        { .name = L"ComboLBox" },
+        { .name = L"ListBox" },
+        { .name = L"Static" },
+    };
+    HWND parent, hwnd;
+    WNDCLASSW wc;
+    UINT ret;
+
+    parent = CreateWindowW( L"static", NULL, WS_OVERLAPPEDWINDOW, 0, 0, 100, 100, 0, 0, 0, 0 );
+    ok( !!parent, "got %p\n", parent );
+
+    for (UINT i = 0; i < ARRAY_SIZE(tests); i++)
+    {
+        const struct test *test = tests + i;
+        winetest_push_context( "%s", debugstr_w( test->name ) );
+
+        hwnd = CreateWindowW( test->name, L"test", WS_CHILD, 0, 0, 50, 50, parent, 0, 0, NULL );
+        ok( !!hwnd, "got %p\n", hwnd );
+
+        SetLastError( 0xdeadbeef );
+        ret = GetWindowWord( hwnd, 0 );
+        ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        ok( ret == 0, "got %#x\n", ret );
+        SetLastError( 0xdeadbeef );
+        ret = SetWindowWord( hwnd, 0, 0xdead );
+        todo_wine_if(test->todo_error) ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        todo_wine_if(test->todo_error) ok( ret == 0, "got %#x\n", ret );
+        SetLastError( 0xdeadbeef );
+        ret = GetWindowWord( hwnd, 0 );
+        ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        ok( ret == 0, "got %#x\n", ret );
+        SetLastError( 0xdeadbeef );
+        ret = GetWindowLongA( hwnd, 0 );
+        ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        ok( ret == 0, "got %#x\n", ret );
+        SetLastError( 0xdeadbeef );
+        ret = SetWindowLongA( hwnd, 0, 0xdeadbeef );
+        todo_wine_if(test->todo_error) ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        todo_wine_if(test->todo_error) ok( ret == 0, "got %#x\n", ret );
+        SetLastError( 0xdeadbeef );
+        ret = GetWindowLongA( hwnd, 0 );
+        ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+        ok( ret == 0, "got %#x\n", ret );
+
+        DestroyWindow( hwnd );
+
+        winetest_pop_context();
+    }
+
+    /* special cases wrt. (Get|Set)Window(Long|Word) */
+
+    GetClassInfoW( 0, L"Button", &wc );
+    ok( wc.cbClsExtra == 0, "got cbClsExtra %#x\n", wc.cbClsExtra );
+    todo_wine ok( wc.cbWndExtra == 8, "got cbWndExtra %#x\n", wc.cbWndExtra );
+
+    hwnd = CreateWindowW( L"Button", L"test", WS_CHILD | BS_CHECKBOX, 0, 0, 50, 50, parent, 0, 0, NULL );
+    ok( !!hwnd, "got %p\n", hwnd );
+
+    SetLastError( 0xdeadbeef );
+    ret = GetClassLongA( hwnd, GCL_CBWNDEXTRA );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 8, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowWord( hwnd, 0, 0xdead );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowLongA( hwnd, 0, 0xdeadbeef );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+
+    /* (Set|Get)WindowWord may be used to change the button internal state */
+    ret = SendMessageW( hwnd, BM_GETCHECK, 0, 0 );
+    todo_wine ok( ret == 1, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    ret = SendMessageW( hwnd, BM_SETCHECK, BST_CHECKED, 0 );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 0xdead, "got %#x\n", ret );
+    ret = SendMessageW( hwnd, BM_SETCHECK, BST_UNCHECKED, 0 );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 0xdeac, "got %#x\n", ret );
+
+    DestroyWindow( hwnd );
+
+
+    GetClassInfoW( 0, L"#32770", &wc );
+    ok( wc.cbClsExtra == 0, "got cbClsExtra %#x\n", wc.cbClsExtra );
+    ok( wc.cbWndExtra == 30, "got cbWndExtra %#x\n", wc.cbWndExtra );
+
+    hwnd = CreateWindowW( L"#32770", L"test", WS_CHILD, 0, 0, 50, 50, parent, 0, 0, NULL );
+    ok( !!hwnd, "got %p\n", hwnd );
+
+    SetLastError( 0xdeadbeef );
+    ret = GetClassLongA( hwnd, GCL_CBWNDEXTRA );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 30, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowWord( hwnd, 0, 0xdead );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    todo_wine ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdead, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowLongA( hwnd, 0, 0xdeadbeef );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdead, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    ok( ret == 0xdeadbeef, "got %#x\n", ret );
+
+    DestroyWindow( hwnd );
+
+
+    hwnd = CreateWindowW( L"Edit", L"test", WS_CHILD, 0, 0, 50, 50, parent, 0, 0, NULL );
+    ok( !!hwnd, "got %p\n", hwnd );
+
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowWord( hwnd, 0, 0xdead );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowWord( hwnd, 0 );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret != 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = SetWindowLongA( hwnd, 0, 0xdeadbeef );
+    ok( GetLastError() == ERROR_INVALID_INDEX, "got error %lu\n", GetLastError() );
+    ok( ret == 0, "got %#x\n", ret );
+    SetLastError( 0xdeadbeef );
+    ret = GetWindowLongA( hwnd, 0 );
+    todo_wine ok( GetLastError() == 0xdeadbeef, "got error %lu\n", GetLastError() );
+    todo_wine ok( ret != 0, "got %#x\n", ret );
+
+    DestroyWindow( hwnd );
+
+
+    DestroyWindow( parent );
+}
+
 START_TEST(class)
 {
     char **argv;
@@ -2733,6 +2929,7 @@ START_TEST(class)
     test_class_name();
     test_class_multithread();
     test_RealGetWindowClass();
+    test_builtin_classes();
 
     /* this test unregisters the Button class so it should be executed at the end */
     test_instances();
