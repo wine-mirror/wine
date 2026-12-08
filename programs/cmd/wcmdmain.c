@@ -688,10 +688,20 @@ RETURN_CODE WCMD_output_asis(const WCHAR *message)
         WCHAR *next = wcschr(ptr, L'\n');
         if (next)
         {
+            size_t fblen = wcslen(out_buffer);
+
             next++;
-            WCMD_output_unbuffered(out_buffer, -1, handle);
+            if (fblen + (next - ptr) <= ARRAY_SIZE(out_buffer))
+            {
+                memcpy(out_buffer + fblen, ptr, (next - ptr) * sizeof(WCHAR));
+                WCMD_output_unbuffered(out_buffer, fblen + (next - ptr), handle);
+            }
+            else
+            {
+                WCMD_output_unbuffered(out_buffer, -1, handle);
+                WCMD_output_unbuffered(ptr, next - ptr, handle);
+            }
             out_buffer[0] = L'\0';
-            WCMD_output_unbuffered(ptr, next - ptr, handle);
             if (paged_mode && ++line_count >= max_height - 1)
             {
                 line_count = 0;
