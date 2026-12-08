@@ -388,7 +388,7 @@ static inline void init_thread_structure( struct thread *thread )
 
     for (i = 0; i < MAX_INFLIGHT_FDS; i++)
         thread->inflight[i].server = thread->inflight[i].client = -1;
-    thread_clear_mach_ports( thread );
+    memset( thread->inflight_ports, 0, sizeof(thread->inflight_ports) );
 }
 
 static inline int is_thread_suspended( struct thread *thread )
