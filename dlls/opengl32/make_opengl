@@ -164,6 +164,7 @@ my %manual_win_thunks =
      "glDeleteSync" => 1,
      "glFenceSync" => 1,
      "glGetAttachedObjectsARB" => 1,
+     "glGetAttachedShaders" => 1,
      "glGetFramebufferAttachmentParameteriv" => 1,
      "glGetFramebufferAttachmentParameterivEXT" => 1,
      "glGetHandleARB" => 1,

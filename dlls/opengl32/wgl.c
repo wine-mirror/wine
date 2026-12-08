@@ -2930,7 +2930,7 @@ void WINAPI glGetAttachedObjectsARB( GLhandleARB container, GLsizei max_count, G
 
 void WINAPI glGetAttachedShaders( GLuint program, GLsizei max_count, GLsizei *count, GLuint *shaders )
 {
-    struct glGetAttachedShaders_params args = { .teb = NtCurrentTeb(), .maxCount = max_count, .count = count };
+    struct glGetAttachedShaders_params args = { .teb = NtCurrentTeb(), .maxCount = max_count, .count = count, .shaders = shaders };
     struct object_table *table;
     struct context *ctx;
     NTSTATUS status;
@@ -2939,16 +2939,19 @@ void WINAPI glGetAttachedShaders( GLuint program, GLsizei max_count, GLsizei *co
     TRACE( "program %d, max_count %d, count %p, shaders %p\n", program, max_count, count, shaders );
 
     args.program = *map_context_objects( OBJ_TYPE_SHADER, 1, &program );
+    if (!count && shaders) memset( shaders, 0, max_count * sizeof(*shaders) );
     if ((status = UNIX_CALL( glGetAttachedShaders, &args ))) WARN( "glGetAttachedShaders returned %#lx\n", status );
+    if (!shaders) return;
 
     if (!(ctx = context_from_handle( args.teb->glCurrentRC ))) return;
     if (!(table = get_object_table( ctx, OBJ_TYPE_SHADER, FALSE ))) return;
 
     AcquireSRWLockShared( &table->lock );
-    for (UINT i = 0; i < max_count; ++i)
+    for (UINT i = 0; i < (count ? *count : max_count); ++i)
     {
-        if (!shaders[i] || !(object = find_object_id( table->client_ids, shaders[i] ))) continue;
-        shaders[i] = *object;
+        if (!shaders[i]) continue;
+        object = find_object_id( table->client_ids, shaders[i] );
+        shaders[i] = object ? *object : 0;
     }
     ReleaseSRWLockShared( &table->lock );
 }
