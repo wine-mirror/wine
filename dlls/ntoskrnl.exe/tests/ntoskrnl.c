@@ -3664,7 +3664,7 @@ START_TEST(ntoskrnl)
     subtest("driver_pnp");
     test_pnp_driver(&ctx);
 
-    subtest("driver_pnp_tree");
+    subtest("driver_pnp2");
     test_pnp_tree_driver(&ctx);
 
 out:
