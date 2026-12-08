@@ -18569,6 +18569,7 @@ static void test_svg_document(BOOL d3d11)
 {
     struct d2d1_test_context ctx;
     ID2D1SvgDocument *document;
+    ID2D1Factory *factory;
     D2D1_SIZE_F vp_size;
     HRESULT hr;
 
@@ -18603,6 +18604,16 @@ static void test_svg_document(BOOL d3d11)
     {
         ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, NULL);
     }
+
+    check_interface(document, &IID_IUnknown, TRUE);
+    check_interface(document, &IID_ID2D1Resource, TRUE);
+    check_interface(document, &IID_ID2D1SvgDocument, TRUE);
+    check_interface(document, &IID_ID2D1SvgElement, FALSE);
+
+    factory = NULL;
+    ID2D1SvgDocument_GetFactory(document, &factory);
+    ok(factory == ctx.factory, "Got unexpected factory %p, expected %p.\n", factory, ctx.factory);
+    ID2D1Factory_Release(factory);
 
     /* Test init/get/set of viewport size. */
     set_size_f(&vp_size, 0.0f, 0.0f);
