@@ -2902,7 +2902,7 @@ GLhandleARB WINAPI glGetHandleARB( GLenum pname )
 
 void WINAPI glGetAttachedObjectsARB( GLhandleARB container, GLsizei max_count, GLsizei *count, GLhandleARB *obj )
 {
-    struct glGetAttachedObjectsARB_params args = { .teb = NtCurrentTeb(), .maxCount = max_count, .count = count };
+    struct glGetAttachedObjectsARB_params args = { .teb = NtCurrentTeb(), .maxCount = max_count, .count = count, .obj = obj };
     struct object_table *table;
     struct context *ctx;
     NTSTATUS status;
@@ -2911,16 +2911,19 @@ void WINAPI glGetAttachedObjectsARB( GLhandleARB container, GLsizei max_count, G
     TRACE( "container %d, max_count %d, count %p, obj %p\n", container, max_count, count, obj );
 
     args.containerObj = *map_context_objects( OBJ_TYPE_SHADER, 1, &container );
+    if (!count && obj) memset( obj, 0, max_count * sizeof(*obj) );
     if ((status = UNIX_CALL( glGetAttachedObjectsARB, &args ))) WARN( "glGetAttachedObjectsARB returned %#lx\n", status );
+    if (!obj) return;
 
     if (!(ctx = context_from_handle( args.teb->glCurrentRC ))) return;
     if (!(table = get_object_table( ctx, OBJ_TYPE_SHADER, FALSE ))) return;
 
     AcquireSRWLockShared( &table->lock );
-    for (UINT i = 0; i < max_count; ++i)
+    for (UINT i = 0; i < (count ? *count : max_count); ++i)
     {
-        if (!obj[i] || !(object = find_object_id( table->client_ids, obj[i] ))) continue;
-        obj[i] = *object;
+        if (!obj[i]) continue;
+        object = find_object_id( table->client_ids, obj[i] );
+        obj[i] = object ? *object : 0;
     }
     ReleaseSRWLockShared( &table->lock );
 }
