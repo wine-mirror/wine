@@ -1041,7 +1041,7 @@ void winstation_init(void)
         str.Length = str.MaximumLength = lstrlenW( str.Buffer ) * sizeof(WCHAR);
         InitializeObjectAttributes( &attr, &str, OBJ_CASE_INSENSITIVE | OBJ_OPENIF, handle, NULL );
 
-        handle = NtUserCreateDesktopEx( &attr, NULL, NULL, 0, STANDARD_RIGHTS_REQUIRED | DESKTOP_ALL_ACCESS, 0 );
+        handle = NtUserCreateDesktopEx( &attr, NULL, NULL, 0, MAXIMUM_ALLOWED, 0 );
         if (handle) NtUserSetThreadDesktop( handle );
     }
     NtClose( dir );
