@@ -9804,15 +9804,6 @@ static GLenum WINAPI glGetGraphicsResetStatusARB(void)
     return args.ret;
 }
 
-static GLhandleARB WINAPI glGetHandleARB( GLenum pname )
-{
-    struct glGetHandleARB_params args = { .teb = NtCurrentTeb(), .pname = pname };
-    NTSTATUS status;
-    TRACE( "pname %d\n", pname );
-    if ((status = UNIX_CALL( glGetHandleARB, &args ))) WARN( "glGetHandleARB returned %#lx\n", status );
-    return args.ret;
-}
-
 static void WINAPI glGetHistogram( GLenum target, GLboolean reset, GLenum format, GLenum type, void *values )
 {
     struct glGetHistogram_params args = { .teb = NtCurrentTeb(), .target = target, .reset = reset, .format = format, .type = type, .values = values };
