@@ -43,8 +43,6 @@ WINE_DEFAULT_DEBUG_CHANNEL(winhttp);
 
 #define DEFAULT_KEEP_ALIVE_TIMEOUT 30000
 
-#define ACTUAL_DEFAULT_RECEIVE_RESPONSE_TIMEOUT 21000
-
 /* return the size of data available to be read immediately */
 static DWORD query_data_stream( struct request *request, DWORD *size )
 {
@@ -1996,12 +1994,6 @@ static DWORD ensure_cred_handle( struct request *request )
     return ERROR_SUCCESS;
 }
 
-static int get_receive_response_timeout( struct request *request )
-{
-    if (request->receive_response_timeout == -1) return ACTUAL_DEFAULT_RECEIVE_RESPONSE_TIMEOUT;
-    return request->receive_response_timeout;
-}
-
 static DWORD open_connection( struct request *request )
 {
     BOOL is_secure = request->hdr.flags & WINHTTP_FLAG_SECURE;
@@ -2117,7 +2109,7 @@ static DWORD open_connection( struct request *request )
             return ret;
         }
         netconn_set_timeout( netconn, TRUE, request->send_timeout );
-        netconn_set_timeout( netconn, FALSE, get_receive_response_timeout( request ));
+        netconn_set_timeout( netconn, FALSE, request->receive_response_timeout );
 
         request->netconn = netconn;
 
@@ -2155,7 +2147,7 @@ static DWORD open_connection( struct request *request )
         TRACE("using connection %p\n", netconn);
 
         netconn_set_timeout( netconn, TRUE, request->send_timeout );
-        netconn_set_timeout( netconn, FALSE, get_receive_response_timeout( request ));
+        netconn_set_timeout( netconn, FALSE, request->receive_response_timeout );
         request->netconn = netconn;
     }
 
@@ -3274,7 +3266,7 @@ static DWORD receive_response( struct request *request )
     request->state = REQUEST_STATE_RECEIVING_RESPONSE;
     send_callback( &request->hdr, WINHTTP_CALLBACK_STATUS_RECEIVING_RESPONSE, NULL, 0 );
 
-    netconn_set_timeout( request->netconn, FALSE, get_receive_response_timeout( request ));
+    netconn_set_timeout( request->netconn, FALSE, request->receive_response_timeout );
     ret = read_reply( request );
 
     request->state = REQUEST_STATE_RESPONSE_RECEIVED;
