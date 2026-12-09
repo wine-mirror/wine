@@ -693,7 +693,7 @@ static void device_file_create( struct fd *fd, struct async *async, unsigned int
 
     memset( &params, 0, sizeof(params) );
     params.create.type = IRP_CALL_CREATE;
-    params.create.access = access;
+    params.create.access = map_obj_access( &file->obj, access );
     params.create.sharing = sharing;
     params.create.options = options;
     params.create.device = get_kernel_object_ptr( file->device->manager, &file->device->obj );

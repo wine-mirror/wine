@@ -1527,9 +1527,8 @@ static void test_create_params(void)
     ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
 
     file = CreateFileA("\\\\.\\WineTestDriver", GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
-    todo_wine ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
-    todo_wine ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
-    if (file != INVALID_HANDLE_VALUE) CloseHandle( file );
+    ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
+    ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
 
     file = CreateFileA("\\\\.\\WineTestDriver", FILE_WRITE_DATA, 0, NULL, OPEN_EXISTING, 0, NULL);
     ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
