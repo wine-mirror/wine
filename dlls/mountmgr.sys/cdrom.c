@@ -173,7 +173,7 @@ NTSTATUS cdrom_open( void *args )
     if (params->access & (FILE_WRITE_DATA | FILE_APPEND_DATA))
         access = (params->access & FILE_READ_DATA) ? O_RDWR : O_WRONLY;
 
-    if (!(cdrom = malloc( sizeof( *cdrom ))))
+    if (!(cdrom = calloc( 1, sizeof( *cdrom ))))
         return STATUS_NO_MEMORY;
 
     /* O_NONBLOCK does not provide non-blocking behaviour on I/O, nor do we
