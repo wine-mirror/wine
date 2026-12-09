@@ -1876,6 +1876,7 @@ static void handle_syscall_opcode( ucontext_t *sigcontext, struct thread_data *d
         frame->restore_flags |= CONTEXT_CONTROL;
     }
     RIP_sig(sigcontext) = (ULONG64)__wine_syscall_dispatcher_prolog_end_ptr;
+    leave_handler( data, sigcontext );
 }
 
 
@@ -2169,6 +2170,7 @@ static BOOL handle_syscall_trap( struct thread_data *data, ucontext_t *sigcontex
     RCX_sig( sigcontext ) = (ULONG64)frame;
     RSP_sig( sigcontext ) += sizeof(ULONG64);
     EFL_sig( sigcontext ) &= ~0x100;  /* clear single-step flag */
+    leave_handler( data, sigcontext );
     return TRUE;
 }
 
