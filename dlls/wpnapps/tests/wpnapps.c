@@ -414,6 +414,11 @@ static void test_ToastNotificationManager( const WCHAR *aumid )
 
     WindowsCreateStringReference( aumid, wcslen( aumid ), &str_hdr, &str );
     hr = IToastNotificationManagerStatics_CreateToastNotifierWithId( statics, str, &notifier );
+    if (hr == WPN_E_PLATFORM_UNAVAILABLE)
+    {
+        win_skip("CreateToastNotifierWithId() failed with WPN_E_PLATFORM_UNAVAILABLE.\n");
+        goto done;
+    }
     ok(hr == S_OK, "got hr %#lx\n", hr );
 
     check_interface( notifier, &IID_IUnknown, TRUE );
