@@ -2556,7 +2556,10 @@ static void test_marshalling(void)
     ok(hr == S_OK, "PSCreateMemoryPropertyStore failed: 0x%08lx.\n", hr);
 
     hr = IPropertyStore_QueryInterface(propstore, &IID_IMarshal, (void**)&marshal);
-    ok(hr == E_NOINTERFACE, "got 0x%08lx.\n", hr);
+    todo_wine
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    if (hr == S_OK)
+        IMarshal_Release(marshal);
 
     hr = IGlobalInterfaceTable_RegisterInterfaceInGlobal(pGIT, (IUnknown*)propstore, &IID_IPropertyStore, &cookie);
     ok(hr == S_OK, "RegisterInterfaceInGlobal failed: 0x%08lx.\n", hr);
