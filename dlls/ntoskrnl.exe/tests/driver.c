@@ -3099,7 +3099,13 @@ static NTSTATUS WINAPI driver_Create(DEVICE_OBJECT *device, IRP *irp)
     IO_STACK_LOCATION *irpsp = IoGetCurrentIrpStackLocation( irp );
     struct file_context *context = ExAllocatePool(PagedPool, sizeof(*context));
 
-    if (irpsp->Parameters.Create.ShareAccess & FILE_SHARE_DELETE)
+    ok(!!irpsp->Parameters.Create.SecurityContext, "got NULL context\n");
+    todo_wine_if(irpsp->Parameters.Create.SecurityContext->DesiredAccess & GENERIC_WRITE)
+        ok(!(irpsp->Parameters.Create.SecurityContext->DesiredAccess & ~FILE_ALL_ACCESS),
+                "got access %#lx\n", irpsp->Parameters.Create.SecurityContext->DesiredAccess);
+
+    if ((irpsp->Parameters.Create.ShareAccess & FILE_SHARE_DELETE)
+            || (irpsp->Parameters.Create.SecurityContext->DesiredAccess & FILE_WRITE_DATA))
     {
         irp->IoStatus.Status = STATUS_DEVICE_NOT_READY;
         IoCompleteRequest(irp, IO_NO_INCREMENT);

@@ -549,6 +549,7 @@ static NTSTATUS dispatch_create( struct dispatch_context *context )
     FILE_OBJECT *file;
     DEVICE_OBJECT *device = wine_server_get_ptr( context->params.create.device );
     HANDLE handle = wine_server_ptr_handle( context->params.create.file );
+    IO_SECURITY_CONTEXT *sec_ctx;
 
     if (!(file = alloc_kernel_object( IoFileObjectType, handle, sizeof(*file), 0 )))
         return STATUS_NO_MEMORY;
@@ -563,10 +564,16 @@ static NTSTATUS dispatch_create( struct dispatch_context *context )
 
     if (!(irp = IoAllocateIrp( device->StackSize, FALSE ))) return STATUS_NO_MEMORY;
 
+    sec_ctx = malloc( sizeof(*sec_ctx) );
+    sec_ctx->DesiredAccess = context->params.create.access;
+    sec_ctx->AccessState = NULL; /* FIXME */
+    sec_ctx->FullCreateOptions = 0; /* FIXME */
+    sec_ctx->SecurityQos = NULL; /* FIXME */
+
     irpsp = IoGetNextIrpStackLocation( irp );
     irpsp->MajorFunction = IRP_MJ_CREATE;
     irpsp->FileObject = file;
-    irpsp->Parameters.Create.SecurityContext = NULL;  /* FIXME */
+    irpsp->Parameters.Create.SecurityContext = sec_ctx;
     irpsp->Parameters.Create.Options = context->params.create.options;
     irpsp->Parameters.Create.ShareAccess = context->params.create.sharing;
     irpsp->Parameters.Create.FileAttributes = 0;

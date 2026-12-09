@@ -1525,6 +1525,15 @@ static void test_create_params(void)
     file = CreateFileA("\\\\.\\WineTestDriver", 0, FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
     ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
+
+    file = CreateFileA("\\\\.\\WineTestDriver", GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    todo_wine ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
+    todo_wine ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
+    if (file != INVALID_HANDLE_VALUE) CloseHandle( file );
+
+    file = CreateFileA("\\\\.\\WineTestDriver", FILE_WRITE_DATA, 0, NULL, OPEN_EXISTING, 0, NULL);
+    ok(file == INVALID_HANDLE_VALUE, "got %p\n", file);
+    ok(GetLastError() == ERROR_NOT_READY, "got error %lu\n", GetLastError());
 }
 
 static void test_driver3(struct testsign_context *ctx)
