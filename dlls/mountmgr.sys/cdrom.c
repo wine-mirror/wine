@@ -167,14 +167,18 @@ struct cdrom
 NTSTATUS cdrom_open( void *args )
 {
     struct cdrom_open_params *params = args;
+    unsigned int access = O_RDONLY;
     struct cdrom *cdrom;
+
+    if (params->access & (FILE_WRITE_DATA | FILE_APPEND_DATA))
+        access = (params->access & FILE_READ_DATA) ? O_RDWR : O_WRONLY;
 
     if (!(cdrom = malloc( sizeof( *cdrom ))))
         return STATUS_NO_MEMORY;
 
     /* O_NONBLOCK does not provide non-blocking behaviour on I/O, nor do we
      * want it; instead it allows opening a device with no medium */
-    if ((cdrom->fd = open( params->unix_device, O_RDONLY | O_NONBLOCK )) < 0)
+    if ((cdrom->fd = open( params->unix_device, access | O_NONBLOCK )) < 0)
     {
         WARN( "failed to open %s: %s\n", params->unix_device, strerror(errno) );
         return errno_to_status( errno );

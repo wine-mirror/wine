@@ -116,6 +116,7 @@ struct match_unixdev_params
 struct cdrom_open_params
 {
     const char *unix_device;
+    unsigned int access;
     struct cdrom *cdrom;
 };
 

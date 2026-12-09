@@ -2055,7 +2055,11 @@ static NTSTATUS WINAPI disk_create( DEVICE_OBJECT *device, IRP *irp )
 
     if (dev->type == DEVICE_CDROM || dev->type == DEVICE_DVD)
     {
-        struct cdrom_open_params params = {.unix_device = dev->unix_device};
+        struct cdrom_open_params params =
+        {
+            .unix_device = dev->unix_device,
+            .access = stack->Parameters.Create.SecurityContext->DesiredAccess,
+        };
         if (!(status = MOUNTMGR_CALL( cdrom_open, &params )))
             stack->FileObject->FsContext = params.cdrom;
     }
