@@ -2308,6 +2308,7 @@ static HRESULT source_reader_create_transform(struct source_reader *reader, BOOL
 
                 if(output_type_copy)
                     IMFMediaType_Release(output_type_copy);
+                IMFMediaType_Release(media_type);
 
                 if (SUCCEEDED(hr))
                 {
