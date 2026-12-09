@@ -2177,6 +2177,28 @@ static HRESULT apply_pixel_aspect_ratio(IMFMediaType *dst_type, IMFMediaType *sr
 }
 
 static HRESULT source_reader_create_transform(struct source_reader *reader, BOOL decoder, BOOL allow_processor,
+        IMFMediaType *input_type, IMFMediaType *output_type, struct transform_entry **out);
+
+static HRESULT source_reader_create_processor(struct source_reader *reader, BOOL enable_advanced,
+        IMFTransform *transform, IMFMediaType *output_type, struct transform_entry **out)
+{
+    IMFMediaType *media_type;
+    HRESULT hr;
+
+    if (FAILED(hr = IMFTransform_GetOutputAvailableType(transform, 0, 0, &media_type)))
+        return hr;
+
+    if (SUCCEEDED(hr = IMFTransform_SetOutputType(transform, 0, media_type, 0))
+            && (!enable_advanced || SUCCEEDED(hr = apply_pixel_aspect_ratio(output_type, media_type)))
+            && SUCCEEDED(hr = update_media_type(output_type, media_type, enable_advanced))
+            && (enable_advanced || SUCCEEDED(hr = set_default_video_attributes(reader, output_type))))
+            hr = source_reader_create_transform(reader, FALSE, FALSE, media_type, output_type, out);
+
+    IMFMediaType_Release(media_type);
+    return hr;
+}
+
+static HRESULT source_reader_create_transform(struct source_reader *reader, BOOL decoder, BOOL allow_processor,
         IMFMediaType *input_type, IMFMediaType *output_type, struct transform_entry **out)
 {
     MFT_REGISTER_TYPE_INFO in_type, out_type;
@@ -2269,6 +2291,7 @@ static HRESULT source_reader_create_transform(struct source_reader *reader, BOOL
             {
                 BOOL enable_advanced;
                 IMFMediaType *output_type_copy = NULL;
+                struct transform_entry *converter;
 
                 hr = MFCreateMediaType(&output_type_copy);
                 if (SUCCEEDED(hr))
@@ -2280,19 +2303,8 @@ static HRESULT source_reader_create_transform(struct source_reader *reader, BOOL
                         && (SUCCEEDED(hr = update_media_type(output_type_copy, media_type, enable_advanced)))
                         && FAILED(hr = IMFTransform_SetOutputType(transform, 0, output_type_copy, 0))
                         && FAILED(hr = set_matching_transform_output_type(transform, output_type_copy)) && allow_processor
-                        && SUCCEEDED(hr = IMFTransform_GetOutputAvailableType(transform, 0, 0, &media_type)))
-                {
-                    struct transform_entry *converter;
-
-                    if (SUCCEEDED(hr = IMFTransform_SetOutputType(transform, 0, media_type, 0))
-                            && (!enable_advanced || SUCCEEDED(hr = apply_pixel_aspect_ratio(output_type_copy, media_type)))
-                            && SUCCEEDED(hr = update_media_type(output_type_copy, media_type, enable_advanced))
-                            && (enable_advanced || SUCCEEDED(hr = set_default_video_attributes(reader, output_type_copy)))
-                            && SUCCEEDED(hr = source_reader_create_transform(reader, FALSE, FALSE, media_type, output_type_copy, &converter)))
-                        list_add_tail(&entry->entry, &converter->entry);
-
-                    IMFMediaType_Release(media_type);
-                }
+                        && SUCCEEDED(hr = source_reader_create_processor(reader, enable_advanced, transform, output_type_copy, &converter)))
+                    list_add_tail(&entry->entry, &converter->entry);
 
                 if(output_type_copy)
                     IMFMediaType_Release(output_type_copy);
