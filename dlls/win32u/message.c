@@ -2236,7 +2236,13 @@ static LRESULT handle_internal_message( HWND hwnd, UINT msg, WPARAM wparam, LPAR
         if (!user_driver->pGetWindowStateUpdates( hwnd, &state_cmd, &swp_flags, &window_rect, &foreground )) goto unlock;
         window_rect = map_rect_raw_to_virt( window_rect, get_thread_dpi() );
 
+        if (LOWORD(state_cmd) == SC_MINIMIZE)
+        {
+            if (!foreground) foreground = get_next_active_window( hwnd );
+            if (!foreground) foreground = get_desktop_window();
+        }
         if (foreground) set_foreground_window( foreground, FALSE, TRUE );
+
         switch (LOWORD(state_cmd))
         {
         case SC_RESTORE:

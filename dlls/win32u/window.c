@@ -4535,14 +4535,10 @@ static BOOL can_activate_window( HWND hwnd )
     return !(style & WS_DISABLED);
 }
 
-/*******************************************************************
- *         activate_other_window
- *
- * Activates window other than hwnd.
- */
-static void activate_other_window( HWND hwnd )
+/* find a window to activate other than hwnd */
+HWND get_next_active_window( HWND hwnd )
 {
-    HWND hwnd_to, fg;
+    HWND hwnd_to;
 
     if ((get_window_long( hwnd, GWL_STYLE ) & WS_POPUP) &&
         (hwnd_to = get_window_relative( hwnd, GW_OWNER )))
@@ -4571,6 +4567,18 @@ static void activate_other_window( HWND hwnd )
     }
 
  done:
+    return hwnd_to;
+}
+
+/*******************************************************************
+ *         activate_other_window
+ *
+ * Activates window other than hwnd.
+ */
+static void activate_other_window( HWND hwnd )
+{
+    HWND hwnd_to = get_next_active_window( hwnd ), fg;
+
     fg = NtUserGetForegroundWindow();
     TRACE( "win = %p fg = %p\n", hwnd_to, fg );
     if (!fg || hwnd == fg)
