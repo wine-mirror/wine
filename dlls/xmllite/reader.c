@@ -931,12 +931,29 @@ static int readerinput_get_utf8_convlen(xmlreaderinput *readerinput)
 
     assert(len);
 
-    /* complete single byte char */
-    if (!(buffer->data[len-1] & 0x80)) return len;
-
-    /* find start byte of multibyte char */
-    while (--len && !(buffer->data[len] & 0xc0))
-        ;
+    /* Not a single-byte case. */
+    if (buffer->data[len-1] & 0x80)
+    {
+        /* Leading byte 11xxxxxx, skip one. */
+        if ((buffer->data[len-1] & 0xc0) == 0xc0)
+        {
+            --len;
+        }
+        /* One of continuation bytes 10xxxxxx. */
+        else if ((buffer->data[len-1] & 0xc0) == 0x80)
+        {
+            /* Second byte of 3 or 4 byte sequence, skip two. */
+            if (len >= 2 && ((buffer->data[len-2] & 0xe0) == 0xe0))
+            {
+                len -= 2;
+            }
+            /* Third byte of 4 byte sequence, skip three. */
+            else if (len >= 3 && ((buffer->data[len-3] & 0xf0) == 0xf0))
+            {
+                len -= 3;
+            }
+        }
+    }
 
     return len;
 }
