@@ -6557,6 +6557,59 @@ static void test_recursive_async(void)
     CloseHandle( wait );
 }
 
+static void test_option_inheritance(void)
+{
+    HINTERNET ses, req, con;
+    DWORD opt, size, err;
+    BOOL ret;
+
+    ses = WinHttpOpen(NULL, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+            WINHTTP_NO_PROXY_BYPASS, 0);
+    ok(ses != NULL, "got %lu\n", GetLastError());
+
+    opt = WINHTTP_AUTOLOGON_SECURITY_LEVEL_LOW;
+    size = sizeof(opt);
+    ret = WinHttpSetOption(ses, WINHTTP_OPTION_AUTOLOGON_POLICY, &opt, size);
+    ok(ret, "got %lu\n", GetLastError());
+
+    opt = 0xdeadbeef;
+    SetLastError(0xdeadbeef);
+    ret = WinHttpQueryOption(ses, WINHTTP_OPTION_AUTOLOGON_POLICY, &opt, &size);
+    ok(ret, "query WINHTTP_OPTION_AUTOLOGON_POLICY failed for a session, error: %lu\n",
+            GetLastError());
+    ok(opt == WINHTTP_AUTOLOGON_SECURITY_LEVEL_LOW, "read value isn't matching: %lu\n", opt);
+
+    con = WinHttpConnect(ses, L"test.winehq.org", INTERNET_DEFAULT_HTTP_PORT, 0);
+    ok(con != NULL, "WinHttpConnect failed to open a connection, error: %lu\n", GetLastError());
+
+    SetLastError(0xdeadbeef);
+    req = WinHttpOpenRequest(con, NULL, NULL, NULL, WINHTTP_NO_REFERER,
+                             WINHTTP_DEFAULT_ACCEPT_TYPES, 0);
+    err = GetLastError();
+    if (req == NULL && err == ERROR_WINHTTP_NAME_NOT_RESOLVED)
+    {
+        skip("Network unreachable, skipping the test\n");
+        goto done;
+    }
+    ok(req != NULL, "got %lu\n", err);
+    ok(err == ERROR_SUCCESS, "got %lu\n", err);
+
+    opt = 0xdeadbeef;
+    SetLastError(0xdeadbeef);
+    ret = WinHttpQueryOption(req, WINHTTP_OPTION_AUTOLOGON_POLICY, &opt, &size);
+    ok(ret, "query WINHTTP_OPTION_AUTOLOGON_POLICY failed for a request, error: %lu\n",
+            GetLastError());
+    ok(opt == WINHTTP_AUTOLOGON_SECURITY_LEVEL_LOW, "read value isn't matching: %lu\n", opt);
+
+done:
+    SetLastError(0xdeadbeef);
+    ret = WinHttpCloseHandle(con);
+    ok(ret, "WinHttpCloseHandle failed on closing connection: %lu\n", GetLastError());
+    SetLastError(0xdeadbeef);
+    ret = WinHttpCloseHandle(ses);
+    ok(ret, "WinHttpCloseHandle failed on closing session: %lu\n", GetLastError());
+}
+
 START_TEST (winhttp)
 {
     struct server_info si;
@@ -6593,6 +6646,7 @@ START_TEST (winhttp)
     test_max_http_automatic_redirects();
     test_decompression();
     test_recursive_async();
+    test_option_inheritance();
 
     si.event = CreateEventW(NULL, 0, 0, NULL);
     si.port = 7532;
