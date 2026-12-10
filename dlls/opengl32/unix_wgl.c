@@ -1192,8 +1192,7 @@ NTSTATUS process_attach( void *args )
 
 NTSTATUS thread_attach( void *args )
 {
-    TEB *teb = args;
-    teb->glTable = &null_opengl_funcs;
+    NtCurrentTeb()->glTable = &null_opengl_funcs;
     return STATUS_SUCCESS;
 }
 
@@ -1986,7 +1985,7 @@ NTSTATUS wow64_process_detach( void *args )
 
 NTSTATUS wow64_thread_detach( void *args )
 {
-    TEB *teb = args;
+    TEB *teb = NtCurrentTeb();
     if (use_client_pointer( teb )) free_client_pointer_ranges( teb, GL_CLIENT_POINTER_RELEASE_ALL_MESA );
     return thread_detach( args );
 }

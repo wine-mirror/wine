@@ -3306,7 +3306,7 @@ BOOL WINAPI DllMain( HINSTANCE hinst, DWORD reason, LPVOID reserved )
 
         /* fallthrough */
     case DLL_THREAD_ATTACH:
-        if ((status = UNIX_CALL( thread_attach, NtCurrentTeb() )))
+        if ((status = UNIX_CALL( thread_attach, NULL )))
         {
             WARN( "Failed to initialize thread, status %#lx\n", status );
             return FALSE;
@@ -3318,7 +3318,7 @@ BOOL WINAPI DllMain( HINSTANCE hinst, DWORD reason, LPVOID reserved )
         UNIX_CALL( process_detach, NULL );
         /* fallthrough */
     case DLL_THREAD_DETACH:
-        UNIX_CALL( thread_detach, NtCurrentTeb() );
+        UNIX_CALL( thread_detach, NULL );
         if ((context = get_current_context())) context->base.current_tid = 0;
         free( NtCurrentTeb()->glReserved1[WINE_GL_RESERVED_FORMATS_PTR] );
         return TRUE;
