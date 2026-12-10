@@ -1638,6 +1638,14 @@ static BOOL query_option( struct object_header *hdr, DWORD option, void *buffer,
         *buflen = sizeof(DWORD);
         return TRUE;
     }
+    case WINHTTP_OPTION_AUTOLOGON_POLICY:
+    {
+        if (!validate_buffer( buffer, buflen, sizeof(DWORD) )) return FALSE;
+
+        *(DWORD *)buffer = hdr->logon_policy;
+        *buflen = sizeof(DWORD);
+        return TRUE;
+    }
     default:
         if (hdr->vtbl->query_option) ret = hdr->vtbl->query_option( hdr, option, buffer, buflen );
         else
