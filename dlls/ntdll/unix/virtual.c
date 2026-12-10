@@ -3221,6 +3221,7 @@ static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_inf
         default:
             if ((image_info->image_charact & IMAGE_FILE_RELOCS_STRIPPED) ||
                 !(image_info->dll_charact & IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) ||
+                image_info->contains_code ||
                 !(main_image_info.ImageFlags & IMAGE_FLAGS_ImageDynamicallyRelocated))
                 base = image_info->base;
             break;

@@ -1014,13 +1014,6 @@ static unsigned int get_image_params( struct mapping *mapping, file_pos_t file_s
     mapping->image.wine_fakedll  = (mz_size == sizeof(mz) &&
                                     !memcmp( mz.buffer, fakedll_signature, sizeof(fakedll_signature) ));
 
-    if (mapping->image.alignment & page_mask)
-        mapping->image.image_flags |= IMAGE_FLAGS_ImageMappedFlat;
-    else if ((mapping->image.dll_charact & IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) &&
-             !(mapping->image.image_charact & IMAGE_FILE_RELOCS_STRIPPED) &&
-             (rel_dir || mapping->image.contains_code) && !clr_dir)
-        mapping->image.image_flags |= IMAGE_FLAGS_ImageDynamicallyRelocated;
-
     align_mask = max( mapping->image.alignment - 1, page_mask );
     mapping->image.map_size = round_size( mapping->image.map_size, align_mask );
 
@@ -1035,6 +1028,22 @@ static unsigned int get_image_params( struct mapping *mapping, file_pos_t file_s
     if (!(sec = malloc( size ))) return STATUS_NO_MEMORY;
     ret = STATUS_INVALID_FILE_FOR_SECTION;
     if (pread( unix_fd, sec, size, pos ) != size) goto done;
+
+    if (mapping->image.alignment & page_mask)
+        mapping->image.image_flags |= IMAGE_FLAGS_ImageMappedFlat;
+    else if ((mapping->image.dll_charact & IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) &&
+             !(mapping->image.image_charact & IMAGE_FILE_RELOCS_STRIPPED) && !clr_dir)
+    {
+        if (rel_dir)
+        {
+            IMAGE_BASE_RELOCATION rel;
+            int ret = load_data_dir( &rel, sizeof(rel), rel_dir->VirtualAddress, rel_dir->Size,
+                                     align_mask, unix_fd, sec, nt.FileHeader.NumberOfSections );
+            if (ret == sizeof(rel)) mapping->image.image_flags |= IMAGE_FLAGS_ImageDynamicallyRelocated;
+        }
+        else if (mapping->image.contains_code)
+            mapping->image.image_flags |= IMAGE_FLAGS_ImageDynamicallyRelocated;
+    }
 
     mapping->image.header_map_size = mapping->image.map_size;
     for (i = 0; i < nt.FileHeader.NumberOfSections; i++)
