@@ -4535,8 +4535,18 @@ static BOOL can_activate_window( HWND hwnd )
     return !(style & WS_DISABLED);
 }
 
+/* get the root owner, regardless of WS_POPUP style */
+static HWND get_root_owner( HWND hwnd )
+{
+    HWND owner;
+    while (!(get_window_long( hwnd, GWL_STYLE ) & WS_CHILD) &&
+           (owner = get_window_relative( hwnd, GW_OWNER )))
+        hwnd = owner;
+    return hwnd;
+}
+
 /* find a window to activate other than hwnd */
-HWND get_next_active_window( HWND hwnd )
+HWND get_next_active_window( HWND hwnd, BOOL popups )
 {
     HWND hwnd_to;
 
@@ -4551,7 +4561,7 @@ HWND get_next_active_window( HWND hwnd )
     for (;;)
     {
         if (!(hwnd_to = get_window_relative( hwnd_to, GW_HWNDNEXT ))) break;
-        if (can_activate_window( hwnd_to )) goto done;
+        if ((popups || get_root_owner( hwnd_to ) != hwnd) && can_activate_window( hwnd_to )) goto done;
     }
 
     hwnd_to = get_window_relative( get_desktop_window(), GW_CHILD );
@@ -4562,7 +4572,7 @@ HWND get_next_active_window( HWND hwnd )
             hwnd_to = 0;
             break;
         }
-        if (can_activate_window( hwnd_to )) goto done;
+        if ((popups || get_root_owner( hwnd_to ) != hwnd) && can_activate_window( hwnd_to )) goto done;
         if (!(hwnd_to = get_window_relative( hwnd_to, GW_HWNDNEXT ))) break;
     }
 
@@ -4577,7 +4587,7 @@ HWND get_next_active_window( HWND hwnd )
  */
 static void activate_other_window( HWND hwnd )
 {
-    HWND hwnd_to = get_next_active_window( hwnd ), fg;
+    HWND hwnd_to = get_next_active_window( hwnd, TRUE ), fg;
 
     fg = NtUserGetForegroundWindow();
     TRACE( "win = %p fg = %p\n", hwnd_to, fg );

@@ -2238,7 +2238,7 @@ static LRESULT handle_internal_message( HWND hwnd, UINT msg, WPARAM wparam, LPAR
 
         if (LOWORD(state_cmd) == SC_MINIMIZE)
         {
-            if (!foreground) foreground = get_next_active_window( hwnd );
+            if (!foreground) foreground = get_next_active_window( hwnd, FALSE );
             if (!foreground) foreground = get_desktop_window();
         }
         if (foreground) set_foreground_window( foreground, FALSE, TRUE );
