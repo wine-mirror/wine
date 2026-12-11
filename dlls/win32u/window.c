@@ -289,6 +289,18 @@ void *free_user_handle( HANDLE handle, unsigned short type )
     return ptr;
 }
 
+static BOOL is_window_surface_layered( HWND hwnd )
+{
+    BOOL layered;
+    WND *win;
+
+    if (!(win = get_win_ptr( hwnd )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return FALSE;
+    layered = win->surface && win->surface->alpha_mask;
+    release_win_ptr( win );
+
+    return layered;
+}
+
 static pthread_mutex_t surfaces_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct list client_surfaces = LIST_INIT( client_surfaces ); /* non-owning used client surfaces */
 static struct list unused_surfaces = LIST_INIT( unused_surfaces ); /* owning unused client surfaces */
@@ -300,6 +312,7 @@ static void client_surface_detach_locked( struct client_surface *surface )
     list_remove( &surface->entry );
     surface->funcs->detach( surface );
     surface->toplevel = NULL;
+    surface->layered = FALSE;
     surface->hwnd = NULL;
 }
 
@@ -361,10 +374,11 @@ static void client_surface_update_locked( struct client_surface *surface )
     HWND toplevel = surface->toplevel;
 
     surface->toplevel = NtUserGetAncestor( surface->hwnd, GA_ROOT );
+    surface->layered = is_window_surface_layered( surface->toplevel );
     surface->virtual_rect = get_client_surface_rects( surface->toplevel, surface->hwnd, &surface->monitor_rect );
 
-    TRACE( "updating %s, toplevel %p, virtual_rect %s, monitor_rect %s\n", debugstr_client_surface( surface ), surface->toplevel,
-           wine_dbgstr_rect( &surface->virtual_rect ), wine_dbgstr_rect( &surface->monitor_rect ) );
+    TRACE( "updating %s, toplevel %p, layered %u, virtual_rect %s, monitor_rect %s\n", debugstr_client_surface( surface ), surface->toplevel,
+           surface->layered, wine_dbgstr_rect( &surface->virtual_rect ), wine_dbgstr_rect( &surface->monitor_rect ) );
     surface->funcs->update( surface );
 
     surface->updated = surface->updated || surface->toplevel != toplevel ||
@@ -404,6 +418,7 @@ void *client_surface_create( const struct client_surface_funcs *funcs, HWND hwnd
     surface->format = format;
     surface->raw = raw;
     surface->toplevel = toplevel;
+    surface->layered = is_window_surface_layered( toplevel );
     surface->virtual_rect = get_client_surface_rects( toplevel, hwnd, &surface->monitor_rect );
     list_init( &surface->entry );
 

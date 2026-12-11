@@ -279,6 +279,7 @@ struct client_surface
     int                                format;         /* pixel format of the surface */
     LONG                               updated;        /* has been moved / resized / reparented */
     HWND                               toplevel;       /* toplevel window of the surface */
+    BOOL                               layered;        /* toplevel window is an ULW layered window */
     LONG                               offscreen;      /* client window is offscreen */
     RECT                               virtual_rect;   /* virtual size and position in the toplevel ancestor, relative to its visible rect */
     RECT                               monitor_rect;   /* raw physical size and position in the toplevel ancestor, relative to its visible rect */
