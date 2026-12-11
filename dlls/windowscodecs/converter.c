@@ -2692,6 +2692,54 @@ static HRESULT copypixels_to_128bppRGBFloat(struct FormatConverter *This, const 
     }
 }
 
+static HRESULT copypixels_to_8bppAlpha(struct FormatConverter *This, const WICRect *prc,
+    UINT cbStride, UINT cbBufferSize, BYTE *pbBuffer, enum pixelformat source_format)
+{
+    HRESULT hr;
+    BYTE *srcdata;
+    UINT srcstride, srcdatasize;
+
+    if (source_format == format_8bppAlpha)
+    {
+        if (prc)
+            return IWICBitmapSource_CopyPixels(This->source, prc, cbStride, cbBufferSize, pbBuffer);
+
+        return S_OK;
+    }
+
+    if (!prc)
+        return copypixels_to_32bppBGRA(This, NULL, cbStride, cbBufferSize, pbBuffer, source_format);
+
+    srcstride = 4 * prc->Width;
+    srcdatasize = srcstride * prc->Height;
+
+    srcdata = malloc(srcdatasize);
+    if (!srcdata) return E_OUTOFMEMORY;
+
+    hr = copypixels_to_32bppBGRA(This, prc, srcstride, srcdatasize, srcdata, source_format);
+    if (SUCCEEDED(hr))
+    {
+        INT x, y;
+        BYTE *src = srcdata, *dst = pbBuffer;
+
+        for (y = 0; y < prc->Height; y++)
+        {
+            BYTE *bgra = src;
+
+            for (x = 0; x < prc->Width; x++)
+            {
+                dst[x] = bgra[3];
+                bgra += 4;
+            }
+            src += srcstride;
+            dst += cbStride;
+        }
+    }
+
+    free(srcdata);
+    return hr;
+}
+
 static const struct pixelformatinfo supported_formats[] = {
     {format_1bppIndexed, &GUID_WICPixelFormat1bppIndexed, copypixels_to_1bppIndexed, TRUE},
     {format_2bppIndexed, &GUID_WICPixelFormat2bppIndexed, NULL, TRUE},
@@ -2718,7 +2766,7 @@ static const struct pixelformatinfo supported_formats[] = {
     {format_48bppRGB, &GUID_WICPixelFormat48bppRGB, NULL},
     {format_64bppRGBA, &GUID_WICPixelFormat64bppRGBA, copypixels_to_64bppRGBA},
     {format_32bppCMYK, &GUID_WICPixelFormat32bppCMYK, NULL},
-    {format_8bppAlpha, &GUID_WICPixelFormat8bppAlpha, NULL},
+    {format_8bppAlpha, &GUID_WICPixelFormat8bppAlpha, copypixels_to_8bppAlpha},
     {format_48bppBGR, &GUID_WICPixelFormat48bppBGR, NULL},
     {format_64bppRGB, &GUID_WICPixelFormat64bppRGB, NULL},
     {format_64bppBGRA, &GUID_WICPixelFormat64bppBGRA, NULL},
