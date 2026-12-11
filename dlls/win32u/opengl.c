@@ -3673,12 +3673,20 @@ static struct opengl_funcs *opengl_funcs_init(void)
     else if (egl_init( &driver_funcs )) TRACE( "Initialized EGL library\n" );
 
     if ((status = user_driver->pOpenGLInit( WINE_OPENGL_DRIVER_VERSION, &display_funcs, &driver_funcs )))
+    {
         WARN( "Failed to initialize the driver OpenGL functions, status %#x\n", status );
+        return NULL;
+    }
     init_egl_platforms( &display_funcs, driver_funcs );
 
-    formats_count = driver_funcs->p_init_pixel_formats( &onscreen_count );
-    if (!(pixel_formats = malloc( formats_count * sizeof(*pixel_formats) ))) ERR( "Failed to allocate memory for pixel formats\n" );
-    else for (int i = 0; i < formats_count; i++) driver_funcs->p_describe_pixel_format( i + 1, pixel_formats + i );
+    if (!(formats_count = driver_funcs->p_init_pixel_formats( &onscreen_count )) ||
+        !(pixel_formats = malloc( formats_count * sizeof(*pixel_formats) )))
+    {
+        WARN( "Failed to find or initialize OpenGL pixel formats\n" );
+        return NULL;
+    }
+
+    for (int i = 0; i < formats_count; i++) driver_funcs->p_describe_pixel_format( i + 1, pixel_formats + i );
 
     for (int i = 0; i < ARRAY_SIZE(procs); i++)
     {
@@ -3699,7 +3707,7 @@ static struct opengl_funcs *opengl_funcs_init(void)
     display_funcs.p_context_create = win32u_context_create;
     display_funcs.p_context_destroy = win32u_context_destroy;
 
-    root = get_root_context( core_attrs );
+    if (!(root = get_root_context( core_attrs ))) return NULL;
     make_internal_context_current( root, NULL );
     driver_funcs->p_init_extensions( &display_funcs, root->extensions );
     make_client_context_current();
