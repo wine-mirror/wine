@@ -6621,7 +6621,6 @@ static void test_png_color_formats(void)
         struct {
             PixelFormat format;
             ImageFlags flags;
-            BOOL todo;
         } t[3];
     } td[] =
     {
@@ -6634,9 +6633,9 @@ static void test_png_color_formats(void)
            { PixelFormat24bppRGB, ImageFlagsColorSpaceRGB },
            { PixelFormat24bppRGB, ImageFlagsColorSpaceRGB }}},
         { 16, PNG_COLOR_TYPE_RGB,
-          {{ PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE },
-           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE },
-           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE }}},
+          {{ PixelFormat32bppARGB, ImageFlagsColorSpaceRGB },
+           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB },
+           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB }}},
 
         /*  5 */
         { 1, PNG_COLOR_TYPE_GRAY,
@@ -6747,7 +6746,6 @@ static void test_png_color_formats(void)
 
             status = GdipGetImagePixelFormat(image, &format);
             expect(Ok, status);
-            todo_wine_if(td[i].t[j].todo)
             ok(format == td[i].t[j].format,
                "%d %d: expected %#x, got %#x\n", i, j, td[i].t[j].format, format);
 
