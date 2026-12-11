@@ -35,6 +35,7 @@
 #include "ntddvdeo.h"
 #include "devpkey.h"
 #include "cfgmgr32.h"
+#include "aclapi.h"
 
 #include "d3d9.h"
 #include "dxgi1_3.h"
@@ -48,6 +49,8 @@
 #define D3DUSAGE_SURFACE    0x8000000
 #define D3DUSAGE_LOCKABLE   0x4000000
 #define D3DUSAGE_OFFSCREEN  0x0400000
+
+#define RESOURCE_ACCESS (DXGI_SHARED_RESOURCE_READ | DXGI_SHARED_RESOURCE_WRITE)
 
 static const WCHAR display1W[] = L"\\\\.\\DISPLAY1";
 
@@ -193,6 +196,36 @@ static void _check_object_name( unsigned line, HANDLE handle, const WCHAR *expec
                          debugstr_w(str->Buffer), debugstr_w(expected_name) );
 }
 
+static SECURITY_DESCRIPTOR *test_security_descriptor_create(void)
+{
+    SID_IDENTIFIER_AUTHORITY auth = { SECURITY_WORLD_SID_AUTHORITY };
+    EXPLICIT_ACCESS_W access =
+    {
+        .grfAccessPermissions = STANDARD_RIGHTS_ALL | SPECIFIC_RIGHTS_ALL,
+        .grfAccessMode = SET_ACCESS,
+        .grfInheritance = INHERIT_ONLY,
+    };
+    struct
+    {
+        SECURITY_DESCRIPTOR sd;
+        PSID sid;
+        PACL acl;
+    } *desc;
+
+    if (!(desc = calloc( 1, sizeof(*desc) ))) return NULL;
+
+    InitializeSecurityDescriptor( &desc->sd, SECURITY_DESCRIPTOR_REVISION );
+    AllocateAndInitializeSid( &auth, 1, SECURITY_WORLD_RID, 0, 0, 0, 0, 0, 0, 0, &desc->sid );
+    access.Trustee.TrusteeForm = TRUSTEE_IS_SID,
+    access.Trustee.TrusteeType = TRUSTEE_IS_WELL_KNOWN_GROUP,
+    access.Trustee.ptstrName = desc->sid,
+
+    SetEntriesInAclW( 1, &access, NULL, &desc->acl );
+    SetSecurityDescriptorDacl( &desc->sd, TRUE, desc->acl, FALSE );
+
+    return &desc->sd;
+}
+
 static NTSTATUS open_shared_resource( const WCHAR *name, HANDLE *handle )
 {
     D3DKMT_OPENNTHANDLEFROMNAME open_name = {0};
@@ -203,7 +236,7 @@ static NTSTATUS open_shared_resource( const WCHAR *name, HANDLE *handle )
     RtlInitUnicodeString( &name_str, name );
     InitializeObjectAttributes( &attr, &name_str, OBJ_OPENIF, NULL, NULL );
 
-    open_name.dwDesiredAccess = GENERIC_ALL;
+    open_name.dwDesiredAccess = MAXIMUM_ALLOWED;
     open_name.pObjAttrib = &attr;
 
     status = D3DKMTOpenNtHandleFromName( &open_name );
@@ -2837,6 +2870,7 @@ static void test_D3DKMTShareObjects( void )
     char alloc_data[0x400], mutex_data[0x100];
     D3DKMT_HANDLE objects[4], next_local = 0;
 
+    SECURITY_DESCRIPTOR *sd = test_security_descriptor_create();
     NTSTATUS status;
     HANDLE handle;
 
@@ -2897,7 +2931,7 @@ static void test_D3DKMTShareObjects( void )
     create_sync2.Info.Flags.NtSecuritySharing = 1;
     status = D3DKMTCreateSynchronizationObject2( &create_sync2 );
     ok_nt( STATUS_SUCCESS, status );
-    InitializeObjectAttributes( &attr, &name, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name, 0, 0, sd );
     handle = (HANDLE)0xdeadbeef;
     status = D3DKMTShareObjects( 1, &create_sync2.hSyncObject, &attr, STANDARD_RIGHTS_WRITE, &handle );
     ok_nt( STATUS_SUCCESS, status );
@@ -2927,7 +2961,7 @@ static void test_D3DKMTShareObjects( void )
     check_d3dkmt_local( open_sync.hSyncObject, NULL );
 
     /* objects opened with D3DKMTOpenSyncObjectFromNtHandle cannot be reshared */
-    InitializeObjectAttributes( &attr, &name, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name, 0, 0, sd );
     status = D3DKMTShareObjects( 1, &create_sync2.hSyncObject, &attr, STANDARD_RIGHTS_WRITE, &handle );
     ok_nt( STATUS_INVALID_PARAMETER, status );
 
@@ -2950,7 +2984,7 @@ static void test_D3DKMTShareObjects( void )
     /* objects opened with Shared/NtSecuritySharing flags don't seem to matter */
     ok_x4( open_sync2.Flags.Shared, ==, 0 );
     ok_x4( open_sync2.Flags.NtSecuritySharing, ==, 0 );
-    InitializeObjectAttributes( &attr, &name2, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name2, 0, 0, sd );
     handle = (HANDLE)0xdeadbeef;
     status = D3DKMTShareObjects( 1, &open_sync2.hSyncObject, &attr, STANDARD_RIGHTS_READ, &handle );
     ok_nt( STATUS_SUCCESS, status );
@@ -2963,11 +2997,11 @@ static void test_D3DKMTShareObjects( void )
 
     status = D3DKMTOpenSyncObjectNtHandleFromName( &open_sync_name );
     ok_nt( STATUS_INVALID_PARAMETER, status );
-    InitializeObjectAttributes( &attr, &name_invalid, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name_invalid, 0, 0, sd );
     open_sync_name.pObjAttrib = &attr;
     status = D3DKMTOpenSyncObjectNtHandleFromName( &open_sync_name );
     ok_nt( STATUS_OBJECT_NAME_NOT_FOUND, status );
-    InitializeObjectAttributes( &attr, &name_lower, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name_lower, 0, 0, sd );
     open_sync_name.pObjAttrib = &attr;
     status = D3DKMTOpenSyncObjectNtHandleFromName( &open_sync_name );
     ok_nt( STATUS_ACCESS_DENIED, status );
@@ -2991,13 +3025,13 @@ static void test_D3DKMTShareObjects( void )
 
 
     /* cannot open the object anymore after all the NT handles have been closed */
-    InitializeObjectAttributes( &attr, &name_lower, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name_lower, 0, 0, sd );
     open_sync_name.pObjAttrib = &attr;
     status = D3DKMTOpenSyncObjectNtHandleFromName( &open_sync_name );
     ok_nt( STATUS_OBJECT_NAME_NOT_FOUND, status );
 
     /* but object still exists and can be re-shared */
-    InitializeObjectAttributes( &attr, &name, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name, 0, 0, sd );
     handle = (HANDLE)0xdeadbeef;
     status = D3DKMTShareObjects( 1, &open_sync2.hSyncObject, &attr, STANDARD_RIGHTS_READ, &handle );
     ok_nt( STATUS_SUCCESS, status );
@@ -3112,15 +3146,15 @@ static void test_D3DKMTShareObjects( void )
 
     status = D3DKMTOpenNtHandleFromName( &open_resource_name );
     ok_nt( STATUS_INVALID_PARAMETER, status );
-    InitializeObjectAttributes( &attr, &name_invalid, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name_invalid, 0, 0, sd );
     open_resource_name.pObjAttrib = &attr;
     status = D3DKMTOpenNtHandleFromName( &open_resource_name );
     ok_nt( STATUS_OBJECT_NAME_NOT_FOUND, status );
-    InitializeObjectAttributes( &attr, &name_lower, 0, 0, NULL );
+    InitializeObjectAttributes( &attr, &name_lower, 0, 0, sd );
     open_resource_name.pObjAttrib = &attr;
     status = D3DKMTOpenNtHandleFromName( &open_resource_name );
     ok_nt( STATUS_ACCESS_DENIED, status );
-    open_resource_name.dwDesiredAccess = GENERIC_ALL;
+    open_resource_name.dwDesiredAccess = MAXIMUM_ALLOWED;
     status = D3DKMTOpenNtHandleFromName( &open_resource_name );
     ok_nt( STATUS_SUCCESS, status );
     ok( !((UINT_PTR)open_resource_name.hNtHandle & 0xc0000000), "got %p\n", open_resource_name.hNtHandle );
@@ -3380,6 +3414,8 @@ static void test_D3DKMTShareObjects( void )
     close_adapter.hAdapter = open_adapter.hAdapter;
     status = D3DKMTCloseAdapter( &close_adapter );
     ok_nt( STATUS_SUCCESS, status );
+
+    free( sd );
 }
 
 static IDirect3DDevice9Ex *create_d3d9ex_device( HWND hwnd, LUID *luid, BOOL *stencil_broken )
@@ -3863,6 +3899,8 @@ static struct vulkan_buffer *export_vulkan_buffer( struct vulkan_device *dev, UI
     PFN_vkGetBufferMemoryRequirements p_vkGetBufferMemoryRequirements;
     PFN_vkGetMemoryWin32HandleKHR p_vkGetMemoryWin32HandleKHR;
 
+    SECURITY_DESCRIPTOR *sd = name ? NULL : test_security_descriptor_create();
+    SECURITY_ATTRIBUTES attrs = {.nLength = sizeof(attrs), .lpSecurityDescriptor = sd, .bInheritHandle = TRUE};
     VkMemoryRequirements requirements;
     struct vulkan_buffer *buf;
     VkResult vr;
@@ -3886,7 +3924,8 @@ static struct vulkan_buffer *export_vulkan_buffer( struct vulkan_device *dev, UI
 
     dedicated_info.buffer = buf->buffer;
     export_info.handleTypes = handle_type;
-    handle_info.dwAccess = GENERIC_ALL;
+    handle_info.pAttributes = &attrs;
+    handle_info.dwAccess = RESOURCE_ACCESS;
     handle_info.name = name;
     alloc_info.allocationSize = requirements.size;
     alloc_info.memoryTypeIndex = find_vulkan_memory_type( dev->instance, dev->physical_device, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, requirements.memoryTypeBits );
@@ -3901,6 +3940,7 @@ static struct vulkan_buffer *export_vulkan_buffer( struct vulkan_device *dev, UI
     vr = p_vkGetMemoryWin32HandleKHR( dev->device, &get_handle_info, handle );
     ok_vk( VK_SUCCESS, vr );
 
+    free( sd );
     return buf;
 }
 
@@ -3994,6 +4034,8 @@ static struct vulkan_image *export_vulkan_image( struct vulkan_device *dev, UINT
     PFN_vkGetImageMemoryRequirements p_vkGetImageMemoryRequirements;
     PFN_vkGetMemoryWin32HandleKHR p_vkGetMemoryWin32HandleKHR;
 
+    SECURITY_DESCRIPTOR *sd = name ? NULL : test_security_descriptor_create();
+    SECURITY_ATTRIBUTES attrs = {.nLength = sizeof(attrs), .lpSecurityDescriptor = sd, .bInheritHandle = TRUE};
     VkMemoryRequirements requirements;
     struct vulkan_image *img;
     VkResult vr;
@@ -4028,7 +4070,8 @@ static struct vulkan_image *export_vulkan_image( struct vulkan_device *dev, UINT
 
     dedicated_info.image = img->image;
     export_info.handleTypes = handle_type;
-    handle_info.dwAccess = GENERIC_ALL;
+    handle_info.pAttributes = &attrs;
+    handle_info.dwAccess = RESOURCE_ACCESS;
     handle_info.name = name;
     alloc_info.allocationSize = requirements.size;
     alloc_info.memoryTypeIndex = find_vulkan_memory_type( dev->instance, dev->physical_device, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, requirements.memoryTypeBits );
@@ -4043,6 +4086,7 @@ static struct vulkan_image *export_vulkan_image( struct vulkan_device *dev, UINT
     vr = p_vkGetMemoryWin32HandleKHR( dev->device, &get_handle_info, handle );
     ok_vk( VK_SUCCESS, vr );
 
+    free( sd );
     return img;
 }
 
@@ -4123,16 +4167,20 @@ static void destroy_vulkan_semaphore( struct vulkan_device *dev, VkSemaphore sem
 }
 
 static VkSemaphore export_vulkan_semaphore( struct vulkan_device *dev, uint64_t value, VkSemaphoreType type,
-                                            UINT handle_type, HANDLE *handle )
+                                            const WCHAR *name, UINT handle_type, HANDLE *handle )
 {
     VkExportSemaphoreCreateInfo export_info = {.sType = VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO};
-    VkSemaphoreTypeCreateInfo type_info = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO, .pNext = &export_info};
+    VkExportSemaphoreWin32HandleInfoKHR handle_info = {.sType = VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_WIN32_HANDLE_INFO_KHR, .pNext = &export_info};
+    VkSemaphoreTypeCreateInfo type_info = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO, .pNext = &handle_info};
     VkSemaphoreCreateInfo create_info = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, .pNext = &type_info};
 
     VkSemaphoreGetWin32HandleInfoKHR get_handle_info = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_GET_WIN32_HANDLE_INFO_KHR};
 
     PFN_vkGetSemaphoreWin32HandleKHR p_vkGetSemaphoreWin32HandleKHR;
     PFN_vkCreateSemaphore p_vkCreateSemaphore;
+
+    SECURITY_DESCRIPTOR *sd = name ? NULL : test_security_descriptor_create();
+    SECURITY_ATTRIBUTES attrs = {.nLength = sizeof(attrs), .lpSecurityDescriptor = sd, .bInheritHandle = TRUE};
     VkSemaphore semaphore;
     VkResult vr;
 
@@ -4140,6 +4188,9 @@ static VkSemaphore export_vulkan_semaphore( struct vulkan_device *dev, uint64_t 
     p_vkGetSemaphoreWin32HandleKHR = (void *)p_vkGetDeviceProcAddr( dev->device, "vkGetSemaphoreWin32HandleKHR" );
 
     export_info.handleTypes = handle_type;
+    handle_info.pAttributes = &attrs;
+    handle_info.dwAccess = GENERIC_ALL;
+    handle_info.name = name;
     type_info.semaphoreType = type;
     type_info.initialValue = value;
     vr = p_vkCreateSemaphore( dev->device, &create_info, NULL, &semaphore );
@@ -4150,6 +4201,7 @@ static VkSemaphore export_vulkan_semaphore( struct vulkan_device *dev, uint64_t 
     vr = p_vkGetSemaphoreWin32HandleKHR( dev->device, &get_handle_info, handle );
     ok_vk( VK_SUCCESS, vr );
 
+    free( sd );
     return semaphore;
 }
 
@@ -6574,27 +6626,27 @@ static void test_shared_fences(void)
         /* VK_SEMAPHORE_TYPE_TIMELINE + VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT crashes on windows */
         case MAKETEST(2, 0):
             if (!vulkan_exp || vk_export_broken /* AMD crashes on export */) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT, &handle );
             if (sem && d3d12_imp) test_d3d12_fence_from_vulkan_timeline( d3d12_imp, vulkan_exp, sem, handle );
             break;
         case MAKETEST(2, 1):
             if (!vulkan_exp || vk_export_broken /* AMD crashes on export */) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE_BIT, &handle );
             if (sem && d3d12_imp) test_d3d12_fence_from_vulkan_timeline( d3d12_imp, vulkan_exp, sem, handle );
             break;
         case MAKETEST(2, 2):
             if (!vulkan_exp || vk_export_broken /* AMD crashes on export */) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_TIMELINE, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT, &handle );
             if (sem && d3d12_imp) test_d3d12_fence_from_vulkan_timeline( d3d12_imp, vulkan_exp, sem, handle );
             break;
 
         case MAKETEST(2, 3):
             if (!vulkan_exp) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT, &handle );
             break;
         case MAKETEST(2, 4):
             if (!vulkan_exp) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT, &handle );
             if (sem && d3d12_imp) /* D3D12 fence doesn't work when exporting as OPAQUE_WIN32_BIT */
             {
                 ID3D12Fence *fence;
@@ -6609,12 +6661,12 @@ static void test_shared_fences(void)
             break;
         case MAKETEST(2, 5):
             if (!vulkan_exp || vk_export_broken /* AMD crashes */) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE_BIT, &handle );
             if (sem && d3d12_imp) test_d3d12_fence_from_vulkan_binary( d3d12_imp, vulkan_exp, sem, handle );
             break;
         case MAKETEST(2, 6):
             if (!vulkan_exp || vk_export_broken /* AMD crashes */) break;
-            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT, &handle );
+            sem = export_vulkan_semaphore( vulkan_exp, 0, VK_SEMAPHORE_TYPE_BINARY, NULL, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT, &handle );
             if (sem && d3d12_imp) test_d3d12_fence_from_vulkan_binary( d3d12_imp, vulkan_exp, sem, handle );
             break;
         }
