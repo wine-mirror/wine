@@ -6602,7 +6602,8 @@ static const char png_1x1_data[] = {
   0x79,0x79,0x79,0x7a,0x7a,0x7a,0x7b,0x7b,0x7b,0x7c,0x7c,0x7c,0x7d,0x7d,0x7d,0x7e,0x7e,0x7e,0x7f,0x7f,0x7f,0x80,0x80,0x80,
   0x76,0xb6,0x24,0x31,
   0x00,0x00,0x00,0x02,'t','R','N','S',0xff,0x00,0xe5,0xb7,0x30,0x4a,
-  0x00,0x00,0x00,0x0c,'I','D','A','T',0x08,0xd7,0x63,0xf8,0xff,0xff,0x3f,0x00,0x05,0xfe,0x02,0xfe,0xdc,0xcc,0x59,0xe7,
+  0x00,0x00,0x00,0x11,'I','D','A','T',0x78,0x9c,0x63,0x38,0x7c,0x38,0x2a,0x6a,0xda,0x34,0x1b,0x1b,0x00,0x14,0x22,0x03,0xdf,
+  0xe0,0x2c,0x8e,0x67,
   0x00,0x00,0x00,0x00,'I','E','N','D',0xae,0x42,0x60,0x82
 };
 
@@ -6621,7 +6622,6 @@ static void test_png_color_formats(void)
             PixelFormat format;
             ImageFlags flags;
             BOOL todo;
-            BOOL todo_load;
         } t[3];
     } td[] =
     {
@@ -6633,14 +6633,10 @@ static void test_png_color_formats(void)
           {{ PixelFormat32bppARGB, ImageFlagsColorSpaceRGB },
            { PixelFormat24bppRGB, ImageFlagsColorSpaceRGB },
            { PixelFormat24bppRGB, ImageFlagsColorSpaceRGB }}},
-        /* libpng refuses to load our test image complaining about extra compressed data,
-         * but libpng is still able to load the image with other combination of type/depth
-         * making RGB 16 bpp case special for some reason. Therefore todo = TRUE.
-         */
         { 16, PNG_COLOR_TYPE_RGB,
-          {{ PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE, TRUE },
-           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE, TRUE },
-           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE, TRUE }}},
+          {{ PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE },
+           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE },
+           { PixelFormat32bppARGB, ImageFlagsColorSpaceRGB, TRUE }}},
 
         /*  5 */
         { 1, PNG_COLOR_TYPE_GRAY,
@@ -6734,8 +6730,7 @@ static void test_png_color_formats(void)
             if (j >=2) memcpy(buf + PLTE_off, "tEST", 4);
 
             valid = (td[i].t[j].format != 0) || (td[i].t[j].flags != 0);
-            image = load_image(buf, sizeof(buf), valid, td[i].t[j].todo_load);
-            todo_wine_if(td[i].t[j].todo_load)
+            image = load_image(buf, sizeof(buf), valid, FALSE);
             if (valid)
                 ok(image != NULL, "%d %d: failed to load image data\n", i, j);
             else
