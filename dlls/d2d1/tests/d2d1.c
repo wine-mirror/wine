@@ -18858,6 +18858,9 @@ svg_elements[] =
     /* containers */
     {L"svg"}, {L"defs"},
     {L"g"},
+
+    /* text */
+    {L"", L"desc"},
 };
 
 static BOOL svg_tag_is_descriptive(const WCHAR *tag)
@@ -18891,9 +18894,16 @@ static BOOL svg_tag_is_container(const WCHAR *tag)
         || !wcscmp(tag, L"g");
 }
 
+static BOOL svg_tag_is_text(const WCHAR *tag)
+{
+    return !wcscmp(tag, L"");
+}
+
 static BOOL svg_can_contain(const WCHAR *parent_tag, const WCHAR *child_tag)
 {
-    if (svg_tag_is_descriptive(parent_tag))
+    if (svg_tag_is_text(child_tag))
+        return svg_tag_is_descriptive(parent_tag);
+    if (svg_tag_is_descriptive(parent_tag) || svg_tag_is_text(parent_tag))
         return FALSE;
     if (svg_tag_is_descriptive(child_tag))
         return TRUE;
@@ -18916,6 +18926,7 @@ static void test_svg_element_create_child(BOOL d3d11)
     unsigned int i, j;
     WCHAR name[16];
     ULONG refcount;
+    BOOL is_text, expected_is_text;
     BOOL valid;
 
     if (!init_test_context(&ctx, d3d11))
@@ -18964,6 +18975,10 @@ static void test_svg_element_create_child(BOOL d3d11)
         hr = ID2D1SvgElement_GetTagName(parent, name, ARRAY_SIZE(name));
         ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
         ok(!wcscmp(name, svg_elements[i].tag), "Got unexpected tag name %s.\n", debugstr_w(name));
+
+        expected_is_text = svg_tag_is_text(svg_elements[i].tag);
+        is_text = ID2D1SvgElement_IsTextContent(parent);
+        ok(is_text == expected_is_text, "Got unexpected IsTextContent result %d.\n", is_text);
 
         for (j = 0; j < ARRAY_SIZE(svg_elements); ++j)
         {
@@ -19051,6 +19066,137 @@ static void test_svg_element_create_child(BOOL d3d11)
     refcount = ID2D1SvgElement_Release(parent);
     ok(refcount == 0, "Got unexpected refcount %lu.\n", refcount);
 
+    ID2D1SvgElement_Release(root);
+    ID2D1SvgDocument_Release(document);
+    release_test_context(&ctx);
+}
+
+static void test_svg_element_text(BOOL d3d11)
+{
+    struct d2d1_test_context ctx;
+    ID2D1SvgDocument *document;
+    ID2D1SvgElement *root, *title, *text;
+    D2D1_SIZE_F vp_size;
+    WCHAR value[16];
+    UINT32 count;
+    HRESULT hr;
+
+    if (!init_test_context(&ctx, d3d11))
+        return;
+
+    if (!ctx.context5)
+    {
+        win_skip("SVG document is not supported.\n");
+        release_test_context(&ctx);
+        return;
+    }
+
+    set_size_f(&vp_size, 800.0f, 600.0f);
+    document = NULL;
+    hr = ID2D1DeviceContext5_CreateSvgDocument(ctx.context5, NULL, vp_size, &document);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!document, "Got unexpected document %p.\n", document);
+    root = NULL;
+    ID2D1SvgDocument_GetRoot(document, &root);
+    todo_wine ok(!!root, "Got unexpected root %p.\n", root);
+    if (!root)
+    {
+        ID2D1SvgDocument_Release(document);
+        release_test_context(&ctx);
+        return;
+    }
+
+    title = NULL;
+    hr = ID2D1SvgElement_CreateChild(root, L"title", &title);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!title, "Got unexpected child %p.\n", title);
+    text = NULL;
+    hr = ID2D1SvgElement_CreateChild(title, L"", &text);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!!text, "Got unexpected child %p.\n", text);
+
+    count = ID2D1SvgElement_GetTagNameLength(text);
+    ok(count == 0, "Got unexpected tag name length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTagName(text, value, ARRAY_SIZE(value));
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L""), "Got unexpected tag name %s.\n", debugstr_w(value));
+
+    /* Methods don't work on a non-text element. */
+    count = ID2D1SvgElement_GetTextValueLength(title);
+    ok(count == 0, "Got unexpected text value length %u.\n", count);
+    hr = ID2D1SvgElement_SetTextValue(title, L"Wine test", 4);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    count = ID2D1SvgElement_GetTextValueLength(title);
+    ok(count == 0, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(title, value, ARRAY_SIZE(value));
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"xxxxx"), "Got unexpected text value %s.\n", debugstr_w(value));
+
+    count = ID2D1SvgElement_GetTextValueLength(text);
+    ok(count == 0, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, ARRAY_SIZE(value));
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L""), "Got unexpected text value %s.\n", debugstr_w(value));
+    hr = ID2D1SvgElement_SetTextValue(text, L"Wine test", 4);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    count = ID2D1SvgElement_GetTextValueLength(text);
+    ok(count == 4, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, count + 1);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"Wine"), "Got unexpected text value %s.\n", debugstr_w(value));
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, count);
+    ok(hr == D2DERR_INSUFFICIENT_BUFFER, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"Win"), "Got unexpected text value %s.\n", debugstr_w(value));
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, 1);
+    ok(hr == D2DERR_INSUFFICIENT_BUFFER, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L""), "Got unexpected text value %s.\n", debugstr_w(value));
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, 0);
+    ok(hr == E_INVALIDARG, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"xxxxx"), "Got unexpected text value %s.\n", debugstr_w(value));
+
+    /* Crashes on Windows. */
+    if (0)
+    {
+        ID2D1SvgElement_GetTextValue(text, NULL, 1);
+        ID2D1SvgElement_GetTextValue(title, NULL, 1);
+    }
+
+    hr = ID2D1SvgElement_SetTextValue(text, L"Wine test\0XX", 12);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    count = ID2D1SvgElement_GetTextValueLength(text);
+    ok(count == 9, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, ARRAY_SIZE(value));
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"Wine test"), "Got unexpected text value %s.\n", debugstr_w(value));
+
+    hr = ID2D1SvgElement_SetTextValue(text, L"Wine test", 4);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    count = ID2D1SvgElement_GetTextValueLength(text);
+    ok(count == 4, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, ARRAY_SIZE(value));
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L"Wine"), "Got unexpected text value %s.\n", debugstr_w(value));
+
+    hr = ID2D1SvgElement_SetTextValue(text, L"", 0);
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    count = ID2D1SvgElement_GetTextValueLength(text);
+    ok(count == 0, "Got unexpected text value length %u.\n", count);
+    wcscpy(value, L"xxxxx");
+    hr = ID2D1SvgElement_GetTextValue(text, value, ARRAY_SIZE(value));
+    ok(hr == S_OK, "Got unexpected hr %#lx.\n", hr);
+    ok(!wcscmp(value, L""), "Got unexpected text value %s.\n", debugstr_w(value));
+
+    ID2D1SvgElement_Release(text);
+    ID2D1SvgElement_Release(title);
     ID2D1SvgElement_Release(root);
     ID2D1SvgDocument_Release(document);
     release_test_context(&ctx);
@@ -19189,6 +19335,7 @@ START_TEST(d2d1)
     queue_d3d10_test(test_svg_document);
     queue_d3d10_test(test_svg_element);
     queue_d3d10_test(test_svg_element_create_child);
+    queue_d3d10_test(test_svg_element_text);
 
     run_queued_tests();
 }
