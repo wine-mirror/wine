@@ -339,7 +339,7 @@ msgstr ""
 
 #: dlls/appwiz.cpl/appwiz.rc:47
 msgid "Please wait until the current uninstall/modify process is complete."
-msgstr ""
+msgstr "Дождитесь завершения текущей операции удаления или изменения."
 
 #: dlls/appwiz.cpl/appwiz.rc:55
 msgid "Download failed."
@@ -404,11 +404,15 @@ msgstr "Подтверждение сопряжения"
 #: dlls/bluetoothapis/bluetoothapis.rc:32
 msgid "Pair with '%1!s!' using the following PIN/passkey value: %2!lu!?"
 msgstr ""
+"Выполнить сопряжение с «%1!s!», используя следующий PIN-код или ключ "
+"доступа: %2!lu!?"
 
 #: dlls/bluetoothapis/bluetoothapis.rc:33
 msgid ""
 "Pair with unnamed device %1!s! using the following PIN/passkey value: %2!lu!?"
 msgstr ""
+"Выполнить сопряжение с безымянным устройством %1!s!, используя следующий PIN-"
+"код или ключ доступа: %2!lu!?"
 
 #: dlls/browseui/browseui.rc:28
 msgid "Canceling..."
@@ -763,7 +767,7 @@ msgstr "До&полнительные цвета:"
 
 #: dlls/comdlg32/comdlg32.rc:289
 msgid "|S&olid"
-msgstr ""
+msgstr "|Залив&ка"
 
 #: dlls/comdlg32/comdlg32.rc:290
 msgid "&Red:"
@@ -1384,7 +1388,7 @@ msgstr "&Цвет"
 
 #: dlls/compstui/compstui.rc:34
 msgid "Bla&ck && White"
-msgstr ""
+msgstr "&Чёрно-белый"
 
 #: dlls/compstui/compstui.rc:37
 msgid "&None"
@@ -1396,7 +1400,7 @@ msgstr "Переворот по коро&ткому краю"
 
 #: dlls/compstui/compstui.rc:39 dlls/compstui/compstui.rc:40
 msgid "Flip on Long E&dge"
-msgstr ""
+msgstr "Переворот по &длинному краю"
 
 #: dlls/credui/credui.rc:45
 msgid "&User name:"
@@ -3221,7 +3225,7 @@ msgstr "&Сброс"
 
 #: dlls/desk.cpl/desk.rc:42
 msgid "Emulate display mode changes (requires restart)"
-msgstr ""
+msgstr "Эмулировать смену режимов экрана (требуется перезапуск)"
 
 #: dlls/desk.cpl/desk.rc:29
 msgid "Display Settings"
@@ -3849,7 +3853,7 @@ msgstr "Выключено"
 
 #: dlls/joy.cpl/joy.rc:51
 msgid "Advanced settings (restart prefix required to take effect)"
-msgstr ""
+msgstr "Дополнительные параметры (вступают в силу после перезапуска префикса)"
 
 #: dlls/joy.cpl/joy.rc:52
 msgid "Enable SDL"
@@ -3869,7 +3873,7 @@ msgstr "Оси"
 
 #: dlls/joy.cpl/joy.rc:63 dlls/joy.cpl/joy.rc:112
 msgid "POVs"
-msgstr ""
+msgstr "Переключатели вида"
 
 #: dlls/joy.cpl/joy.rc:64 dlls/joy.cpl/joy.rc:113
 msgid "Buttons"
@@ -4180,7 +4184,7 @@ msgstr "Невозможно создать для нерасширяемого 
 
 #: dlls/jscript/jscript.rc:80
 msgid "Cannot define property '|': object is not extensible"
-msgstr ""
+msgstr "Не удаётся определить свойство «|»: объект не является расширяемым"
 
 #: dlls/jscript/jscript.rc:81
 msgid "Cannot redefine non-configurable property '|'"
@@ -4192,7 +4196,7 @@ msgstr "Невозможно изменить свойство «|»"
 
 #: dlls/jscript/jscript.rc:84
 msgid "Typed array constructor argument is invalid"
-msgstr ""
+msgstr "Неверный аргумент конструктора типизированного массива"
 
 #: dlls/jscript/jscript.rc:83
 msgid "'this' is not a typed array object"
@@ -4200,11 +4204,13 @@ msgstr "«this» не объект типа «typed array»"
 
 #: dlls/jscript/jscript.rc:85
 msgid "Invalid offset/length when creating typed array"
-msgstr ""
+msgstr "Неверное смещение или длина при создании типизированного массива"
 
 #: dlls/jscript/jscript.rc:86
 msgid "Invalid begin/end value in typed array subarray method"
 msgstr ""
+"Неверное начальное или конечное значение в методе subarray типизированного "
+"массива"
 
 #: dlls/jscript/jscript.rc:87
 msgid "Invalid source in typed array set"
@@ -4216,15 +4222,15 @@ msgstr "«this» не объект типа «DataView»"
 
 #: dlls/jscript/jscript.rc:89
 msgid "Required argument offset or value in DataView method is not specified"
-msgstr ""
+msgstr "В методе DataView не указан обязательный аргумент offset или value"
 
 #: dlls/jscript/jscript.rc:90
 msgid "DataView operation access beyond specified buffer length"
-msgstr ""
+msgstr "Операция DataView обращается за пределы указанной длины буфера"
 
 #: dlls/jscript/jscript.rc:91
 msgid "DataView constructor argument offset is invalid"
-msgstr ""
+msgstr "Неверный аргумент offset конструктора DataView"
 
 #: dlls/jscript/jscript.rc:92
 msgid "'this' is not a | object"
@@ -5032,15 +5038,16 @@ msgstr "Диск слишком фрагментирован.\n"
 
 #: dlls/kernelbase/winerror.mc:975
 msgid "File cannot be opened because it is in the process of being deleted.\n"
-msgstr ""
+msgstr "Не удаётся открыть файл, так как он находится в процессе удаления.\n"
 
 #: dlls/kernelbase/winerror.mc:980
 msgid "Short name settings incompatible with global registry setting.\n"
 msgstr ""
+"Параметры коротких имён несовместимы с глобальным параметром реестра.\n"
 
 #: dlls/kernelbase/winerror.mc:985
 msgid "Short names are not enabled on this volume.\n"
-msgstr ""
+msgstr "Короткие имена на этом томе не включены.\n"
 
 #: dlls/kernelbase/winerror.mc:990
 msgid "Security stream is inconsistent.\n"
@@ -5049,14 +5056,16 @@ msgstr "Поток безопасности несогласован.\n"
 #: dlls/kernelbase/winerror.mc:995
 msgid "File lock operation cannot be processed due to invalid byte range.\n"
 msgstr ""
+"Не удаётся выполнить операцию блокировки файла из-за неверного диапазона "
+"байтов.\n"
 
 #: dlls/kernelbase/winerror.mc:1000
 msgid "Subsystem for supporting image type is not present.\n"
-msgstr ""
+msgstr "Подсистема для поддержки этого типа образа отсутствует.\n"
 
 #: dlls/kernelbase/winerror.mc:1005
 msgid "Notification GUID is already defined.\n"
-msgstr ""
+msgstr "GUID уведомления уже определён.\n"
 
 #: dlls/kernelbase/winerror.mc:1010
 msgid "Invalid exception handler.\n"
@@ -5076,7 +5085,7 @@ msgstr "Операция не разрешена для системного ф�
 
 #: dlls/kernelbase/winerror.mc:1030
 msgid "Disk resources have been exhausted.\n"
-msgstr ""
+msgstr "Ресурсы диска исчерпаны.\n"
 
 #: dlls/kernelbase/winerror.mc:1035
 msgid "Invalid token.\n"
@@ -5084,7 +5093,7 @@ msgstr "Неверный маркер.\n"
 
 #: dlls/kernelbase/winerror.mc:1040
 msgid "Command feature not supported on the device.\n"
-msgstr ""
+msgstr "Функция команды не поддерживается устройством.\n"
 
 #: dlls/kernelbase/winerror.mc:1045
 msgid "Message 0x%1 not found in file %2.\n"
@@ -5101,6 +5110,7 @@ msgstr "Указанная централизованная политика д�
 #: dlls/kernelbase/winerror.mc:1060
 msgid "Central Access Policy from Active Directory is invalid.\n"
 msgstr ""
+"Централизованная политика доступа из Active Directory недействительна.\n"
 
 #: dlls/kernelbase/winerror.mc:1065
 msgid "Device is unreachable.\n"
@@ -5108,18 +5118,22 @@ msgstr "Устройство недоступно.\n"
 
 #: dlls/kernelbase/winerror.mc:1070
 msgid "Target device has insufficient resources to complete the operation.\n"
-msgstr ""
+msgstr "У целевого устройства недостаточно ресурсов для завершения операции.\n"
 
 #: dlls/kernelbase/winerror.mc:1075
 msgid ""
 "A data integrity checksum error occurred. Data in the file stream is "
 "corrupt.\n"
 msgstr ""
+"Ошибка контрольной суммы целостности данных. Данные в файловом потоке "
+"повреждены.\n"
 
 #: dlls/kernelbase/winerror.mc:1080
 msgid ""
 "Cannot modify both KERNEL and normal Extended Attributes in one operation.\n"
 msgstr ""
+"Не удаётся изменить расширенные атрибуты KERNEL и обычные расширенные "
+"атрибуты в одной операции.\n"
 
 #: dlls/kernelbase/winerror.mc:1085
 msgid "Device does not support file-level TRIM.\n"
@@ -7382,7 +7396,7 @@ msgstr "Произошла критическая ошибка.\n"
 
 #: dlls/kernelbase/winerror.mc:3935
 msgid "Name valid, no data record.\n"
-msgstr ""
+msgstr "Имя допустимо, но записи данных нет.\n"
 
 #: dlls/kernelbase/winerror.mc:3956
 msgid "Not implemented.\n"
@@ -7426,7 +7440,7 @@ msgstr "Леджер"
 
 #: dlls/localspl/localspl.rc:41
 msgid "Legal"
-msgstr ""
+msgstr "Legal"
 
 #: dlls/localspl/localspl.rc:42
 msgid "Statement"
@@ -7462,11 +7476,11 @@ msgstr "B5 (JIS)"
 
 #: dlls/localspl/localspl.rc:50
 msgid "Folio"
-msgstr ""
+msgstr "Folio"
 
 #: dlls/localspl/localspl.rc:51
 msgid "Quarto"
-msgstr ""
+msgstr "Quarto"
 
 #: dlls/localspl/localspl.rc:52
 msgid "10x14"
@@ -7562,15 +7576,15 @@ msgstr "Конверт 6 3/4"
 
 #: dlls/localspl/localspl.rc:75
 msgid "US Std Fanfold"
-msgstr ""
+msgstr "Фальцованная стандартная (США)"
 
 #: dlls/localspl/localspl.rc:76
 msgid "German Std Fanfold"
-msgstr ""
+msgstr "Фальцованная стандартная (Германия)"
 
 #: dlls/localspl/localspl.rc:77
 msgid "German Legal Fanfold"
-msgstr ""
+msgstr "Фальцованная Legal (Германия)"
 
 #: dlls/localspl/localspl.rc:78
 msgid "B4 (ISO)"
@@ -7594,7 +7608,7 @@ msgstr "15x11"
 
 #: dlls/localspl/localspl.rc:83
 msgid "Envelope Invite"
-msgstr ""
+msgstr "Конверт Invite"
 
 #: dlls/localspl/localspl.rc:84
 msgid "Letter Extra"
@@ -7602,11 +7616,11 @@ msgstr "Письмо экстра"
 
 #: dlls/localspl/localspl.rc:85
 msgid "Legal Extra"
-msgstr ""
+msgstr "Legal Extra"
 
 #: dlls/localspl/localspl.rc:86
 msgid "Tabloid Extra"
-msgstr ""
+msgstr "Tabloid Extra"
 
 #: dlls/localspl/localspl.rc:87
 msgid "A4 Extra"
@@ -7622,7 +7636,7 @@ msgstr "A4 (поперечное)"
 
 #: dlls/localspl/localspl.rc:90
 msgid "Letter Extra Transverse"
-msgstr ""
+msgstr "Letter Extra (поперечное)"
 
 #: dlls/localspl/localspl.rc:91
 msgid "Super A"
@@ -7646,7 +7660,7 @@ msgstr "A5 (поперечное)"
 
 #: dlls/localspl/localspl.rc:96
 msgid "B5 (JIS) Transverse"
-msgstr ""
+msgstr "B5 (JIS) (поперечное)"
 
 #: dlls/localspl/localspl.rc:97
 msgid "A3 Extra"
@@ -7670,7 +7684,7 @@ msgstr "A3 (поперечное)"
 
 #: dlls/localspl/localspl.rc:102
 msgid "A3 Extra Transverse"
-msgstr ""
+msgstr "A3 экстра (поперечное)"
 
 #: dlls/localspl/localspl.rc:103
 msgid "Japanese Double Postcard"
@@ -8035,7 +8049,7 @@ msgstr "Смена скорости воспроизведения не подд
 
 #: dlls/mferror/mferror.mc:221
 msgid "Rate change was preempted.\n"
-msgstr ""
+msgstr "Смена скорости воспроизведения была вытеснена.\n"
 
 #: dlls/mferror/mferror.mc:228
 msgid "Object or value wasn't found.\n"
@@ -8055,7 +8069,7 @@ msgstr "Не поддерживается более одного подписч
 
 #: dlls/mferror/mferror.mc:270
 msgid "The timer was orphaned.\n"
-msgstr ""
+msgstr "Таймер остался без владельца.\n"
 
 #: dlls/mferror/mferror.mc:277
 msgid "State transition is pending.\n"
@@ -8087,7 +8101,7 @@ msgstr "При запуске указана неверная версия.\n"
 
 #: dlls/mferror/mferror.mc:326
 msgid "Unsupported caption.\n"
-msgstr ""
+msgstr "Субтитры не поддерживаются.\n"
 
 #: dlls/mferror/mferror.mc:333
 msgid "Invalid position.\n"
@@ -8171,7 +8185,7 @@ msgstr "Длительность медиапотока не задана.\n"
 
 #: dlls/mferror/mferror.mc:473
 msgid "Media format was recognized but is invalid.\n"
-msgstr ""
+msgstr "Формат данных распознан, но неверен.\n"
 
 #: dlls/mferror/mferror.mc:480
 msgid "Property wasn't found.\n"
@@ -8211,7 +8225,7 @@ msgstr "Приёмник данных был удалён.\n"
 
 #: dlls/mferror/mferror.mc:543
 msgid "Stream sinks are out of sync.\n"
-msgstr ""
+msgstr "Приёмники потоков не синхронизированы.\n"
 
 #: dlls/mferror/mferror.mc:550
 msgid "Media sink stream sinks set is fixed.\n"
@@ -8235,7 +8249,7 @@ msgstr "Приёмник данных уже был остановлен.\n"
 
 #: dlls/mferror/mferror.mc:585
 msgid "Bitrate was unknown for ASF file sink.\n"
-msgstr ""
+msgstr "Неизвестна скорость потока для приёмника файлов ASF.\n"
 
 #: dlls/mferror/mferror.mc:592
 msgid "No streams were selected for the sink.\n"
@@ -8247,11 +8261,11 @@ msgstr "Превышена длина метаданных.\n"
 
 #: dlls/mferror/mferror.mc:613
 msgid "No samples were processed by the sink.\n"
-msgstr ""
+msgstr "Приёмник не обработал ни одного сэмпла.\n"
 
 #: dlls/mferror/mferror.mc:620
 msgid "Sink was not provided with required headers.\n"
-msgstr ""
+msgstr "Приёмнику не переданы необходимые заголовки.\n"
 
 #: dlls/mferror/mferror.mc:627
 msgid "Optional node is invalid.\n"
@@ -8271,7 +8285,7 @@ msgstr "Не удалось подключить элементы графа.\n"
 
 #: dlls/mferror/mferror.mc:655
 msgid "Topology request is not supported.\n"
-msgstr ""
+msgstr "Запрос топологии не поддерживается.\n"
 
 #: dlls/mferror/mferror.mc:662
 msgid "Invalid topology time attributes.\n"
@@ -8299,7 +8313,7 @@ msgstr "Отсутствует источник.\n"
 
 #: dlls/mferror/mferror.mc:704
 msgid "Topology loader does not support sink activates.\n"
-msgstr ""
+msgstr "Загрузчик топологии не поддерживает объекты активации приёмников.\n"
 
 #: dlls/mferror/mferror.mc:711
 msgid "Clock has no time source set.\n"
@@ -8974,19 +8988,19 @@ msgstr "Неопределённая ссылка\n"
 
 #: dlls/msxml3/msxml.mc:38
 msgid "Found self-referential entity\n"
-msgstr ""
+msgstr "Найдена сущность, ссылающаяся на саму себя\n"
 
 #: dlls/msxml3/msxml.mc:45
 msgid "Unparsed entity reference\n"
-msgstr ""
+msgstr "Ссылка на неанализируемую сущность\n"
 
 #: dlls/msxml3/msxml.mc:52
 msgid "Name text contains colon ':'\n"
-msgstr ""
+msgstr "Имя содержит двоеточие «:»\n"
 
 #: dlls/msxml3/msxml.mc:59
 msgid "Namespace prefix hasn't been declared\n"
-msgstr ""
+msgstr "Префикс пространства имён не объявлен\n"
 
 #: dlls/msxml3/msxml.mc:66
 msgid "Expected '=' character\n"
@@ -8998,7 +9012,7 @@ msgstr "Ожидается символ кавычки\n"
 
 #: dlls/msxml3/msxml.mc:80
 msgid "Malformed comment\n"
-msgstr ""
+msgstr "Неправильно сформированный комментарий\n"
 
 #: dlls/msxml3/msxml.mc:87
 msgid "Invalid name start character\n"
@@ -9010,7 +9024,7 @@ msgstr "Неверный символ в имени\n"
 
 #: dlls/msxml3/msxml.mc:101
 msgid "The '<' character found in attribute value\n"
-msgstr ""
+msgstr "В значении атрибута найден символ «<»\n"
 
 #: dlls/msxml3/msxml.mc:108
 msgid "Expected whitespace character\n"
@@ -9058,7 +9072,7 @@ msgstr "Ожидается закрывающая кавычка\n"
 
 #: dlls/msxml3/msxml.mc:185
 msgid "Multiple colon character found\n"
-msgstr ""
+msgstr "Найдено несколько символов двоеточия\n"
 
 #: dlls/msxml3/msxml.mc:192
 msgid "Invalid Unicode character\n"
@@ -9066,11 +9080,11 @@ msgstr "Неверный символ Юникода\n"
 
 #: dlls/msxml3/msxml.mc:199
 msgid "Expected whitespace or '?' character\n"
-msgstr ""
+msgstr "Ожидается пробельный символ или символ «?»\n"
 
 #: dlls/msxml3/msxml.mc:206
 msgid "Unexpected end tag '>' character\n"
-msgstr ""
+msgstr "Неожиданный символ конца тега «>»\n"
 
 #: dlls/msxml3/msxml.mc:213
 msgid "Found duplicate attribute\n"
@@ -9090,27 +9104,27 @@ msgstr "Отсутствует корневой элемент документ�
 
 #: dlls/msxml3/msxml.mc:241
 msgid "Unexpected end of input data stream\n"
-msgstr ""
+msgstr "Неожиданный конец входного потока данных\n"
 
 #: dlls/msxml3/msxml.mc:248
 msgid "Found unexpected CDATA closing markup ']]>'\n"
-msgstr ""
+msgstr "Найдена неожиданная закрывающая разметка CDATA «]]>»\n"
 
 #: dlls/msxml3/msxml.mc:255
 msgid "Found unterminated PI declaration\n"
-msgstr ""
+msgstr "Найдено незавершённое объявление инструкции обработки\n"
 
 #: dlls/msxml3/msxml.mc:262
 msgid "Found unterminated end tag\n"
-msgstr ""
+msgstr "Найден незавершённый закрывающий тег\n"
 
 #: dlls/msxml3/msxml.mc:269
 msgid "Found unterminated CDATA block\n"
-msgstr ""
+msgstr "Найден незавершённый блок CDATA\n"
 
 #: dlls/msxml3/msxml.mc:276
 msgid "Use namespace prefix is reserved\n"
-msgstr ""
+msgstr "Используемый префикс пространства имён зарезервирован\n"
 
 #: dlls/msxml3/msxml.mc:283
 msgid "End tag does not match\n"
@@ -9646,7 +9660,7 @@ msgstr "&Уровень олицетворения:"
 
 #: dlls/oledb32/oledb32.rc:90
 msgid "P&rotection level:"
-msgstr ""
+msgstr "Уровень &защиты:"
 
 #: dlls/oledb32/oledb32.rc:93
 msgid "Connect:"
@@ -9669,6 +9683,8 @@ msgid ""
 "These are the initialization properties for this type of data. To edit a "
 "value, select a property, then choose Edit Value below."
 msgstr ""
+"Это свойства инициализации для данного типа данных. Чтобы изменить значение, "
+"выберите свойство и нажмите кнопку «Изменить значение»."
 
 #: dlls/oledb32/oledb32.rc:107
 msgid "&Edit Value..."
@@ -9687,6 +9703,7 @@ msgid ""
 "Provider is no longer available. Ensure that the provider is installed "
 "properly."
 msgstr ""
+"Провайдер больше не доступен. Убедитесь, что провайдер установлен правильно."
 
 #: dlls/oledb32/oledb32.rc:28
 msgid "Data Link Properties"
@@ -9706,19 +9723,19 @@ msgstr "Чтение и запись"
 
 #: dlls/oledb32/oledb32.rc:35
 msgid "Share Deny None"
-msgstr ""
+msgstr "Без запретов"
 
 #: dlls/oledb32/oledb32.rc:36
 msgid "Share Deny Read"
-msgstr ""
+msgstr "Запрет чтения"
 
 #: dlls/oledb32/oledb32.rc:37
 msgid "Share Deny Write"
-msgstr ""
+msgstr "Запрет записи"
 
 #: dlls/oledb32/oledb32.rc:38
 msgid "Share Exclusive"
-msgstr ""
+msgstr "Монопольный доступ"
 
 #: dlls/oledb32/oledb32.rc:39
 msgid "Write"
@@ -9961,7 +9978,7 @@ msgstr "мкс"
 
 #: dlls/sane.ds/sane.rc:43
 msgid "LineArt"
-msgstr ""
+msgstr "Штриховой"
 
 #: dlls/sane.ds/sane.rc:44 dlls/setupapi/setupapi.rc:32
 #: programs/ipconfig/ipconfig.rc:34
@@ -9973,20 +9990,24 @@ msgid ""
 "The Automatic Document Feeder (ADF) is empty. Please insert the sheets to be "
 "scanned."
 msgstr ""
+"Устройство автоматической подачи документов (АПД) пусто. Вложите листы для "
+"сканирования."
 
 #: dlls/sane.ds/sane.rc:47
 msgid ""
 "The scanner reports a paper jam. Check for additional information on device "
 "display."
 msgstr ""
+"Сканер сообщает о замятии бумаги. Дополнительные сведения смотрите на "
+"дисплее устройства."
 
 #: dlls/sane.ds/sane.rc:48
 msgid "The scanner cover is open. Please close the scanner."
-msgstr ""
+msgstr "Крышка сканера открыта. Закройте сканер."
 
 #: dlls/sane.ds/sane.rc:49
 msgid "The scanner is busy. Try again later."
-msgstr ""
+msgstr "Сканер занят. Повторите попытку позже."
 
 #: dlls/serialui/serialui.rc:28
 msgid "Settings for %s"
@@ -12920,7 +12941,7 @@ msgstr "Интернет"
 
 #: dlls/urlmon/urlmon.rc:64
 msgid "Restricted sites"
-msgstr ""
+msgstr "Опасные сайты"
 
 #: dlls/urlmon/urlmon.rc:57
 msgid "Your computer"
@@ -12929,23 +12950,27 @@ msgstr "Ваш компьютер"
 #: dlls/urlmon/urlmon.rc:59
 msgid ""
 "This zone contains all Web sites that are on your organization's intranet."
-msgstr ""
+msgstr "Эта зона содержит все веб-сайты интрасети вашей организации."
 
 #: dlls/urlmon/urlmon.rc:61
 msgid ""
 "This zone contains Web sites that you trust not to damage your computer or "
 "data."
 msgstr ""
+"Эта зона содержит веб-сайты, которые, как вы уверены, не повредят ваш "
+"компьютер или данные."
 
 #: dlls/urlmon/urlmon.rc:63
 msgid "This zone contains all Web sites you haven't placed in other zones."
-msgstr ""
+msgstr "Эта зона содержит все веб-сайты, не помещённые в другие зоны."
 
 #: dlls/urlmon/urlmon.rc:65
 msgid ""
 "This zone contains Web sites that could potentially damage your computer or "
 "data."
 msgstr ""
+"Эта зона содержит веб-сайты, которые могут повредить ваш компьютер или "
+"данные."
 
 #: dlls/user32/user32.rc:30 dlls/user32/user32.rc:43
 #: programs/taskmgr/taskmgr.rc:138
@@ -13022,7 +13047,7 @@ msgstr "Недостаточно памяти"
 
 #: dlls/vbscript/vbscript.rc:33
 msgid "This array is fixed or temporarily locked"
-msgstr ""
+msgstr "Этот массив фиксирован или временно заблокирован"
 
 #: dlls/vbscript/vbscript.rc:34
 msgid "Division by zero"
@@ -13054,7 +13079,7 @@ msgstr "Доступ запрещён"
 
 #: dlls/vbscript/vbscript.rc:43
 msgid "Path/File access error"
-msgstr ""
+msgstr "Ошибка доступа к пути или файлу"
 
 #: dlls/vbscript/vbscript.rc:44
 msgid "Path not found"
@@ -13086,7 +13111,7 @@ msgstr "Класс не поддерживает автоматизацию"
 
 #: dlls/vbscript/vbscript.rc:52
 msgid "File name or class name not found during Automation operation"
-msgstr ""
+msgstr "Имя файла или класса не найдено во время операции автоматизации"
 
 #: dlls/vbscript/vbscript.rc:55
 msgid "Object doesn't support named arguments"
@@ -13103,6 +13128,7 @@ msgstr "Именованный аргумент не найден"
 #: dlls/vbscript/vbscript.rc:59
 msgid "Wrong number of arguments or invalid property assignment"
 msgstr ""
+"Неверное число аргументов или недопустимое присваивание значения свойству"
 
 #: dlls/vbscript/vbscript.rc:62
 msgid "Specified DLL function not found"
@@ -13110,15 +13136,15 @@ msgstr "Указанная функция не найдена в библиот�
 
 #: dlls/vbscript/vbscript.rc:61
 msgid "This key is already associated with an element of this collection"
-msgstr ""
+msgstr "Этот ключ уже связан с элементом этой коллекции"
 
 #: dlls/vbscript/vbscript.rc:63
 msgid "Variable uses an Automation type not supported in VBScript"
-msgstr ""
+msgstr "Переменная использует тип автоматизации, не поддерживаемый в VBScript"
 
 #: dlls/vbscript/vbscript.rc:64
 msgid "The remote server machine does not exist or is unavailable"
-msgstr ""
+msgstr "Удалённый сервер не существует или недоступен"
 
 #: dlls/vbscript/vbscript.rc:65
 msgid "Variable is undefined"
@@ -13194,7 +13220,7 @@ msgstr "Ожидается целочисленная константа"
 
 #: dlls/vbscript/vbscript.rc:89
 msgid "Expected 'While', 'Until' or end of statement"
-msgstr ""
+msgstr "Ожидается «While», «Until» или конец инструкции"
 
 #: dlls/vbscript/vbscript.rc:91
 msgid "Expected 'With'"
@@ -13214,7 +13240,7 @@ msgstr "Некорректное использование ключевого �
 
 #: dlls/vbscript/vbscript.rc:96
 msgid "'loop' without 'do'"
-msgstr ""
+msgstr "«Loop» без «Do»"
 
 #: dlls/vbscript/vbscript.rc:97
 msgid "Invalid 'exit' statement"
@@ -13222,7 +13248,7 @@ msgstr "Неверная инструкция «Exit»"
 
 #: dlls/vbscript/vbscript.rc:98
 msgid "Invalid 'for' loop control variable"
-msgstr ""
+msgstr "Неверная управляющая переменная цикла «For»"
 
 #: dlls/vbscript/vbscript.rc:99
 msgid "Name redefined"
@@ -13230,11 +13256,11 @@ msgstr "Имя переопределено"
 
 #: dlls/vbscript/vbscript.rc:100
 msgid "Must be first statement on the line"
-msgstr ""
+msgstr "Инструкция должна быть первой в строке"
 
 #: dlls/vbscript/vbscript.rc:101
 msgid "Cannot use parentheses when calling a Sub"
-msgstr ""
+msgstr "Не допускается использование скобок при вызове процедуры Sub"
 
 #: dlls/vbscript/vbscript.rc:102
 msgid "Expected literal constant"
@@ -13250,11 +13276,11 @@ msgstr "Ожидается «Class»"
 
 #: dlls/vbscript/vbscript.rc:105
 msgid "Must be defined inside a Class"
-msgstr ""
+msgstr "Должно быть определено внутри Class"
 
 #: dlls/vbscript/vbscript.rc:106
 msgid "Expected Let or Set or Get in property declaration"
-msgstr ""
+msgstr "В объявлении свойства ожидается Let, Set или Get"
 
 #: dlls/vbscript/vbscript.rc:107
 msgid "Expected 'Property'"
@@ -13262,19 +13288,19 @@ msgstr "Ожидается «Property»"
 
 #: dlls/vbscript/vbscript.rc:108
 msgid "Number of arguments must be consistent across properties specification"
-msgstr ""
+msgstr "Число аргументов должно совпадать во всех объявлениях свойства"
 
 #: dlls/vbscript/vbscript.rc:109
 msgid "Cannot have multiple default property/method in a Class"
-msgstr ""
+msgstr "В Class не может быть несколько свойств или методов по умолчанию"
 
 #: dlls/vbscript/vbscript.rc:110
 msgid "Class initialize or terminate do not have arguments"
-msgstr ""
+msgstr "Процедуры Initialize и Terminate класса не могут иметь аргументов"
 
 #: dlls/vbscript/vbscript.rc:111
 msgid "Property set or let must have at least one argument"
-msgstr ""
+msgstr "Property Set или Let должно иметь хотя бы один аргумент"
 
 #: dlls/vbscript/vbscript.rc:112
 msgid "Unexpected 'Next'"
@@ -13282,11 +13308,11 @@ msgstr "Неожиданное «Next»"
 
 #: dlls/vbscript/vbscript.rc:113
 msgid "'Default' specification must also specify 'Public'"
-msgstr ""
+msgstr "Вместе с «Default» должно быть указано «Public»"
 
 #: dlls/vbscript/vbscript.rc:114
 msgid "'Default' specification can only be on Property Get"
-msgstr ""
+msgstr "«Default» можно указать только для Property Get"
 
 #: dlls/vbscript/vbscript.rc:116
 msgid "Microsoft VBScript compilation error"
@@ -13397,7 +13423,7 @@ msgstr ""
 
 #: dlls/wininet/wininet.rc:35
 msgid "Effective Date"
-msgstr ""
+msgstr "Дата начала действия"
 
 #: dlls/wininet/wininet.rc:37
 msgid "Security Protocol"
@@ -13413,7 +13439,7 @@ msgstr "Тип шифрования"
 
 #: dlls/wininet/wininet.rc:40
 msgid "Privacy Strength"
-msgstr ""
+msgstr "Стойкость шифрования"
 
 #: dlls/wininet/wininet.rc:43
 msgid "bits"
@@ -14406,6 +14432,14 @@ msgid ""
 "  Type CHCP without a number to display the active console code page.\n"
 "\n"
 msgstr ""
+"CHCP [номер]\n"
+"\n"
+"  Задаёт или отображает активную кодовую страницу консоли.\n"
+"\n"
+"  номер    Активируемая кодовая страница консоли.\n"
+"\n"
+"  CHCP без номера отображает активную кодовую страницу консоли.\n"
+"\n"
 
 #: programs/clock/clock.rc:32
 msgid "Ana&log"
@@ -15469,10 +15503,29 @@ msgid ""
 "//X         Execute script in debugger\n"
 "//U         Use Unicode for redirected I/O from the console\n"
 msgstr ""
+"Использование: CScript имя_сценария.расширение [параметр...] [аргументы...]\n"
+"\n"
+"Параметры:\n"
+"//B         Пакетный режим: подавляет вывод ошибок сценария и запросов\n"
+"//D         Включить активную отладку\n"
+"//E:engine  Использовать для выполнения сценария указанный обработчик\n"
+"//H:CScript Сделать CScript.exe сервером сценариев по умолчанию\n"
+"//H:WScript Сделать WScript.exe сервером сценариев по умолчанию (по "
+"умолчанию)\n"
+"//I         Интерактивный режим (по умолчанию, противоположность //B)\n"
+"//Job:xxxx  Выполнить задание WSF\n"
+"//Logo      Показывать логотип (по умолчанию)\n"
+"//Nologo    Не показывать логотип: баннер при выполнении не выводится\n"
+"//S         Сохранить текущие параметры командной строки для этого "
+"пользователя\n"
+"//T:nn      Время ожидания в секундах: максимальное время выполнения "
+"сценария\n"
+"//X         Выполнить сценарий в отладчике\n"
+"//U         Использовать Юникод для перенаправленного ввода-вывода консоли\n"
 
 #: programs/wscript/wscript.rc:47
 msgid "Input Error: There is no script file specified.\n"
-msgstr ""
+msgstr "Ошибка ввода: не указан файл сценария.\n"
 
 #: programs/wscript/wscript.rc:48
 msgid "Input Error: Can not find script file \"%1\".\n"
@@ -15480,13 +15533,15 @@ msgstr "Ошибка ввода: не удаётся найти файл сце�
 
 #: programs/wscript/wscript.rc:49
 msgid "CScript Error: Loading script \"%1\" failed (%2).\n"
-msgstr ""
+msgstr "Ошибка CScript: не удалось загрузить сценарий «%1» (%2).\n"
 
 #: programs/wscript/wscript.rc:52
 msgid ""
 "Script execution time was exceeded on script \"%1\".\n"
 "Script execution was terminated.\n"
 msgstr ""
+"Превышено время выполнения сценария «%1».\n"
+"Выполнение сценария прервано.\n"
 
 #: programs/dxdiag/dxdiag.rc:30
 msgid "DirectX Diagnostic Tool"
@@ -15537,7 +15592,7 @@ msgstr "FINDSTR: Невозможно открыть %s\n"
 
 #: programs/findstr/findstr.rc:31
 msgid "FINDSTR: /%c ignored\n"
-msgstr ""
+msgstr "FINDSTR: /%c пропущен\n"
 
 #: programs/fsutil/fsutil.mc:28
 msgid ""
@@ -15545,6 +15600,9 @@ msgid ""
 "\n"
 "hardlink      hardlink management\n"
 msgstr ""
+"- Поддерживаемые команды -\n"
+"\n"
+"hardlink      управление жёсткими ссылками\n"
 
 #: programs/fsutil/fsutil.mc:35
 msgid ""
@@ -15552,6 +15610,9 @@ msgid ""
 "\n"
 "create        create a hardlink\n"
 msgstr ""
+"- Hardlink - поддерживаемые команды -\n"
+"\n"
+"create        создать жёсткую ссылку\n"
 
 #: programs/fsutil/fsutil.mc:40
 msgid "Syntax: fsutil hardlink create <new> <existing>\n"
@@ -15645,11 +15706,12 @@ msgstr "IPv6-адрес"
 
 #: programs/ipconfig/ipconfig.rc:38
 msgid "Primary DNS suffix"
-msgstr ""
+msgstr "Основной DNS-суффикс"
 
 #: programs/klist/klist.rc:28
 msgid "Usage: klist <tickets | tgt | purge | get [service principal name]>\n"
 msgstr ""
+"Использование: klist <tickets | tgt | purge | get [имя участника-службы]>\n"
 
 #: programs/klist/klist.rc:29
 msgid "Unknown error\n"
@@ -15669,11 +15731,11 @@ msgstr "Время продления"
 
 #: programs/klist/klist.rc:33
 msgid "Ticket Flags"
-msgstr ""
+msgstr "Флаги билета"
 
 #: programs/klist/klist.rc:34
 msgid "Cached Tickets"
-msgstr ""
+msgstr "Кэшированные билеты"
 
 #: programs/klist/klist.rc:36
 msgid "KerbTicket Encryption Type"
@@ -15823,7 +15885,7 @@ msgstr "Запущены следующие службы:\n"
 
 #: programs/net/net.rc:44
 msgid "A command was used with conflicting switches.\n"
-msgstr ""
+msgstr "Команда использована с несовместимыми ключами.\n"
 
 #: programs/netstat/netstat.rc:30
 msgid "Active Connections"
@@ -16134,7 +16196,7 @@ msgstr "Z"
 #: programs/notepad/notepad.rc:163
 msgctxt "accelerator GoTo"
 msgid "G"
-msgstr ""
+msgstr "G"
 
 #: programs/notepad/notepad.rc:75
 msgid "Page &p"
@@ -16873,6 +16935,54 @@ msgid ""
 "     Modify the registry without prompting for confirmation.\n"
 "\n"
 msgstr ""
+"REG ADD <ключ> [/v имя_значения | /ve] [/t тип] [/s разделитель] [/d данные] "
+"[/f]\n"
+"\n"
+"  Добавляет ключ в реестр или добавляет новое значение в указанный ключ "
+"реестра.\n"
+"\n"
+"  <ключ>\n"
+"     Добавляемый ключ реестра или, если указан [/v] или [/ve],\n"
+"     ключ, в который добавляются новые данные реестра.\n"
+"\n"
+"     Формат: КОРЕНЬ\\Подключ\n"
+"\n"
+"     КОРЕНЬ: предопределённый ключ реестра. Допустимые значения:\n"
+"\n"
+"         HKEY_LOCAL_MACHINE  | HKLM\n"
+"         HKEY_CURRENT_USER   | HKCU\n"
+"         HKEY_CLASSES_ROOT   | HKCR\n"
+"         HKEY_USERS          | HKU\n"
+"         HKEY_CURRENT_CONFIG | HKCC\n"
+"\n"
+"     Подключ: полный путь к ключу реестра внутри указанного ключа КОРЕНЬ.\n"
+"\n"
+"  /v <имя_значения>\n"
+"     Имя добавляемого значения реестра.\n"
+"\n"
+"  /ve\n"
+"     Добавить безымянное значение реестра. Этот параметр изменяет значение\n"
+"     реестра (По умолчанию).\n"
+"\n"
+"  /t <тип>\n"
+"     Тип добавляемых в реестр данных. Если указан [/t],\n"
+"     <тип> должен быть одним из следующих:\n"
+"\n"
+"         REG_SZ    | REG_MULTI_SZ | REG_EXPAND_SZ\n"
+"         REG_DWORD | REG_QWORD    | REG_BINARY   | REG_NONE\n"
+"\n"
+"     Если [/t] не указан, по умолчанию используется тип REG_SZ.\n"
+"\n"
+"  /s <разделитель>\n"
+"     Символ для разделения строк в данных REG_MULTI_SZ.\n"
+"     Если [/s] не указан, по умолчанию используется разделитель \\0.\n"
+"\n"
+"  /d <данные>\n"
+"     Данные для нового значения реестра.\n"
+"\n"
+"  /f\n"
+"     Изменить реестр без запроса подтверждения.\n"
+"\n"
 
 #: programs/reg/reg.rc:202
 msgid ""
@@ -16908,6 +17018,35 @@ msgid ""
 "<key2>.\n"
 "\n"
 msgstr ""
+"REG COPY <ключ1> <ключ2> [/s] [/f]\n"
+"\n"
+"  Копирует содержимое указанного ключа реестра в другое место.\n"
+"  По умолчанию копируются только значения реестра. Используйте [/s]\n"
+"  для рекурсивного копирования всех подключей и значений.\n"
+"\n"
+"  <ключ1>, <ключ2>\n"
+"     Ключи реестра, задающие источник (<ключ1>) и назначение (<ключ2>)\n"
+"     данных. Если <ключ2> не существует, он будет создан.\n"
+"\n"
+"     Формат: КОРЕНЬ\\Подключ\n"
+"\n"
+"     КОРЕНЬ: предопределённый ключ реестра. Допустимые значения:\n"
+"\n"
+"         HKEY_LOCAL_MACHINE  | HKLM\n"
+"         HKEY_CURRENT_USER   | HKCU\n"
+"         HKEY_CLASSES_ROOT   | HKCR\n"
+"         HKEY_USERS          | HKU\n"
+"         HKEY_CURRENT_CONFIG | HKCC\n"
+"\n"
+"     Подключ: полный путь к ключу реестра внутри указанного ключа КОРЕНЬ.\n"
+"\n"
+"  /s\n"
+"     Копировать все подключи и значения из <ключ1> в <ключ2>.\n"
+"\n"
+"  /f\n"
+"     Перезаписать все данные реестра в <ключ2> без запроса подтверждения.\n"
+"     Подключи и значения, которые есть только в <ключ2>, не изменяются.\n"
+"\n"
 
 #: programs/reg/reg.rc:92
 msgid ""
@@ -16947,6 +17086,41 @@ msgid ""
 "     prompting for confirmation.\n"
 "\n"
 msgstr ""
+"REG DELETE <ключ> [/v имя_значения | /ve | /va] [/f]\n"
+"\n"
+"  Удаляет ключ реестра (включая все подключи и значения) или удаляет\n"
+"  одно или несколько значений из указанного ключа реестра.\n"
+"\n"
+"  <ключ>\n"
+"     Удаляемый ключ реестра или, если указан [/v], [/ve] или [/va],\n"
+"     ключ реестра, из которого удаляются одно или несколько значений.\n"
+"\n"
+"     Формат: КОРЕНЬ\\Подключ\n"
+"\n"
+"     КОРЕНЬ: предопределённый ключ реестра. Допустимые значения:\n"
+"\n"
+"         HKEY_LOCAL_MACHINE  | HKLM\n"
+"         HKEY_CURRENT_USER   | HKCU\n"
+"         HKEY_CLASSES_ROOT   | HKCR\n"
+"         HKEY_USERS          | HKU\n"
+"         HKEY_CURRENT_CONFIG | HKCC\n"
+"\n"
+"     Подключ: полный путь к ключу реестра внутри указанного ключа КОРЕНЬ.\n"
+"\n"
+"  /v <имя_значения>\n"
+"     Имя удаляемого значения реестра.\n"
+"\n"
+"  /ve\n"
+"     Удалить безымянное значение реестра. Этот параметр удаляет значение\n"
+"     реестра (По умолчанию).\n"
+"\n"
+"  /va\n"
+"     Удалить все значения из ключа реестра.\n"
+"\n"
+"  /f\n"
+"     Удалить ключ реестра (включая все подключи и значения) без\n"
+"     запроса подтверждения.\n"
+"\n"
 
 #: programs/reg/reg.rc:170
 msgid ""
@@ -16978,6 +17152,33 @@ msgid ""
 "     Overwrite <file> without prompting for confirmation.\n"
 "\n"
 msgstr ""
+"REG EXPORT <ключ> <файл> [/y]\n"
+"\n"
+"  Экспортирует указанный ключ реестра (включая все подключи и значения)\n"
+"  в файл.\n"
+"\n"
+"  <ключ>\n"
+"     Экспортируемый ключ реестра.\n"
+"\n"
+"     Формат: КОРЕНЬ\\Подключ\n"
+"\n"
+"     КОРЕНЬ: предопределённый ключ реестра. Допустимые значения:\n"
+"\n"
+"         HKEY_LOCAL_MACHINE  | HKLM\n"
+"         HKEY_CURRENT_USER   | HKCU\n"
+"         HKEY_CLASSES_ROOT   | HKCR\n"
+"         HKEY_USERS          | HKU\n"
+"         HKEY_CURRENT_CONFIG | HKCC\n"
+"\n"
+"     Подключ: полный путь к ключу реестра внутри указанного ключа КОРЕНЬ.\n"
+"\n"
+"  <файл>\n"
+"     Имя и путь создаваемого файла реестра.\n"
+"     Файл должен иметь расширение .reg.\n"
+"\n"
+"  /y\n"
+"     Перезаписать <файл> без запроса подтверждения.\n"
+"\n"
 
 #: programs/reg/reg.rc:148
 msgid ""
@@ -17031,6 +17232,39 @@ msgid ""
 "     List all registry entries under <key> and its subkeys.\n"
 "\n"
 msgstr ""
+"REG QUERY <ключ> [/v имя_значения | /ve] [/s]\n"
+"\n"
+"  Запрашивает указанный ключ реестра и выводит все непосредственные "
+"подключи,\n"
+"  значения и данные этого ключа. Используйте [/s] для рекурсивного запроса\n"
+"  каждого подключа.\n"
+"\n"
+"  <ключ>\n"
+"     Запрашиваемый ключ реестра.\n"
+"\n"
+"     Формат: КОРЕНЬ\\Подключ\n"
+"\n"
+"     КОРЕНЬ: предопределённый ключ реестра. Допустимые значения:\n"
+"\n"
+"         HKEY_LOCAL_MACHINE  | HKLM\n"
+"         HKEY_CURRENT_USER   | HKCU\n"
+"         HKEY_CLASSES_ROOT   | HKCR\n"
+"         HKEY_USERS          | HKU\n"
+"         HKEY_CURRENT_CONFIG | HKCC\n"
+"\n"
+"     Подключ: полный путь к ключу реестра внутри указанного ключа КОРЕНЬ.\n"
+"\n"
+"  /v <имя_значения>\n"
+"     Имя запрашиваемого значения реестра. Если не указан ни [/v], ни [/ve],\n"
+"     выводятся все значения ключа <ключ>.\n"
+"\n"
+"  /ve\n"
+"     Запросить безымянное значение реестра. Этот параметр запрашивает\n"
+"     значение реестра (По умолчанию).\n"
+"\n"
+"  /s\n"
+"     Вывести все записи реестра в <ключ> и его подключах.\n"
+"\n"
 
 #: programs/reg/reg.rc:180
 msgid ""
@@ -17095,7 +17329,7 @@ msgstr "reg: неверные параметры командной строки
 
 #: programs/reg/reg.rc:204
 msgid "reg: The source and destination keys cannot be the same\n"
-msgstr ""
+msgstr "reg: ключи источника и назначения не могут совпадать\n"
 
 #: programs/reg/reg.rc:205
 msgid ""
@@ -17962,6 +18196,7 @@ msgstr "Процесс с PID %1!u! (дочерний процесс PID %2!u!) 
 msgid ""
 "Sent termination signal to process with PID %1!u!, child of PID %2!u!.\n"
 msgstr ""
+"Сигнал завершения отправлен процессу с PID %1!u!, дочернему для PID %2!u!.\n"
 
 #: programs/tasklist/tasklist.rc:29
 msgid "Usage: tasklist [/?]\n"
@@ -18791,7 +19026,7 @@ msgstr "Задача"
 
 #: programs/timeout/timeout.rc:28
 msgid "Usage: timeout /T <timeout> [</NOBREAK>]\n"
-msgstr ""
+msgstr "Использование: timeout /T <время_ожидания> [</NOBREAK>]\n"
 
 #: programs/timeout/timeout.rc:29
 msgid "TIMEOUT: Bad command line\n"
@@ -18799,11 +19034,11 @@ msgstr "TIMEOUT: неверная командная строка\n"
 
 #: programs/timeout/timeout.rc:30
 msgid "waiting since %d sec. "
-msgstr ""
+msgstr "ожидание %d сек. "
 
 #: programs/timeout/timeout.rc:31
 msgid "press CTRL+C..."
-msgstr ""
+msgstr "нажмите CTRL+C..."
 
 #: programs/timeout/timeout.rc:32
 msgid "press a key to continue..."
@@ -18811,13 +19046,15 @@ msgstr "нажмите любую клавишу для продолжения..
 
 #: programs/timeout/timeout.rc:33
 msgid "ERROR: not possible to redirect input\n"
-msgstr ""
+msgstr "ОШИБКА: перенаправление ввода не поддерживается\n"
 
 #: programs/timeout/timeout.rc:34
 msgid ""
 "ERROR: Timeout value out of range or invalid number. Valid range is -1 to "
 "99999.\n"
 msgstr ""
+"ОШИБКА: значение времени ожидания вне диапазона или неверное число. "
+"Допустимый диапазон: от -1 до 99999.\n"
 
 #: programs/uninstaller/uninstaller.rc:29
 msgid "Wine Application Uninstaller"
@@ -20004,7 +20241,7 @@ msgstr "Укажите команду\n"
 
 #: programs/wmic/wmic.rc:33
 msgid "Example usage: wmic ALIAS get PROPERTY[,PROPERTY2,...]\n"
-msgstr ""
+msgstr "Пример использования: wmic ПСЕВДОНИМ get СВОЙСТВО[,СВОЙСТВО2,...]\n"
 
 #: programs/wordpad/wordpad.rc:31
 msgid "&New...\tCtrl+N"
