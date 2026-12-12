@@ -251,7 +251,7 @@ msgid ""
 "gitlab.winehq.org/wine/wine/-/wikis/Wine-Mono</a> for details."
 msgstr ""
 "Wine не может найти пакет wine-mono, который необходим для корректной "
-"работы .NET приложений. Wine может автоматически загрузить и установить "
+"работы .NET-приложений. Wine может автоматически загрузить и установить "
 "его.\n"
 "\n"
 "Примечание: рекомендуется использовать пакет, предоставляемый вашим "
@@ -436,7 +436,7 @@ msgstr "мин."
 
 #: dlls/browseui/browseui.rc:33
 msgid "hours"
-msgstr "ч."
+msgstr "ч"
 
 #: dlls/comctl32/comctl32.rc:68 programs/winefile/winefile.rc:156
 msgid "Properties for %s"
@@ -1009,7 +1009,7 @@ msgid ""
 "Do you want to create file?"
 msgstr ""
 "Файла не существует.\n"
-"Хотите ли вы его создать?"
+"Создать его?"
 
 #: dlls/comdlg32/comdlg32.rc:36
 msgid ""
@@ -1149,8 +1149,8 @@ msgid ""
 "This value does not lie within the page range.\n"
 "Please enter a value between %1!d! and %2!d!."
 msgstr ""
-"Это значение не лежит внутри диапазона страниц.\n"
-"Введите значение между %1!d! и %2!d!."
+"Значение выходит за пределы диапазона страниц.\n"
+"Введите значение от %1!d! до %2!d!."
 
 #: dlls/comdlg32/comdlg32.rc:61
 msgid "The 'from' entry cannot exceed the 'to' entry."
@@ -1258,7 +1258,7 @@ msgstr "Бумага застряла; "
 
 #: dlls/comdlg32/comdlg32.rc:89
 msgid "Out of paper; "
-msgstr "Не хватило бумаги; "
+msgstr "Нет бумаги; "
 
 #: dlls/comdlg32/comdlg32.rc:90
 msgid "Feed paper manual; "
@@ -1282,7 +1282,7 @@ msgstr "Занят; "
 
 #: dlls/comdlg32/comdlg32.rc:95
 msgid "Printing; "
-msgstr "Идет печать; "
+msgstr "Идёт печать; "
 
 #: dlls/comdlg32/comdlg32.rc:96
 msgid "Output tray is full; "
@@ -1290,7 +1290,7 @@ msgstr "Лоток переполнен бумагой; "
 
 #: dlls/comdlg32/comdlg32.rc:97
 msgid "Not available; "
-msgstr "Не доступен; "
+msgstr "Недоступен; "
 
 #: dlls/comdlg32/comdlg32.rc:98
 msgid "Waiting; "
@@ -1417,7 +1417,7 @@ msgstr "Со&хранить пароль"
 
 #: dlls/credui/credui.rc:30
 msgid "Connect to %s"
-msgstr "Подключить к %s"
+msgstr "Подключение к %s"
 
 #: dlls/credui/credui.rc:31
 msgid "Connecting to %s"
@@ -1425,7 +1425,7 @@ msgstr "Подключение к %s"
 
 #: dlls/credui/credui.rc:32
 msgid "Logon unsuccessful"
-msgstr "Вход не был произведён"
+msgstr "Не удалось войти в систему"
 
 #: dlls/credui/credui.rc:33
 msgid ""
@@ -1448,7 +1448,7 @@ msgstr ""
 
 #: dlls/credui/credui.rc:34
 msgid "Caps Lock is On"
-msgstr "Caps Lock включен"
+msgstr "Caps Lock включён"
 
 #: dlls/crypt32/crypt32.rc:30
 msgid "Authority Key Identifier"
@@ -1993,7 +1993,7 @@ msgstr "Репликация службы каталогов по почте"
 
 #: dlls/crypt32/crypt32.rc:165 dlls/cryptui/cryptui.rc:145
 msgid "Certificate Request Agent"
-msgstr "Агент запрос сертификата"
+msgstr "Агент запроса сертификата"
 
 #: dlls/crypt32/crypt32.rc:166 dlls/cryptui/cryptui.rc:141
 msgid "Lifetime Signing"
@@ -2678,7 +2678,7 @@ msgid ""
 "This certificate has an invalid signature. The certificate may have been "
 "altered or corrupted."
 msgstr ""
-"Ошибка в подписи сертификата. Возможно сертификат был изменён или испорчен."
+"Ошибка в подписи сертификата. Возможно, сертификат был изменён или повреждён."
 
 #: dlls/cryptui/cryptui.rc:33
 msgid ""
@@ -2726,11 +2726,12 @@ msgstr "Подпись сертификата неверна."
 
 #: dlls/cryptui/cryptui.rc:43
 msgid "This certificate has expired or is not yet valid."
-msgstr "Время действия сертификата прошло или ещё не наступило."
+msgstr "Срок действия сертификата истёк или ещё не наступил."
 
 #: dlls/cryptui/cryptui.rc:44
 msgid "This certificate's validity period exceeds that of its issuer."
-msgstr "Срок годности сертификата превышает срок действия поставщика."
+msgstr ""
+"Срок действия сертификата превышает срок действия сертификата поставщика."
 
 #: dlls/cryptui/cryptui.rc:45
 msgid "This certificate was revoked by its issuer."
@@ -2738,7 +2739,7 @@ msgstr "Сертификат отозван поставщиком."
 
 #: dlls/cryptui/cryptui.rc:46
 msgid "This certificate is OK."
-msgstr "Сертификат годен."
+msgstr "Этот сертификат действителен."
 
 #: dlls/cryptui/cryptui.rc:47
 msgid "Field"
@@ -3171,7 +3172,7 @@ msgid ""
 "The certificate contains a private key which may be exported along with the "
 "certificate."
 msgstr ""
-"Сертификат содержит закрытый ключ, которой можно экспортировать с "
+"Сертификат содержит закрытый ключ, который можно экспортировать вместе с "
 "сертификатом."
 
 #: dlls/cryptui/cryptui.rc:172
@@ -3188,11 +3189,11 @@ msgstr "Пароли не совпадают."
 
 #: dlls/cryptui/cryptui.rc:175
 msgid "Note: The private key for this certificate could not be opened."
-msgstr "Примечание: открыть закрытый ключ этого сертификата нельзя."
+msgstr "Примечание: не удалось открыть закрытый ключ этого сертификата."
 
 #: dlls/cryptui/cryptui.rc:176
 msgid "Note: The private key for this certificate is not exportable."
-msgstr "Примечание: закрытый ключ этого сертификата не экспортируемый."
+msgstr "Примечание: закрытый ключ этого сертификата нельзя экспортировать."
 
 #: dlls/cryptui/cryptui.rc:177
 msgid "Intended Use"
@@ -3237,7 +3238,7 @@ msgstr "Настройка мониторов и дисплеев."
 
 #: dlls/dinput/dinput.rc:34
 msgid "Configure Devices"
-msgstr "Настроить устройства"
+msgstr "Настройка устройств"
 
 #: dlls/dinput/dinput.rc:39
 msgid "Reset"
@@ -3529,7 +3530,7 @@ msgstr "Вперёд"
 
 #: dlls/iccvid/iccvid.rc:28 dlls/iccvid/iccvid.rc:29
 msgid "Cinepak Video codec"
-msgstr "Видео кодек Cinepak"
+msgstr "Видеокодек Cinepak"
 
 #: dlls/ieframe/ieframe.rc:28 dlls/shell32/shell32.rc:111
 #: programs/notepad/notepad.rc:29 programs/oleview/oleview.rc:30
@@ -3708,8 +3709,7 @@ msgid ""
 "Usernames and other information you have entered into forms."
 msgstr ""
 "Данные веб-форм\n"
-"Имена пользователя и другая информация, которая использовалась при "
-"заполнении форм."
+"Имена пользователей и другие данные, введённые в формы."
 
 #: dlls/inetcpl.cpl/inetcpl.rc:79
 msgid ""
@@ -3813,7 +3813,7 @@ msgstr "Indeo5"
 
 #: dlls/ir50_32/ir50_32.rc:29
 msgid "Indeo Video Interactive version 5 video codec"
-msgstr "Видео кодек Indeo Video Interactive версии 5"
+msgstr "Видеокодек Indeo Video Interactive версии 5"
 
 #: dlls/iyuv_32/iyuv_32.rc:28
 msgid "IYUV codec"
@@ -3916,32 +3916,32 @@ msgid ""
 "No user detected on slot #0, make sure your gamepad is plugged in, and not "
 "overridden for DInput in the Joysticks tab."
 msgstr ""
-"Пользователь на слоте №0 не обнаружен. Убедитесь, что геймпад подключен и "
-"для него не переопределен DInput на вкладке «Джойстики»."
+"В слоте №0 пользователь не обнаружен. Убедитесь, что геймпад подключён и для "
+"него не переопределён DInput на вкладке «Джойстики»."
 
 #: dlls/joy.cpl/joy.rc:85
 msgid ""
 "No user detected on slot #1, make sure your gamepad is plugged in, and not "
 "overridden for DInput in the Joysticks tab."
 msgstr ""
-"Пользователь на слоте №1 не обнаружен. Убедитесь, что геймпад подключен и "
-"для него не переопределен DInput на вкладке «Джойстики»."
+"В слоте №1 пользователь не обнаружен. Убедитесь, что геймпад подключён и для "
+"него не переопределён DInput на вкладке «Джойстики»."
 
 #: dlls/joy.cpl/joy.rc:89
 msgid ""
 "No user detected on slot #2, make sure your gamepad is plugged in, and not "
 "overridden for DInput in the Joysticks tab."
 msgstr ""
-"Пользователь на слоте №2 не обнаружен. Убедитесь, что геймпад подключен и "
-"для него не переопределен DInput на вкладке «Джойстики»."
+"В слоте №2 пользователь не обнаружен. Убедитесь, что геймпад подключён и для "
+"него не переопределён DInput на вкладке «Джойстики»."
 
 #: dlls/joy.cpl/joy.rc:93
 msgid ""
 "No user detected on slot #3, make sure your gamepad is plugged in, and not "
 "overridden for DInput in the Joysticks tab."
 msgstr ""
-"Пользователь на слоте №3 не обнаружен. Убедитесь, что геймпад подключен и "
-"для него не переопределен DInput на вкладке «Джойстики»."
+"В слоте №3 пользователь не обнаружен. Убедитесь, что геймпад подключён и для "
+"него не переопределён DInput на вкладке «Джойстики»."
 
 #: dlls/joy.cpl/joy.rc:98 dlls/joy.cpl/joy.rc:99 dlls/joy.cpl/joy.rc:100
 #: dlls/joy.cpl/joy.rc:101 dlls/joy.cpl/joy.rc:115
@@ -3962,7 +3962,7 @@ msgstr "Проверка и настройка игровых контролле
 
 #: dlls/jscript/jscript.rc:28
 msgid "Error converting object to primitive type"
-msgstr "Ошибка конвертирования объекта в примитивный тип"
+msgstr "Ошибка преобразования объекта в примитивный тип"
 
 #: dlls/jscript/jscript.rc:29 dlls/vbscript/vbscript.rc:29
 msgid "Invalid procedure call or argument"
@@ -4358,7 +4358,7 @@ msgstr "Невозможно удалить текущий каталог.\n"
 
 #: dlls/kernelbase/winerror.mc:115
 msgid "Not same device.\n"
-msgstr "Не то же самое устройство.\n"
+msgstr "Другое устройство.\n"
 
 #: dlls/kernelbase/winerror.mc:120
 msgid "No more files.\n"
@@ -4818,7 +4818,7 @@ msgstr "Ресурс занят.\n"
 
 #: dlls/kernelbase/winerror.mc:700
 msgid "Cancel violation.\n"
-msgstr "Нарушение отмены.\n"
+msgstr "Ошибка отмены блокировки.\n"
 
 #: dlls/kernelbase/winerror.mc:705
 msgid "Atomic locks not supported.\n"
@@ -4870,7 +4870,7 @@ msgstr "Ошибка в формате EXE для %1.\n"
 
 #: dlls/kernelbase/winerror.mc:765
 msgid "Iterated data exceeds 64k in %1.\n"
-msgstr "Объём данных итерации превышает 64КБ в %1.\n"
+msgstr "Объём данных итерации превышает 64 КБ в %1.\n"
 
 #: dlls/kernelbase/winerror.mc:770
 msgid "Invalid MinAllocSize in %1.\n"
@@ -4878,7 +4878,7 @@ msgstr "Неверный MinAllocSize в %1.\n"
 
 #: dlls/kernelbase/winerror.mc:775
 msgid "Dynlink from invalid ring.\n"
-msgstr "Дин. связывание из недопустимого кольца.\n"
+msgstr "Динамическое связывание из недопустимого кольца.\n"
 
 #: dlls/kernelbase/winerror.mc:780
 msgid "IOPL not enabled.\n"
@@ -4890,7 +4890,7 @@ msgstr "Неверный SEGDPL в %1.\n"
 
 #: dlls/kernelbase/winerror.mc:790
 msgid "Auto data segment exceeds 64k.\n"
-msgstr "Автоматический сегмент данных превышает 64КБ.\n"
+msgstr "Автоматический сегмент данных превышает 64 КБ.\n"
 
 #: dlls/kernelbase/winerror.mc:795
 msgid "Ring 2 segment must be movable.\n"
@@ -4962,7 +4962,7 @@ msgstr "Канал закрыт.\n"
 
 #: dlls/kernelbase/winerror.mc:880
 msgid "Pipe not connected.\n"
-msgstr "Канал не подключен ни к одному процессу.\n"
+msgstr "Канал не подключён ни к одному процессу.\n"
 
 #: dlls/kernelbase/winerror.mc:885
 msgid "More data available.\n"
@@ -5026,11 +5026,11 @@ msgstr "Read/WriteProcessMemory выполнено частично.\n"
 
 #: dlls/kernelbase/winerror.mc:960
 msgid "The oplock wasn't granted.\n"
-msgstr "Оп. блокировка не получена.\n"
+msgstr "Оппортунистическая блокировка не получена.\n"
 
 #: dlls/kernelbase/winerror.mc:965
 msgid "Invalid oplock message received.\n"
-msgstr "Получено неверное сообщение оп. блокировки.\n"
+msgstr "Получено неверное сообщение оппортунистической блокировки.\n"
 
 #: dlls/kernelbase/winerror.mc:970
 msgid "Disk is too fragmented.\n"
@@ -5461,11 +5461,11 @@ msgstr "Инициализация DLL не удалась.\n"
 
 #: dlls/kernelbase/winerror.mc:1490
 msgid "Shutdown in progress.\n"
-msgstr "Система подготавливается к отключению.\n"
+msgstr "Система подготавливается к завершению работы.\n"
 
 #: dlls/kernelbase/winerror.mc:1495
 msgid "No shutdown in progress.\n"
-msgstr "Система не подготавливается к выключению.\n"
+msgstr "Система не подготавливается к завершению работы.\n"
 
 #: dlls/kernelbase/winerror.mc:1500
 msgid "I/O device error.\n"
@@ -5757,7 +5757,7 @@ msgstr "Нет сети.\n"
 
 #: dlls/kernelbase/winerror.mc:1865
 msgid "Operation canceled by user.\n"
-msgstr "Операция прервана пользователем.\n"
+msgstr "Операция отменена пользователем.\n"
 
 #: dlls/kernelbase/winerror.mc:1870
 msgid "File has a user-mapped section.\n"
@@ -5969,7 +5969,7 @@ msgstr "Пользователь уже включён в группу.\n"
 
 #: dlls/kernelbase/winerror.mc:2130
 msgid "User not in group.\n"
-msgstr "Пользователь не включен в группу.\n"
+msgstr "Пользователь не включён в группу.\n"
 
 #: dlls/kernelbase/winerror.mc:2135
 msgid "Can't delete last admin user.\n"
@@ -6045,11 +6045,11 @@ msgstr "Ошибочный унаследованный ACL.\n"
 
 #: dlls/kernelbase/winerror.mc:2225
 msgid "Server disabled.\n"
-msgstr "Сервер отключен.\n"
+msgstr "Сервер отключён.\n"
 
 #: dlls/kernelbase/winerror.mc:2230
 msgid "Server not disabled.\n"
-msgstr "Сервер не отключен.\n"
+msgstr "Сервер не отключён.\n"
 
 #: dlls/kernelbase/winerror.mc:2235
 msgid "Invalid ID authority.\n"
@@ -6193,7 +6193,7 @@ msgstr "Пользователь не в локальной группе.\n"
 
 #: dlls/kernelbase/winerror.mc:2410
 msgid "User already in local group.\n"
-msgstr "Пользователь уже включен в локальную группу.\n"
+msgstr "Пользователь уже включён в локальную группу.\n"
 
 #: dlls/kernelbase/winerror.mc:2415
 msgid "Local group already exists.\n"
@@ -6221,7 +6221,7 @@ msgstr "Слишком много идентификаторов контекс�
 
 #: dlls/kernelbase/winerror.mc:2450
 msgid "Cross-encrypted NT password required.\n"
-msgstr "Необходим пароль с перекрестным шифрованием NT.\n"
+msgstr "Необходим пароль с перекрёстным шифрованием NT.\n"
 
 #: dlls/kernelbase/winerror.mc:2455
 msgid "No such member.\n"
@@ -6461,7 +6461,7 @@ msgstr "Всплывающее меню уже активно.\n"
 
 #: dlls/kernelbase/winerror.mc:2750
 msgid "No scrollbars.\n"
-msgstr "Нет прокрутки.\n"
+msgstr "Нет полос прокрутки.\n"
 
 #: dlls/kernelbase/winerror.mc:2755
 msgid "Invalid scrollbar range.\n"
@@ -6505,7 +6505,7 @@ msgstr "Неверный дескриптор клавиатуры.\n"
 
 #: dlls/kernelbase/winerror.mc:2805
 msgid "Hook type not allowed.\n"
-msgstr "Тип обработчика не допустим.\n"
+msgstr "Тип обработчика недопустим.\n"
 
 #: dlls/kernelbase/winerror.mc:2810
 msgid "Interactive window station required.\n"
@@ -6821,7 +6821,7 @@ msgstr "Неподдерживаемый синтаксис передачи.\n"
 
 #: dlls/kernelbase/winerror.mc:3205
 msgid "Invalid tag.\n"
-msgstr "Неверный тэг.\n"
+msgstr "Неверный тег.\n"
 
 #: dlls/kernelbase/winerror.mc:3210
 msgid "Invalid array bounds.\n"
@@ -7314,7 +7314,7 @@ msgstr "Несоответствие типа RPC-записи.\n"
 
 #: dlls/kernelbase/winerror.mc:3820
 msgid "Not all objects could be exported.\n"
-msgstr "Не удаётся экспортировать все объекты.\n"
+msgstr "Не все объекты удалось экспортировать.\n"
 
 #: dlls/kernelbase/winerror.mc:3825
 msgid "The interface could not be exported.\n"
@@ -8075,7 +8075,7 @@ msgstr "Ожидается смена состояния.\n"
 
 #: dlls/mferror/mferror.mc:284
 msgid "Unsupported state transition.\n"
-msgstr "Данный смена состояний не поддерживается.\n"
+msgstr "Данная смена состояния не поддерживается.\n"
 
 #: dlls/mferror/mferror.mc:291
 msgid "Unrecoverable error occurred.\n"
@@ -8119,7 +8119,7 @@ msgstr "Данный тип свойства не поддерживается.\
 
 #: dlls/mferror/mferror.mc:361
 msgid "Property is empty.\n"
-msgstr "Пустое свойство\n"
+msgstr "Пустое свойство.\n"
 
 #: dlls/mferror/mferror.mc:368
 msgid "Property is not empty.\n"
@@ -8323,7 +8323,7 @@ msgstr "Состояние часов уже установлено.\n"
 
 #: dlls/mferror/mferror.mc:725
 msgid "Clock is not simple\n"
-msgstr "Сложный тип системных часов.\n"
+msgstr "Часы не являются простыми.\n"
 
 #: dlls/mpr/mpr.rc:35 dlls/wininet/wininet.rc:48
 msgid "Enter Network Password"
@@ -8533,7 +8533,7 @@ msgstr "Удаление служб"
 
 #: dlls/msi/msi.rc:100
 msgid "Creating duplicate files"
-msgstr "Создание дупликатов"
+msgstr "Создание дубликатов файлов"
 
 #: dlls/msi/msi.rc:102
 msgid "Searching for related applications"
@@ -8661,7 +8661,7 @@ msgstr "Удаление папок"
 
 #: dlls/msi/msi.rc:133
 msgid "Removing INI files entries"
-msgstr "Удаление записей в INI файлах"
+msgstr "Удаление записей в INI-файлах"
 
 #: dlls/msi/msi.rc:134
 msgid "Removing ODBC components"
@@ -8737,7 +8737,7 @@ msgstr "Удаление регистрационных данных библи�
 
 #: dlls/msi/msi.rc:154
 msgid "Writing INI files values"
-msgstr "Запись данных в INI файлы"
+msgstr "Запись данных в INI-файлы"
 
 #: dlls/msi/msi.rc:155
 msgid "Writing system registry values"
@@ -8889,12 +8889,12 @@ msgid ""
 "This may indicate a problem with this package. The error code is [1]. {{The "
 "arguments are: [2], [3], [4]}}"
 msgstr ""
-"Произошла непредвиденная ошибка при установке пакета. Возможно проблема в "
+"Произошла непредвиденная ошибка при установке пакета. Возможно, проблема в "
 "самом пакете. Код ошибки [1]. {{Аргументы: [2], [3], [4]}}"
 
 #: dlls/msi/msi.rc:77
 msgid "{{Disk full: }}"
-msgstr "{{Диск полон: }}"
+msgstr "{{Диск заполнен: }}"
 
 #: dlls/msi/msi.rc:78
 msgid "Action [Time]: [1]. [2]"
@@ -8930,14 +8930,14 @@ msgstr ""
 
 #: dlls/msrle32/msrle32.rc:31
 msgid "Wine MS-RLE video codec"
-msgstr "Видео кодек Wine MS-RLE"
+msgstr "Видеокодек Wine MS-RLE"
 
 #: dlls/msrle32/msrle32.rc:32
 msgid ""
 "Wine MS-RLE video codec\n"
 "Copyright 2002 by Michael Guennewig"
 msgstr ""
-"Видео кодек Wine MS-RLE\n"
+"Видеокодек Wine MS-RLE\n"
 "Copyright 2002 by Michael Guennewig"
 
 #: dlls/msvfw32/msvfw32.rc:33
@@ -8970,15 +8970,15 @@ msgstr "&Скорость потока"
 
 #: dlls/msvfw32/msvfw32.rc:55
 msgid "kB/s"
-msgstr "КБ/сек"
+msgstr "КБ/с"
 
 #: dlls/msvfw32/msvfw32.rc:28
 msgid "Full Frames (Uncompressed)"
-msgstr "Кадры целиком (Без компрессии)"
+msgstr "Полные кадры (без сжатия)"
 
 #: dlls/msvidc32/msvidc32.rc:29
 msgid "Wine Video 1 video codec"
-msgstr "Видео кодек Wine Video 1"
+msgstr "Видеокодек Wine Video 1"
 
 #: dlls/msxml3/msxml.mc:31
 msgid "Undefined reference\n"
@@ -9411,7 +9411,7 @@ msgstr "кнопка структуры"
 #: dlls/oleacc/oleacc.rc:97
 msgctxt "object state"
 msgid "normal"
-msgstr "обычный"
+msgstr "обычное"
 
 #: dlls/oleacc/oleacc.rc:98
 msgctxt "object state"
@@ -9421,7 +9421,7 @@ msgstr "недоступно"
 #: dlls/oleacc/oleacc.rc:99
 msgctxt "object state"
 msgid "selected"
-msgstr "выделенный"
+msgstr "выделенное"
 
 #: dlls/oleacc/oleacc.rc:100
 msgctxt "object state"
@@ -9461,12 +9461,12 @@ msgstr "по умолчанию"
 #: dlls/oleacc/oleacc.rc:107
 msgctxt "object state"
 msgid "expanded"
-msgstr "развернуто"
+msgstr "развёрнуто"
 
 #: dlls/oleacc/oleacc.rc:108
 msgctxt "object state"
 msgid "collapsed"
-msgstr "свернуто"
+msgstr "свёрнуто"
 
 #: dlls/oleacc/oleacc.rc:109
 msgctxt "object state"
@@ -9476,7 +9476,7 @@ msgstr "занято"
 #: dlls/oleacc/oleacc.rc:110
 msgctxt "object state"
 msgid "floating"
-msgstr "перемещаемый"
+msgstr "плавающее"
 
 #: dlls/oleacc/oleacc.rc:111
 msgctxt "object state"
@@ -9496,7 +9496,7 @@ msgstr "невидимо"
 #: dlls/oleacc/oleacc.rc:114
 msgctxt "object state"
 msgid "offscreen"
-msgstr "за экраном"
+msgstr "вне экрана"
 
 #: dlls/oleacc/oleacc.rc:115
 msgctxt "object state"
@@ -9622,7 +9622,7 @@ msgstr "Пос&троить..."
 
 #: dlls/oledb32/oledb32.rc:70
 msgid "2. Enter information to log on to the server"
-msgstr "2. Введите сведения для входа к серверу"
+msgstr "2. Введите сведения для входа на сервер"
 
 #: dlls/oledb32/oledb32.rc:71
 msgid "User &name:"
@@ -9798,7 +9798,7 @@ msgstr "Вст&авить"
 
 #: dlls/oledlg/oledlg.rc:88
 msgid "Paste &Link"
-msgstr "Вставить &Ссылку"
+msgstr "Вставить с&вязь"
 
 #: dlls/oledlg/oledlg.rc:90
 msgid "&As:"
@@ -9873,8 +9873,8 @@ msgid ""
 "Inserts the contents of the clipboard into your document so that you can "
 "activate it using %s. It will be displayed as an icon."
 msgstr ""
-"Вставка содержимого буфера обмена в документ так, его можно будет "
-"активировать с помощью %s. Он будет отображаться в виде значка."
+"Вставка содержимого буфера обмена в документ так, что его можно будет "
+"активировать с помощью %s. Оно будет отображаться в виде значка."
 
 #: dlls/oledlg/oledlg.rc:44
 msgid ""
@@ -9906,7 +9906,7 @@ msgstr ""
 
 #: dlls/oledlg/oledlg.rc:47
 msgid "Inserts the contents of the clipboard into your document."
-msgstr "Вставка содержимое буфера обмена в документ."
+msgstr "Вставка содержимого буфера обмена в документ."
 
 #: dlls/oledlg/oledlg.rc:48 programs/regedit/regedit.rc:435
 msgid "Unknown Type"
@@ -10057,7 +10057,7 @@ msgstr "Копировать файлы изготовителя из:"
 
 #: dlls/setupapi/setupapi.rc:31
 msgid "The file '%1' on %2 is needed"
-msgstr "Файл «%1» на %2 необходим"
+msgstr "Требуется файл «%1» на %2"
 
 #: dlls/setupapi/setupapi.rc:33
 msgid "Copy files from:"
@@ -10445,7 +10445,7 @@ msgstr "В&ыйти"
 
 #: dlls/shell32/shell32.rc:127
 msgid "&About Control Panel"
-msgstr "&О Панели Управления"
+msgstr "&О панели управления"
 
 #: dlls/shell32/shell32.rc:275 dlls/shell32/shell32.rc:290
 msgid "Browse for Folder"
@@ -10492,8 +10492,8 @@ msgid ""
 "Type the name of a program, folder, document, or Internet resource, and Wine "
 "will open it for you."
 msgstr ""
-"Введите имя программы, папки, документа или ресурс Интернета, и Wine откроет "
-"их."
+"Введите имя программы, папки, документа или ресурса Интернета, и Wine "
+"откроет их."
 
 #: dlls/shell32/shell32.rc:341
 msgid "&Open:"
@@ -10600,7 +10600,7 @@ msgstr "Мой компьютер"
 
 #: dlls/shell32/shell32.rc:154
 msgid "Control Panel"
-msgstr "Панель Управления"
+msgstr "Панель управления"
 
 #: dlls/shell32/shell32.rc:162
 msgid "Ne&w"
@@ -10612,7 +10612,7 @@ msgstr "&Проводник"
 
 #: dlls/shell32/shell32.rc:167
 msgid "Run as &Administrator"
-msgstr "Выполнить от имени &Администратора"
+msgstr "Запуск от имени &администратора"
 
 #: dlls/shell32/shell32.rc:189
 msgid "Restart"
@@ -10620,7 +10620,7 @@ msgstr "Перезагрузить"
 
 #: dlls/shell32/shell32.rc:190
 msgid "Do you want to simulate a Windows reboot?"
-msgstr "Вы хотите симулировать перезапуск Windows?"
+msgstr "Имитировать перезагрузку Windows?"
 
 #: dlls/shell32/shell32.rc:191
 msgid "Shutdown"
@@ -10758,7 +10758,7 @@ msgstr "Загрузки"
 
 #: dlls/shell32/shell32.rc:169
 msgid "Unable to create new Folder: Permission denied."
-msgstr "Не удаётся создать папку - нет полномочий."
+msgstr "Не удаётся создать папку: отказано в доступе."
 
 #: dlls/shell32/shell32.rc:170
 msgid "Error during creation of a new folder"
@@ -10831,7 +10831,7 @@ msgstr ""
 
 #: dlls/shell32/shell32.rc:242
 msgid "Wine Control Panel"
-msgstr "Панель Управления Wine"
+msgstr "Панель управления Wine"
 
 #: dlls/shell32/shell32.rc:195
 msgid "Unable to display Run dialog box (internal error)"
@@ -10847,7 +10847,7 @@ msgstr "Исполняемые файлы (*.exe)"
 
 #: dlls/shell32/shell32.rc:246
 msgid "There is no Windows program configured to open this type of file."
-msgstr "Программы для открытия файлов этого типа не сконфигурировано."
+msgstr "Для открытия файлов этого типа не назначена программа."
 
 #: dlls/shell32/shell32.rc:248
 msgid "Are you sure you wish to permanently delete '%1'?"
@@ -12911,7 +12911,8 @@ msgid ""
 "not click install unless you have absolute trust in the above source."
 msgstr ""
 "После установки компонент ActiveX будет иметь полный доступ к вашему "
-"компьютеру. Если вы не уверены в его безопасности, не устанавливайте его."
+"компьютеру. Не устанавливайте его, если не доверяете полностью указанному "
+"источнику."
 
 #: dlls/urlmon/urlmon.rc:51
 msgid "Installation of component failed: %08x"
@@ -13359,7 +13360,7 @@ msgstr "Изменить масштаб"
 
 #: dlls/winemac.drv/winemac.rc:43
 msgid "Enter Full Screen"
-msgstr "Переход в полноэкранный режим"
+msgstr "Перейти в полноэкранный режим"
 
 #: dlls/winemac.drv/winemac.rc:44
 msgid "Bring All to Front"
@@ -13417,7 +13418,8 @@ msgstr "Имя в сертификате не соответствует сай�
 msgid ""
 "There is at least one unspecified security problem with this certificate."
 msgstr ""
-"С этим сертификатам связана минимум одна неизвестная проблема безопасности."
+"С этим сертификатом связана как минимум одна неуказанная проблема "
+"безопасности."
 
 #: dlls/wininet/wininet.rc:35
 msgid "Effective Date"
@@ -13457,7 +13459,7 @@ msgstr "Неверный URL.\n"
 
 #: dlls/wininet/winineterror.mc:41
 msgid "The URL scheme could not be recognized or is not supported.\n"
-msgstr "URL схема неизвестна или не поддерживается.\n"
+msgstr "Схема URL неизвестна или не поддерживается.\n"
 
 #: dlls/wininet/winineterror.mc:46
 msgid "The server name could not be resolved.\n"
@@ -13472,7 +13474,7 @@ msgid ""
 "The operation was canceled, usually because the handle on which the request "
 "was operating was closed before the operation completed.\n"
 msgstr ""
-"Операция была отменена, вероятно из-за того, что дескриптор, с которым "
+"Операция была отменена, как правило, из-за того, что дескриптор, с которым "
 "работал запрос, был закрыт до завершения операции.\n"
 
 #: dlls/wininet/winineterror.mc:61
@@ -13492,11 +13494,11 @@ msgid ""
 "SSL certificate date that was received from the server is bad. The "
 "certificate is expired.\n"
 msgstr ""
-"Сервер вернул некорректную дату для SSL сертификата. Сертификат просрочен.\n"
+"Сервер вернул некорректную дату для SSL-сертификата. Сертификат просрочен.\n"
 
 #: dlls/wininet/winineterror.mc:81
 msgid "SSL certificate common name (host name field) is incorrect.\n"
-msgstr "CN-имя SSL сертификата (имя узла) неверно.\n"
+msgstr "CN-имя SSL-сертификата (имя узла) неверно.\n"
 
 #: dlls/winmm/winmm.rc:32
 msgid "The specified command was carried out."
@@ -13512,15 +13514,15 @@ msgstr "Используемый код устройства (device ID) вых�
 
 #: dlls/winmm/winmm.rc:35
 msgid "The driver was not enabled."
-msgstr "Драйвер не был подключен."
+msgstr "Драйвер не включён."
 
 #: dlls/winmm/winmm.rc:36
 msgid ""
 "The specified device is already in use. Wait until it is free, and then try "
 "again."
 msgstr ""
-"Указанное устройство уже используется. Подождите пока оно освободится, затем "
-"попробуйте ещё раз."
+"Указанное устройство уже используется. Подождите, пока оно освободится, "
+"затем попробуйте ещё раз."
 
 #: dlls/winmm/winmm.rc:37
 msgid "The specified device handle is invalid."
@@ -13572,7 +13574,7 @@ msgid ""
 "device, or wait until the data is finished playing."
 msgstr ""
 "Невозможно произвести операцию, пока устройство в режиме воспроизведения. "
-"Сбросьте устройство, или подождите пока устройство не окончит "
+"Сбросьте устройство или подождите, пока устройство не окончит "
 "воспроизведение."
 
 #: dlls/winmm/winmm.rc:48
@@ -13581,7 +13583,7 @@ msgid ""
 "header, and then try again."
 msgstr ""
 "Заголовок wave не был подготовлен. Используйте функцию Prepare, чтобы "
-"подготовить заголовок и попробуйте заново."
+"подготовить заголовок, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:49
 msgid ""
@@ -13597,7 +13599,7 @@ msgid ""
 "header, and then try again."
 msgstr ""
 "Заголовок MIDI не был подготовлен. Используйте функцию Prepare, чтобы "
-"подготовить заголовок и попробуйте заново."
+"подготовить заголовок, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:54
 msgid ""
@@ -13612,8 +13614,8 @@ msgid ""
 "The port is transmitting data to the device. Wait until the data has been "
 "transmitted, and then try again."
 msgstr ""
-"Порт передает информацию в устройство. Подождите, пока информация будет "
-"передана и попробуйте заново."
+"Порт передаёт информацию в устройство. Подождите, пока информация будет "
+"передана, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:56 dlls/winmm/winmm.rc:129
 msgid ""
@@ -13634,7 +13636,7 @@ msgstr ""
 #: dlls/winmm/winmm.rc:60
 msgid "Invalid MCI device ID. Use the ID returned when opening the MCI device."
 msgstr ""
-"Недопустимый код устройства MCI. Используйте код, возвращенный при открытии "
+"Недопустимый код устройства MCI. Используйте код, возвращённый при открытии "
 "устройства MCI."
 
 #: dlls/winmm/winmm.rc:61
@@ -13650,7 +13652,7 @@ msgid ""
 "There is a problem with your media device. Make sure it is working correctly "
 "or contact the device manufacturer."
 msgstr ""
-"Ошибка мультимедиа-устройства. Убедитесь, что устройство работает нормально "
+"Ошибка мультимедиа-устройства. Убедитесь, что устройство работает нормально, "
 "или свяжитесь с изготовителем устройства."
 
 #: dlls/winmm/winmm.rc:64
@@ -13690,14 +13692,14 @@ msgstr "Указанная команда требует строковый па
 
 #: dlls/winmm/winmm.rc:71
 msgid "The specified integer is invalid for this command."
-msgstr "Указанное целое недопустимо для этой команды."
+msgstr "Указанное целое число недопустимо для этой команды."
 
 #: dlls/winmm/winmm.rc:72
 msgid ""
 "The device driver returned an invalid return type. Check with the device "
 "manufacturer about obtaining a new driver."
 msgstr ""
-"Драйвер устройства возвратил недопустимый при возвращении тип. Свяжитесь с "
+"Драйвер устройства вернул значение недопустимого типа. Свяжитесь с "
 "изготовителем драйвера для получения новой версии драйвера."
 
 #: dlls/winmm/winmm.rc:73
@@ -13813,7 +13815,7 @@ msgid ""
 "The specified command requires an alias, file, driver, or device name. "
 "Please supply one."
 msgstr ""
-"Указанная команда требует псевдоним, файл, драйвер, или имя устройства. "
+"Указанная команда требует псевдоним, файл, драйвер или имя устройства. "
 "Укажите его."
 
 #: dlls/winmm/winmm.rc:92
@@ -13841,7 +13843,7 @@ msgid ""
 "may be corrupt, or not in the correct format."
 msgstr ""
 "Указанный файл не может быть проигран на выбранном устройстве MCI. Файл "
-"может быть повреждён или имеет некорректный формат."
+"может быть повреждён или иметь неверный формат."
 
 #: dlls/winmm/winmm.rc:96
 msgid "A null parameter block was passed to MCI."
@@ -13879,7 +13881,7 @@ msgid ""
 "the device is closed, and then try again."
 msgstr ""
 "Невозможно исполнить команду для устройства, открытого автоматически. "
-"Подождите пока устройство не будет закрыто и попробуйте заново."
+"Подождите, пока устройство не будет закрыто, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:103
 msgid ""
@@ -13945,7 +13947,7 @@ msgid ""
 "until a wave device is free, and then try again."
 msgstr ""
 "Все wave-устройства, которые могут воспроизводить файлы в текущем формате, "
-"заняты. Подождите пока освободится wave-устройство, и попробуйте заново."
+"заняты. Подождите, пока освободится wave-устройство, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:113
 msgid ""
@@ -13953,7 +13955,7 @@ msgid ""
 "until the device is free, and then try again."
 msgstr ""
 "Не удаётся использовать текущее устройство для воспроизведения, так как оно "
-"занято. Подождите пока устройство освободится, и попробуйте заново."
+"занято. Подождите, пока устройство освободится, и попробуйте заново."
 
 #: dlls/winmm/winmm.rc:114
 msgid ""
@@ -14016,7 +14018,7 @@ msgid ""
 "The time formats of the \"song pointer\" and SMPTE are mutually exclusive. "
 "You can't use them together."
 msgstr ""
-"Форматы времени «song pointer» и SMPTE взаимно исключаемые. Нельзя "
+"Форматы времени «song pointer» и SMPTE взаимоисключающие. Нельзя "
 "использовать их вместе."
 
 #: dlls/winmm/winmm.rc:128
@@ -14097,7 +14099,7 @@ msgstr "Общая громкость"
 
 #: dlls/winmm/winmm.rc:139
 msgid "Mute"
-msgstr "Отключить"
+msgstr "Выключить звук"
 
 #: dlls/winspool.drv/winspool.rc:37
 msgid "Print to File"
@@ -14109,7 +14111,7 @@ msgstr "&Имя файла:"
 
 #: dlls/winspool.drv/winspool.rc:31
 msgid "The output file already exists. Click OK to overwrite."
-msgstr "Такой файл уже существует. Нажмите OK чтобы его заменить."
+msgstr "Такой файл уже существует. Нажмите OK, чтобы заменить его."
 
 #: dlls/winspool.drv/winspool.rc:32
 msgid "Unable to create the output file."
@@ -14209,7 +14211,7 @@ msgstr "Проблема с псевдонимом"
 
 #: dlls/wldap32/wldap32.rc:66
 msgid "Invalid DN Syntax"
-msgstr "Неверный DN синтаксис"
+msgstr "Неверный синтаксис DN"
 
 #: dlls/wldap32/wldap32.rc:67
 msgid "Is Leaf"
@@ -14241,7 +14243,7 @@ msgstr "Недоступно"
 
 #: dlls/wldap32/wldap32.rc:85
 msgid "Unwilling To Perform"
-msgstr "Не желает выполнить"
+msgstr "Сервер отказывается выполнять"
 
 #: dlls/wldap32/wldap32.rc:86
 msgid "Loop Detected"
@@ -14265,7 +14267,7 @@ msgstr "Нарушение класса объекта"
 
 #: dlls/wldap32/wldap32.rc:98
 msgid "Not allowed on Non-leaf"
-msgstr "Не разрешено не на листе дерева"
+msgstr "Недопустимо для нелистового узла"
 
 #: dlls/wldap32/wldap32.rc:99
 msgid "Not allowed on RDN"
@@ -14353,7 +14355,7 @@ msgstr "Зацикливание при обработке ссылок"
 
 #: dlls/wldap32/wldap32.rc:129
 msgid "Referral hop limit exceeded"
-msgstr "Предел числа пересылки ссылок превышен"
+msgstr "Превышен предел числа переходов по ссылкам"
 
 #: programs/attrib/attrib.rc:30 programs/cmd/cmd.rc:370
 msgid ""
@@ -14494,13 +14496,13 @@ msgstr ""
 "вызванному пакетному файлу.\n"
 "\n"
 "Изменения каталога по умолчанию, переменных окружения и т.д., сделанные\n"
-"вызванной процедурой, наследуются вызвавшему.\n"
+"вызванной процедурой, передаются вызывающему файлу.\n"
 
 #: programs/cmd/cmd.rc:44
 msgid ""
 "CD <directory> is the short version of CHDIR. It changes the current\n"
 "default directory.\n"
-msgstr "CD <каталог> это сокращение от CHDIR. Она изменяет текущий каталог.\n"
+msgstr "CD <каталог> — сокращение от CHDIR. Она изменяет текущий каталог.\n"
 
 #: programs/cmd/cmd.rc:47
 msgid "CHDIR <directory> changes the current default directory.\n"
@@ -14516,7 +14518,7 @@ msgstr "COPY <файл> копирует файл.\n"
 
 #: programs/cmd/cmd.rc:56
 msgid "DATE shows or changes the system date.\n"
-msgstr "DATE показывается или устанавливает системную дату.\n"
+msgstr "DATE показывает или устанавливает системную дату.\n"
 
 #: programs/cmd/cmd.rc:59
 msgid "DEL <filename> deletes a file or set of files.\n"
@@ -14582,7 +14584,7 @@ msgstr ""
 "\n"
 "Метка, являющаяся целью GOTO, может иметь длину до 255 символов, но не\n"
 "может содержать пробелы (это отличие от других операционных систем).\n"
-"Если в пакетном файле присутствует две или более метки с одинаковым\n"
+"Если в пакетном файле присутствуют две или более метки с одинаковым\n"
 "именем, то передаваться управление будет всегда на первую. Попытка GOTO\n"
 "перейти по несуществующей метке прерывает выполнение пакетного файла.\n"
 "\n"
@@ -14593,7 +14595,7 @@ msgid ""
 "HELP <command> shows brief help details on a topic.\n"
 "HELP without an argument shows all CMD built-in commands.\n"
 msgstr ""
-"HELP <команда> показывается краткую информацию о команде.\n"
+"HELP <команда> показывает краткую информацию о команде.\n"
 "HELP без аргументов выводит список встроенных команд.\n"
 
 #: programs/cmd/cmd.rc:108
@@ -14632,11 +14634,11 @@ msgstr ""
 
 #: programs/cmd/cmd.rc:118
 msgid "MD <name> is the short version of MKDIR. It creates a subdirectory.\n"
-msgstr "MD <имя> это краткий вариант MKDIR. Она создает подкаталог.\n"
+msgstr "MD <имя> — краткий вариант MKDIR. Она создаёт подкаталог.\n"
 
 #: programs/cmd/cmd.rc:120
 msgid "MKDIR <name> creates a subdirectory.\n"
-msgstr "MKDIR <имя> создает подкаталог.\n"
+msgstr "MKDIR <имя> создаёт подкаталог.\n"
 
 #: programs/cmd/cmd.rc:128
 msgid ""
@@ -14687,7 +14689,7 @@ msgstr ""
 "PAUSE выводит на экран сообщение с просьбой нажать клавишу.\n"
 "\n"
 "Она в основном используется в пакетных файлах, чтобы пользователь смог\n"
-"прочесть вывод предыдущей команды прежде чем он исчезнет с экрана.\n"
+"прочесть вывод предыдущей команды, прежде чем он исчезнет с экрана.\n"
 
 #: programs/cmd/cmd.rc:166
 msgid ""
@@ -14736,20 +14738,20 @@ msgid ""
 "A command line beginning with REM (followed by a space) performs no action,\n"
 "and can therefore be used as a comment in a batch file.\n"
 msgstr ""
-"Командная строка, начинающаяся с REM (с последующим пробелом) не выполняет\n"
+"Командная строка, начинающаяся с REM (с последующим пробелом), не выполняет\n"
 "никаких действий, REM используется для комментариев в пакетных файлах.\n"
 
 #: programs/cmd/cmd.rc:173
 msgid "REN <filename> is the short version of RENAME. It renames a file.\n"
-msgstr "REN <файл> краткий вариант RENAME. Она переименовывает файл.\n"
+msgstr "REN <файл> — краткий вариант RENAME. Она переименовывает файл.\n"
 
 #: programs/cmd/cmd.rc:175
 msgid "RENAME <filename> renames a file.\n"
-msgstr "RENAME <файла> переименовывает файл.\n"
+msgstr "RENAME <файл> переименовывает файл.\n"
 
 #: programs/cmd/cmd.rc:178
 msgid "RD <directory> is the short version of RMDIR. It deletes a directory.\n"
-msgstr "RD <каталог> это краткий вариант RMDIR. Она удаляет каталог.\n"
+msgstr "RD <каталог> — краткий вариант RMDIR. Она удаляет каталог.\n"
 
 #: programs/cmd/cmd.rc:180
 msgid "RMDIR <directory> deletes a directory.\n"
@@ -14831,7 +14833,7 @@ msgid ""
 "/ProgIDOpen    Open a document using the specified progID.\n"
 "/?             Display this help and exit.\n"
 msgstr ""
-"Запускает программу или открывает документ в программе обычно используемой\n"
+"Запускает программу или открывает документ в программе, обычно используемой\n"
 "для файлов с таким расширением.\n"
 "Использование:\n"
 "start [параметры] program_filename [...]\n"
@@ -14839,23 +14841,23 @@ msgstr ""
 "\n"
 "Параметры:\n"
 "\"title\"        Заголовок дочерних окон.\n"
-"/d directory   Запускает программу в указанном каталоге.\n"
+"/d directory   Запустить программу в указанном каталоге.\n"
 "/b             Не создавать новую консоль для программы.\n"
 "/i             Запустить программу с исходными переменными окружения.\n"
-"/min           Запустить программу свернутой.\n"
-"/max           Запустить программу открытой на весь экран.\n"
+"/min           Запустить программу свёрнутой.\n"
+"/max           Запустить программу развёрнутой.\n"
 "/low           Запустить программу с низким приоритетом.\n"
 "/normal        Запустить программу с нормальным приоритетом.\n"
 "/high          Запустить программу с высоким приоритетом.\n"
-"/realtime      Запустить программу с максимальным приоритетом.\n"
+"/realtime      Запустить программу с приоритетом реального времени.\n"
 "/abovenormal   Запустить программу с приоритетом выше нормального.\n"
 "/belownormal   Запустить программу с приоритетом ниже нормального.\n"
 "/node n        Запустить программу на указанном узле NUMA.\n"
-"/affinity mask Запустить программу с указанной маской.\n"
+"/affinity mask Запустить программу с маской соответствия процессоров.\n"
 "/wait          Подождать завершения программы и вернуть её код возврата.\n"
-"/unix          Использовать Unix-имя файла и запустить как Windows\n"
-"               Explorer.\n"
-"/ProgIDOpen    Открывает документ с помощью указанного progID.\n"
+"/unix          Использовать Unix-имя файла и открыть файл как Проводник\n"
+"               Windows.\n"
+"/ProgIDOpen    Открыть документ с помощью указанного progID.\n"
 "/?             Показать эту справку и выйти.\n"
 
 #: programs/cmd/cmd.rc:234
@@ -14872,7 +14874,7 @@ msgid ""
 "redirected). No check is made that the file is readable text.\n"
 msgstr ""
 "TYPE <файл> копирует <файл> в устройство консоли (или куда угодно, если он\n"
-"перенаправлен). Проверка на то, что файл - это текст, предназначенный для\n"
+"перенаправлен). Проверка на то, что файл — это текст, предназначенный для\n"
 "чтения, отсутствует.\n"
 
 #: programs/cmd/cmd.rc:250
@@ -15024,7 +15026,7 @@ msgid ""
 "system or shell from which you invoked cmd.\n"
 msgstr ""
 "EXIT завершает текущую командную сессию и возвращает в операционную систему\n"
-"или оболочку из которой был запущен cmd.\n"
+"или оболочку, из которой был запущен cmd.\n"
 
 #: programs/cmd/cmd.rc:361
 msgid ""
@@ -15143,7 +15145,8 @@ msgstr "Дальше..."
 
 #: programs/cmd/cmd.rc:369
 msgid "Line in Batch processing possibly truncated. Using:\n"
-msgstr "Строка в обрабатываемом пакетном файле возможно урезана. Используем:\n"
+msgstr ""
+"Строка в обрабатываемом пакетном файле, возможно, усечена. Используется:\n"
 
 #: programs/cmd/cmd.rc:371
 msgid "Argument missing\n"
@@ -15266,7 +15269,8 @@ msgstr " (Y - да|N - нет|A - все)"
 msgid ""
 "Can't recognize '%1' as an internal or external command, or batch script.\n"
 msgstr ""
-"«%1» не является ни внутренней или внешней командой, ни пакетным файлом.\n"
+"«%1» не является внутренней или внешней командой, исполняемой программой или "
+"пакетным файлом.\n"
 
 #: programs/cmd/cmd.rc:401
 msgid "Division by zero error.\n"
@@ -15289,7 +15293,7 @@ msgid ""
 "Badly formed number - must be one of decimal (12),\n"
 " hexadecimal (0x34) or octal (056).\n"
 msgstr ""
-"Неверный формат числа - должен быть десятичный (12),\n"
+"Неверный формат числа — должен быть десятичный (12),\n"
 " шестнадцатеричный (0x34) или восьмеричный (056) формат.\n"
 
 #: programs/cmd/cmd.rc:407
@@ -15452,11 +15456,11 @@ msgstr "По&иск"
 
 #: programs/conhost/conhost.rc:43
 msgid "Setup - Default settings"
-msgstr "Настройка - Установки по умолчанию"
+msgstr "Настройка — Установки по умолчанию"
 
 #: programs/conhost/conhost.rc:44
 msgid "Setup - Current settings"
-msgstr "Настройка - Текущие установки"
+msgstr "Настройка — Текущие установки"
 
 #: programs/conhost/conhost.rc:45
 msgid "Configuration error"
@@ -15470,7 +15474,7 @@ msgstr "Размер буфера экрана должен быть не мен
 
 #: programs/conhost/conhost.rc:41
 msgid "Each character is %1!u! pixels wide and %2!u! pixels high"
-msgstr "Каждый символ %1!u! пикселей в ширину и %2!u! пикселей в высоту"
+msgstr "Размер символа: %1!u! × %2!u! пикс."
 
 #: programs/conhost/conhost.rc:42
 msgid "This is a test"
@@ -15639,7 +15643,7 @@ msgstr "Ошибка: указаны неизвестные или неверн�
 
 #: programs/ipconfig/ipconfig.rc:32
 msgid "%1 adapter %2\n"
-msgstr "%1 адаптер %2\n"
+msgstr "Адаптер %1 %2\n"
 
 #: programs/ipconfig/ipconfig.rc:33
 msgid "Ethernet"
@@ -15687,7 +15691,7 @@ msgstr "Физический адрес"
 
 #: programs/ipconfig/ipconfig.rc:47
 msgid "DHCP enabled"
-msgstr "DHCP включен"
+msgstr "DHCP включён"
 
 #: programs/ipconfig/ipconfig.rc:50
 msgid "Default gateway"
@@ -15942,11 +15946,11 @@ msgstr "Статистика TCP для IPv4"
 
 #: programs/netstat/netstat.rc:45
 msgid "Active Opens"
-msgstr "Активные подключения"
+msgstr "Активных открытий"
 
 #: programs/netstat/netstat.rc:46
 msgid "Passive Opens"
-msgstr "Пассивные подключения"
+msgstr "Пассивных открытий"
 
 #: programs/netstat/netstat.rc:47
 msgid "Failed Connection Attempts"
@@ -16310,11 +16314,11 @@ msgstr "Просмотр &информации о типе"
 
 #: programs/oleview/oleview.rc:52
 msgid "Create &Instance"
-msgstr "Создать &Экземпляр"
+msgstr "Создать &экземпляр"
 
 #: programs/oleview/oleview.rc:53
 msgid "Create Instance &On..."
-msgstr "Создать Экземпляр &на..."
+msgstr "Создать экземпляр &на..."
 
 #: programs/oleview/oleview.rc:54
 msgid "&Release Instance"
@@ -16433,7 +16437,7 @@ msgstr "Просмотр ITypeLib"
 
 #: programs/oleview/oleview.rc:99
 msgid "OleView - OLE/COM Object Viewer"
-msgstr "OleView - просмотрщик объектов OLE/COM"
+msgstr "OleView — просмотр объектов OLE/COM"
 
 #: programs/oleview/oleview.rc:102
 msgid "TypeLib files (*.tlb; *.olb; *.dll; *.ocx; *.exe)"
@@ -16503,7 +16507,9 @@ msgstr "Обновить все списки"
 
 #: programs/oleview/oleview.rc:124
 msgid "Display program information, version number and copyright"
-msgstr "Отобразить информацию о программе, номер версии и копирайт"
+msgstr ""
+"Отобразить информацию о программе, номер версии и сведения об авторских "
+"правах"
 
 #: programs/oleview/oleview.rc:115
 msgid "Ask for an in-process server when calling CoGetClassObject"
@@ -16543,7 +16549,7 @@ msgstr "Все объекты"
 
 #: programs/oleview/oleview.rc:135
 msgid "Application IDs"
-msgstr "ID приложения"
+msgstr "Идентификаторы приложений"
 
 #: programs/oleview/oleview.rc:136
 msgid "Type Libraries"
@@ -16591,7 +16597,7 @@ msgstr "Унаследованные интерфейсы"
 
 #: programs/oleview/oleview.rc:126
 msgid "Save as an .IDL or .H file"
-msgstr "Сохранить как .IDL или .H файл"
+msgstr "Сохранить как файл .IDL или .H"
 
 #: programs/oleview/oleview.rc:127
 msgid "Close window"
@@ -16795,7 +16801,7 @@ msgstr ""
 
 #: programs/progman/progman.rc:77
 msgid "Help not available."
-msgstr "Справка не доступна."
+msgstr "Справка недоступна."
 
 #: programs/progman/progman.rc:78
 msgid "Unknown feature in %s"
@@ -16831,7 +16837,7 @@ msgstr "Для справки введите «REG %1 /?».\n"
 
 #: programs/reg/reg.rc:181
 msgid "reg: Unable to access or create the specified registry key\n"
-msgstr "reg: не удалось получить доступ или создать ключ\n"
+msgstr "reg: не удалось открыть или создать указанный ключ\n"
 
 #: programs/reg/reg.rc:116
 msgid "reg: The operation completed successfully\n"
@@ -17692,8 +17698,8 @@ msgstr ""
 "  /V             Запуск графического интерфейса в расширенном режиме. "
 "Игнорируется.\n"
 "  /?             Показать эту справку и завершить программу.\n"
-"  [имя файла]    Путь файла, содержащего импортируемые данные.\n"
-"                 При использовании с [/E], эта опция указывает путь к файлу "
+"  [имя файла]    Путь к файлу, содержащему импортируемые данные.\n"
+"                 При использовании с [/E] эта опция указывает путь к файлу "
 "для экспорта данных.\n"
 "  [ключ реестра] Редактируемый ключ реестра.\n"
 "\n"
@@ -17862,11 +17868,11 @@ msgstr "Добавление 32-битного параметра"
 
 #: programs/regedit/regedit.rc:181
 msgid "Imports a text file into the registry"
-msgstr "Импортирует текстовой файл в реестр"
+msgstr "Импортирует текстовый файл в реестр"
 
 #: programs/regedit/regedit.rc:183
 msgid "Exports all or part of the registry to a text file"
-msgstr "Экспортирует весь реестр или его часть в текстовой файл"
+msgstr "Экспортирует весь реестр или его часть в текстовый файл"
 
 #: programs/regedit/regedit.rc:184
 msgid "Prints all or part of the registry"
@@ -17878,7 +17884,9 @@ msgstr "Отображение справки по редактору реест
 
 #: programs/regedit/regedit.rc:186
 msgid "Displays program information, version number and copyright"
-msgstr "Отображает информацию о программе, номер версии и список авторов"
+msgstr ""
+"Отображает информацию о программе, номер версии и сведения об авторских "
+"правах"
 
 #: programs/regedit/regedit.rc:210
 msgid "Unable to query the registry value '%1'."
@@ -17906,7 +17914,7 @@ msgstr "Поиск завершён. Строка «%1» не найдена."
 
 #: programs/regedit/regedit.rc:215
 msgid "Are you sure you want to delete these values?"
-msgstr "Вы уверены что хотите удалить эти значения?"
+msgstr "Вы действительно хотите удалить эти значения?"
 
 #: programs/regedit/regedit.rc:218
 msgid "New Key #%d"
@@ -18077,7 +18085,7 @@ msgid ""
 "/ProgIDOpen    Open a document using the specified progID.\n"
 "/?             Display this help and exit.\n"
 msgstr ""
-"Запускает программу или открывает документ в программе обычно используемой\n"
+"Запускает программу или открывает документ в программе, обычно используемой\n"
 "для файлов с таким расширением.\n"
 "Использование:\n"
 "start [параметры] program_filename [...]\n"
@@ -18085,11 +18093,11 @@ msgstr ""
 "\n"
 "Параметры:\n"
 "\"title\"        Заголовок дочерних окон.\n"
-"/d directory   Запускает программу в указанном каталоге.\n"
+"/d directory   Запустить программу в указанном каталоге.\n"
 "/b             Не создавать новую консоль для программы.\n"
 "/i             Запустить программу с исходными переменными окружения.\n"
-"/min           Запустить программу свернутой.\n"
-"/max           Запустить программу открытой на весь экран.\n"
+"/min           Запустить программу свёрнутой.\n"
+"/max           Запустить программу развёрнутой.\n"
 "/low           Запустить программу с низким приоритетом.\n"
 "/normal        Запустить программу с нормальным приоритетом.\n"
 "/high          Запустить программу с высоким приоритетом.\n"
@@ -18105,7 +18113,7 @@ msgstr ""
 "Проводник Windows.\n"
 "/exec          Выполнить указанный файл (для внутреннего использования в "
 "Wine).\n"
-"/ProgIDOpen    Открывает документ с помощью указанного progID.\n"
+"/ProgIDOpen    Открыть документ с помощью указанного progID.\n"
 "/?             Показать эту справку и выйти.\n"
 
 #: programs/start/start.rc:58
@@ -18114,9 +18122,9 @@ msgid ""
 "specified file.\n"
 "ShellExecuteEx failed"
 msgstr ""
-"Приложение не может быть запущено или нет ассоциированных с типом данного "
-"документа приложений.\n"
-"Вызов ShellExecuteEx провалился"
+"Приложение не может быть запущено или с указанным файлом не сопоставлено ни "
+"одно приложение.\n"
+"Ошибка вызова ShellExecuteEx"
 
 #: programs/start/start.rc:60
 msgid "Could not translate the specified Unix filename to a DOS filename."
@@ -18145,11 +18153,11 @@ msgstr "Ошибка: для параметра %1 требуется аргум
 
 #: programs/taskkill/taskkill.rc:35
 msgid "Error: Options /im and /pid are mutually exclusive.\n"
-msgstr "Ошибка: параметры /im и /pid - взаимоисключающие.\n"
+msgstr "Ошибка: параметры /im и /pid — взаимоисключающие.\n"
 
 #: programs/taskkill/taskkill.rc:36
 msgid "Close message sent to top-level windows of process with PID %1!u!.\n"
-msgstr "Сообщение закрытия отправлено главным окнам процесса PID %1!u!.\n"
+msgstr "Сообщение закрытия отправлено главным окнам процесса с PID %1!u!.\n"
 
 #: programs/taskkill/taskkill.rc:37
 msgid ""
@@ -18167,7 +18175,7 @@ msgstr "Процесс «%1» с PID %2!u! завершён принудител
 
 #: programs/taskkill/taskkill.rc:40
 msgid "Error: Could not find process \"%1\".\n"
-msgstr "Ошибка: не удалось найти Процесс «%1».\n"
+msgstr "Ошибка: не удалось найти процесс «%1».\n"
 
 #: programs/taskkill/taskkill.rc:41
 msgid "Error: Unable to enumerate the process list.\n"
@@ -18624,15 +18632,15 @@ msgstr "&Время ЦП"
 
 #: programs/taskmgr/taskmgr.rc:529
 msgid "&Memory Usage"
-msgstr "&Память - использование"
+msgstr "&Память — использование"
 
 #: programs/taskmgr/taskmgr.rc:531
 msgid "Memory Usage &Delta"
-msgstr "Память - изме&нение"
+msgstr "Память — изме&нение"
 
 #: programs/taskmgr/taskmgr.rc:533
 msgid "Pea&k Memory Usage"
-msgstr "Память - &максимум"
+msgstr "Память — &максимум"
 
 #: programs/taskmgr/taskmgr.rc:535
 msgid "Page &Faults"
@@ -18660,7 +18668,7 @@ msgstr "Им&я пользователя"
 
 #: programs/taskmgr/taskmgr.rc:547
 msgid "Page F&aults Delta"
-msgstr "Ошибок &страницы - изменение"
+msgstr "Ошибок &страницы — изменение"
 
 #: programs/taskmgr/taskmgr.rc:549
 msgid "&Virtual Memory Size"
@@ -18819,7 +18827,7 @@ msgstr "Каждому ЦП соответствует свой график"
 
 #: programs/taskmgr/taskmgr.rc:222
 msgid "Brings a task to the foreground, switch focus to that task"
-msgstr "Перемещает задачи на передний план и передаёт им управление"
+msgstr "Перемещает задачу на передний план и переключает на неё фокус"
 
 #: programs/taskmgr/taskmgr.rc:227
 msgid "Tells the selected tasks to close"
@@ -19076,9 +19084,7 @@ msgstr "uninstaller: приложение с идентификатором «%1
 #: programs/uninstaller/uninstaller.rc:32
 msgid ""
 "uninstaller: The option '--remove' must be followed by an application GUID\n"
-msgstr ""
-"uninstaller: за опцией «--remove» должен следовать GUID идентификатор "
-"приложения\n"
+msgstr "uninstaller: за опцией «--remove» должен следовать GUID приложения\n"
 
 #: programs/uninstaller/uninstaller.rc:33
 msgid "uninstaller: Invalid option [%1]\n"
@@ -19123,11 +19129,11 @@ msgstr ""
 
 #: programs/view/view.rc:36
 msgid "&Pan"
-msgstr "&Положение"
+msgstr "&Сдвиг"
 
 #: programs/view/view.rc:38
 msgid "&Scale to Window"
-msgstr "&Расширить по окну"
+msgstr "&Масштабировать по размеру окна"
 
 #: programs/view/view.rc:40
 msgid "&Left"
@@ -19151,7 +19157,7 @@ msgstr "Ожидание программы"
 
 #: programs/wineboot/wineboot.rc:35
 msgid "Terminate Process"
-msgstr "Завершить Процесс"
+msgstr "Завершить процесс"
 
 #: programs/wineboot/wineboot.rc:36
 msgid ""
@@ -19538,7 +19544,7 @@ msgstr "Светлая"
 
 #: programs/winecfg/winecfg.rc:100
 msgid "Dark"
-msgstr "Темная"
+msgstr "Тёмная"
 
 #: programs/winecfg/winecfg.rc:53
 msgid ""
@@ -19616,8 +19622,8 @@ msgid ""
 msgstr ""
 "Невозможно добавить ещё один диск.\n"
 "\n"
-"Каждый диск имеет букву - от A до Z, поэтому общее количество дисков "
-"ограничено 26-ю."
+"Каждый диск имеет букву — от A до Z, поэтому общее количество дисков не "
+"может превышать 26."
 
 #: programs/winecfg/winecfg.rc:74
 msgid "System drive"
@@ -19656,19 +19662,19 @@ msgstr ""
 
 #: programs/winecfg/winecfg.rc:105
 msgid "Controls Background"
-msgstr "Элементы управления - фон"
+msgstr "Элементы управления — фон"
 
 #: programs/winecfg/winecfg.rc:106
 msgid "Controls Text"
-msgstr "Элементы управления - текст"
+msgstr "Элементы управления — текст"
 
 #: programs/winecfg/winecfg.rc:108
 msgid "Menu Background"
-msgstr "Меню - фон"
+msgstr "Меню — фон"
 
 #: programs/winecfg/winecfg.rc:109
 msgid "Menu Text"
-msgstr "Меню - текст"
+msgstr "Меню — текст"
 
 #: programs/winecfg/winecfg.rc:110
 msgid "Scrollbar"
@@ -19676,27 +19682,27 @@ msgstr "Полоса прокрутки"
 
 #: programs/winecfg/winecfg.rc:111
 msgid "Selection Background"
-msgstr "Выделение - фон"
+msgstr "Выделение — фон"
 
 #: programs/winecfg/winecfg.rc:112
 msgid "Selection Text"
-msgstr "Выделение - текст"
+msgstr "Выделение — текст"
 
 #: programs/winecfg/winecfg.rc:113
 msgid "Tooltip Background"
-msgstr "Подсказка - фон"
+msgstr "Подсказка — фон"
 
 #: programs/winecfg/winecfg.rc:114
 msgid "Tooltip Text"
-msgstr "Подсказка - текст"
+msgstr "Подсказка — текст"
 
 #: programs/winecfg/winecfg.rc:115
 msgid "Window Background"
-msgstr "Содержимое окна - фон"
+msgstr "Содержимое окна — фон"
 
 #: programs/winecfg/winecfg.rc:116
 msgid "Window Text"
-msgstr "Содержимое окна - текст"
+msgstr "Содержимое окна — текст"
 
 #: programs/winecfg/winecfg.rc:117
 msgid "Active Title Bar"
@@ -19704,7 +19710,7 @@ msgstr "Активное окно"
 
 #: programs/winecfg/winecfg.rc:118
 msgid "Active Title Text"
-msgstr "Активное окно - текст"
+msgstr "Активное окно — текст"
 
 #: programs/winecfg/winecfg.rc:119
 msgid "Inactive Title Bar"
@@ -19712,31 +19718,31 @@ msgstr "Пассивное окно"
 
 #: programs/winecfg/winecfg.rc:120
 msgid "Inactive Title Text"
-msgstr "Пассивное окно - текст"
+msgstr "Пассивное окно — текст"
 
 #: programs/winecfg/winecfg.rc:121
 msgid "Message Box Text"
-msgstr "Окно сообщения - текст"
+msgstr "Окно сообщения — текст"
 
 #: programs/winecfg/winecfg.rc:122
 msgid "Application Workspace"
-msgstr "Содержимое окна MDI - фон"
+msgstr "Содержимое окна MDI — фон"
 
 #: programs/winecfg/winecfg.rc:123
 msgid "Window Frame"
-msgstr "Окно - рамка"
+msgstr "Окно — рамка"
 
 #: programs/winecfg/winecfg.rc:124
 msgid "Active Border"
-msgstr "Активное окно - рамка"
+msgstr "Активное окно — рамка"
 
 #: programs/winecfg/winecfg.rc:125
 msgid "Inactive Border"
-msgstr "Пассивное окно - рамка"
+msgstr "Пассивное окно — рамка"
 
 #: programs/winecfg/winecfg.rc:126
 msgid "Controls Shadow"
-msgstr "Элементы управления - тень"
+msgstr "Элементы управления — тень"
 
 #: programs/winecfg/winecfg.rc:127
 msgid "Gray Text"
@@ -19744,23 +19750,23 @@ msgstr "Недоступный элемент"
 
 #: programs/winecfg/winecfg.rc:128
 msgid "Controls Highlight"
-msgstr "Элементы управления - светлая рамка"
+msgstr "Элементы управления — светлая рамка"
 
 #: programs/winecfg/winecfg.rc:129
 msgid "Controls Dark Shadow"
-msgstr "Элементы управления - тёмная тень"
+msgstr "Элементы управления — тёмная тень"
 
 #: programs/winecfg/winecfg.rc:130
 msgid "Controls Light"
-msgstr "Элементы управления - свет"
+msgstr "Элементы управления — свет"
 
 #: programs/winecfg/winecfg.rc:131
 msgid "Controls Alternate Background"
-msgstr "Элементы управления - фон 2"
+msgstr "Элементы управления — фон 2"
 
 #: programs/winecfg/winecfg.rc:132
 msgid "Hot Tracked Item"
-msgstr "Ссылка, Подсветка"
+msgstr "Ссылка, подсветка"
 
 #: programs/winecfg/winecfg.rc:133
 msgid "Active Title Bar Gradient"
@@ -19772,11 +19778,11 @@ msgstr "Градиент пассивного окна"
 
 #: programs/winecfg/winecfg.rc:135
 msgid "Menu Highlight"
-msgstr "Плоское меню - подсветка"
+msgstr "Плоское меню — подсветка"
 
 #: programs/winecfg/winecfg.rc:136
 msgid "Menu Bar"
-msgstr "Плоское меню - фон"
+msgstr "Плоское меню — фон"
 
 #: programs/wineconsole/wineconsole.rc:29
 msgid ""
@@ -19824,9 +19830,9 @@ msgid ""
 "Bugs\">file a bug report</a> and attach that file to the report."
 msgstr ""
 "Если эта проблема отсутствует в Windows и о ней ещё никто не сообщил, вы "
-"можете сохранить подробную информация в файл с помощью кнопки «Сохранить "
+"можете сохранить подробную информацию в файл с помощью кнопки «Сохранить "
 "как», затем <a href=\"https://gitlab.winehq.org/wine/wine/-/wikis/"
-"Bugs\">сообщить об ошибке</a> и приложить этот файл к отчету."
+"Bugs\">сообщить об ошибке</a> и приложить этот файл к отчёту."
 
 #: programs/winedbg/winedbg.rc:40
 msgid ""
@@ -20027,7 +20033,7 @@ msgstr "Дата последнего изменения"
 
 #: programs/winefile/winefile.rc:111
 msgid "Index/Inode"
-msgstr "Индекс/дескриптор"
+msgstr "Индекс/inode"
 
 #: programs/winefile/winefile.rc:116
 msgid "%1 of %2 free"
@@ -20107,7 +20113,7 @@ msgstr "Нестандартные параметры"
 
 #: programs/winemine/winemine.rc:92
 msgid "Rows"
-msgstr "По вертикали"
+msgstr "Строк"
 
 #: programs/winemine/winemine.rc:93
 msgid "Columns"
@@ -20167,7 +20173,7 @@ msgstr "Крупный"
 
 #: programs/winhlp32/winhlp32.rc:58
 msgid "&Help on help\tF1"
-msgstr "&Справка о справочной программе\tF1"
+msgstr "&Как пользоваться справкой\tF1"
 
 #: programs/winhlp32/winhlp32.rc:59
 msgid "&About Wine Help"
@@ -20327,19 +20333,19 @@ msgstr "Числа"
 
 #: programs/wordpad/wordpad.rc:89
 msgid "Letters - lower case"
-msgstr "Буквы - строчные"
+msgstr "Буквы — строчные"
 
 #: programs/wordpad/wordpad.rc:90
 msgid "Letters - upper case"
-msgstr "Буквы - прописные"
+msgstr "Буквы — прописные"
 
 #: programs/wordpad/wordpad.rc:91
 msgid "Roman numerals - lower case"
-msgstr "Римские числа - строчные"
+msgstr "Римские числа — строчные"
 
 #: programs/wordpad/wordpad.rc:92
 msgid "Roman numerals - upper case"
-msgstr "Римские числа - прописные"
+msgstr "Римские числа — прописные"
 
 #: programs/wordpad/wordpad.rc:94 programs/wordpad/wordpad.rc:117
 msgid "&Paragraph..."
@@ -20630,12 +20636,12 @@ msgstr "Не удалось запустить Wordpad"
 #: programs/xcopy/xcopy.rc:30
 msgid "Invalid number of parameters - Use xcopy /? for help\n"
 msgstr ""
-"Недопустимое число параметров - попробуйте «xcopy /?» для получения\n"
+"Недопустимое число параметров — попробуйте «xcopy /?» для получения\n"
 "подробного описания\n"
 
 #: programs/xcopy/xcopy.rc:31
 msgid "Invalid parameter '%1' - Use xcopy /? for help\n"
-msgstr "Неверный параметр «%1» - воспользуйтесь «xcopy /?»\n"
+msgstr "Неверный параметр «%1» — воспользуйтесь «xcopy /?»\n"
 
 #: programs/xcopy/xcopy.rc:32
 msgid "Press <Enter> to begin copying\n"
@@ -20737,7 +20743,7 @@ msgstr ""
 "[/F]  Отображает полные имена исходных и конечных файлов.\n"
 "[/L]  Выводит список файлов, которые будут скопированы, не копируя их.\n"
 "[/W]  Запрашивает подтверждение перед началом копирования.\n"
-"[/T]  Создает структуру каталогов, но не копирует файлы.\n"
+"[/T]  Создаёт структуру каталогов, но не копирует файлы.\n"
 "[/Y]  Подавляет запрос на подтверждение перезаписи файлов.\n"
 "[/-Y] Запрашивает подтверждение на перезапись файлов.\n"
 "[/P]  Запрашивает подтверждение для каждого копируемого файла.\n"
@@ -20751,6 +20757,6 @@ msgstr ""
 "при этом очищает атрибут.\n"
 "[/K]  Копирует атрибуты, без этого ключа атрибуты не копируются.\n"
 "[/D | /D:m-d-y] Копирует только новые файлы или файлы, изменённые\n"
-"\t\tпосле указанной даты. Если дата не указана, заменяет все старые файлы\n"
-"\t\tсуществующими новыми.\n"
+"\t\tпосле указанной даты. Если дата не указана, копирует\n"
+"\t\tтолько файлы, которые новее файлов в месте назначения.\n"
 "\n"
