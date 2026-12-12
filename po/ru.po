@@ -819,7 +819,7 @@ msgstr "&Только слово целиком"
 
 #: dlls/comdlg32/comdlg32.rc:324 dlls/comdlg32/comdlg32.rc:345
 msgid "Match &Case"
-msgstr "C &учетом регистра"
+msgstr "С &учётом регистра"
 
 #: dlls/comdlg32/comdlg32.rc:325
 msgid "Direction"
@@ -13883,7 +13883,7 @@ msgid ""
 "Cannot access the specified file or MCI device. Try changing directories or "
 "restarting your computer."
 msgstr ""
-"Нет доступа к указанному файлу или устройству МCI. Попробуйте перезапустить "
+"Нет доступа к указанному файлу или устройству MCI. Попробуйте перезапустить "
 "компьютер."
 
 #: dlls/winmm/winmm.rc:107
@@ -14468,7 +14468,7 @@ msgid ""
 "CD <directory> is the short version of CHDIR. It changes the current\n"
 "default directory.\n"
 msgstr ""
-"СD <директория> это сокращение от CHDIR. Она изменяет текущую директорию.\n"
+"CD <директория> это сокращение от CHDIR. Она изменяет текущую директорию.\n"
 
 #: programs/cmd/cmd.rc:47
 msgid "CHDIR <directory> changes the current default directory.\n"
@@ -15331,7 +15331,7 @@ msgstr "Всплывающее меню"
 
 #: programs/conhost/conhost.rc:66
 msgid "&Control"
-msgstr "&Сtrl"
+msgstr "&Ctrl"
 
 #: programs/conhost/conhost.rc:67
 msgid "S&hift"
@@ -20425,7 +20425,7 @@ msgstr "%1? (Y - Да|N - Нет)\n"
 
 #: programs/xcopy/xcopy.rc:39
 msgid "Overwrite %1? (Yes|No|All)\n"
-msgstr "Перезаписать %1? (Y - Да|N - Нет|А - Все)\n"
+msgstr "Перезаписать %1? (Y - Да|N - Нет|A - Все)\n"
 
 #: programs/xcopy/xcopy.rc:40
 msgid "Copying of '%1' to '%2' failed with r/c %3!d!\n"
