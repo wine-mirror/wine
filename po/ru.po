@@ -399,7 +399,7 @@ msgstr "без сжатия"
 
 #: dlls/bluetoothapis/bluetoothapis.rc:31
 msgid "Confirm pairing"
-msgstr "П&одтверждение сопряжения"
+msgstr "Подтверждение сопряжения"
 
 #: dlls/bluetoothapis/bluetoothapis.rc:32
 msgid "Pair with '%1!s!' using the following PIN/passkey value: %2!lu!?"
@@ -738,7 +738,7 @@ msgstr "Под&чёркнутый"
 
 #: dlls/comdlg32/comdlg32.rc:270 programs/winecfg/winecfg.rc:301
 msgid "&Color:"
-msgstr "Цвет:"
+msgstr "&Цвет:"
 
 #: dlls/comdlg32/comdlg32.rc:273
 msgid "Sample"
@@ -915,7 +915,7 @@ msgstr "&Разбить"
 
 #: dlls/comdlg32/comdlg32.rc:414 programs/winecfg/winecfg.rc:309
 msgid "Si&ze:"
-msgstr "Размер:"
+msgstr "Ра&змер:"
 
 #: dlls/comdlg32/comdlg32.rc:416
 msgid "&Source:"
@@ -8355,7 +8355,7 @@ msgstr "Фор&мат:"
 
 #: dlls/msacm32/msacm32.rc:47
 msgid "&Attributes:"
-msgstr "&Свойства:"
+msgstr "&Атрибуты:"
 
 #: dlls/mshtml/mshtml.rc:39
 msgid "Hyperlink"
@@ -18951,11 +18951,11 @@ msgstr "Регистрационная информация Windows"
 
 #: programs/winecfg/winecfg.rc:150
 msgid "&Owner:"
-msgstr "Имя:"
+msgstr "&Владелец:"
 
 #: programs/winecfg/winecfg.rc:152
 msgid "Organi&zation:"
-msgstr "Организация:"
+msgstr "&Организация:"
 
 #: programs/winecfg/winecfg.rc:160
 msgid "Application settings"
@@ -19031,7 +19031,7 @@ msgstr ""
 
 #: programs/winecfg/winecfg.rc:200
 msgid "&New override for library:"
-msgstr "Новое замещение для библиотеки:"
+msgstr "&Новое замещение для библиотеки:"
 
 #: programs/winecfg/winecfg.rc:202
 msgid "A&dd"
@@ -19039,7 +19039,7 @@ msgstr "&Добавить"
 
 #: programs/winecfg/winecfg.rc:203
 msgid "Existing &overrides:"
-msgstr "Существующие замещения:"
+msgstr "Существующие &замещения:"
 
 #: programs/winecfg/winecfg.rc:205
 msgid "&Edit..."
@@ -19171,15 +19171,15 @@ msgstr "Т&ема WinRT:"
 
 #: programs/winecfg/winecfg.rc:300
 msgid "&Install theme..."
-msgstr "Установить тему..."
+msgstr "&Установить тему..."
 
 #: programs/winecfg/winecfg.rc:305
 msgid "It&em:"
-msgstr "Элемент:"
+msgstr "&Элемент:"
 
 #: programs/winecfg/winecfg.rc:307
 msgid "C&olor:"
-msgstr "Цвет:"
+msgstr "Ц&вет:"
 
 #: programs/winecfg/winecfg.rc:313
 msgid "MIME types"
@@ -19195,7 +19195,7 @@ msgstr "Папки"
 
 #: programs/winecfg/winecfg.rc:320
 msgid "&Link to:"
-msgstr "Привязать к:"
+msgstr "&Привязать к:"
 
 #: programs/winecfg/winecfg.rc:33
 msgid "Libraries"
@@ -19615,7 +19615,7 @@ msgstr "&Открыть\tEnter"
 
 #: programs/winefile/winefile.rc:33
 msgid "Re&name..."
-msgstr "Переименовать..."
+msgstr "Переи&меновать..."
 
 #: programs/winefile/winefile.rc:34
 msgid "Propert&ies\tAlt+Enter"
@@ -19623,7 +19623,7 @@ msgstr "&Свойства\tAlt+Enter"
 
 #: programs/winefile/winefile.rc:38
 msgid "Cr&eate Directory..."
-msgstr "Создать директорию..."
+msgstr "Созд&ать директорию..."
 
 #: programs/winefile/winefile.rc:43
 msgid "&Disk"
@@ -20188,7 +20188,7 @@ msgstr "Перенос по словам"
 
 #: programs/wordpad/wordpad.rc:268
 msgid "&No line wrapping"
-msgstr "Не переносить"
+msgstr "&Не переносить"
 
 #: programs/wordpad/wordpad.rc:269
 msgid "Wrap text by the &window border"
