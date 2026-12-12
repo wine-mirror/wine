@@ -65,8 +65,13 @@ typedef struct _IP_ADAPTER_INFO {
     BOOL HaveWins;
     IP_ADDR_STRING PrimaryWinsServer;
     IP_ADDR_STRING SecondaryWinsServer;
-    time_t LeaseObtained;
-    time_t LeaseExpires;
+#ifdef _WIN64
+    INT64 LeaseObtained;
+    INT64 LeaseExpires;
+#else
+    LONG LeaseObtained;
+    LONG LeaseExpires;
+#endif
 } IP_ADAPTER_INFO, *PIP_ADAPTER_INFO;
 
 typedef struct _IP_PER_ADAPTER_INFO {
