@@ -62,7 +62,7 @@ interface lsass
     {
         ULONG ulVersion;
         ULONG cBuffers;
-        SecBuffer *pBuffers;
+        [size_is(cBuffers)] SecBuffer *pBuffers;
     } SecBufferDesc;
     cpp_quote("#endif")
 
