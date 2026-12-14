@@ -141,7 +141,9 @@ typedef void (*timeout_callback)( void *private );
 
 static inline abstime_t timeout_to_abstime( timeout_t timeout )
 {
-    return timeout > 0 ? timeout : timeout - monotonic_time;
+    if (timeout > 0) return timeout;
+    if (-TIMEOUT_INFINITE + monotonic_time > timeout) return -TIMEOUT_INFINITE;
+    return timeout - monotonic_time;
 }
 
 static inline timeout_t abstime_to_timeout( abstime_t abstime )
