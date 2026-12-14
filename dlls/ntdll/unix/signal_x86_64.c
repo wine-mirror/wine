@@ -1272,8 +1272,8 @@ NTSTATUS set_thread_wow64_context( HANDLE handle, const void *ctx, ULONG size )
     }
     if (flags & CONTEXT_I386_SEGMENTS)
     {
-        wow_frame->SegDs = ds64_sel;
-        wow_frame->SegEs = ds64_sel;
+        wow_frame->SegDs = context->SegDs;
+        wow_frame->SegEs = context->SegEs;
         wow_frame->SegFs = amd64_data->fs;
         wow_frame->SegGs = ds64_sel;
     }
@@ -1373,8 +1373,8 @@ NTSTATUS get_thread_wow64_context( HANDLE handle, void *ctx, ULONG size )
     }
     if (needed_flags & CONTEXT_I386_SEGMENTS)
     {
-        context->SegDs = ds64_sel;
-        context->SegEs = ds64_sel;
+        context->SegDs = LOWORD(wow_frame->SegDs);
+        context->SegEs = LOWORD(wow_frame->SegEs);
         context->SegFs = amd64_data->fs;
         context->SegGs = ds64_sel;
         context->ContextFlags |= CONTEXT_I386_SEGMENTS;
