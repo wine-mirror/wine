@@ -234,6 +234,7 @@ mach_port_t thread_get_inflight_mach_port( struct thread *thread, mach_port_t cl
         {
             mach_port_t ret = port->server;
             clear_inflight_port( port );
+            clear_error();
             return ret;
         }
     } while (!receive_mach_port( thread->process ));  /* in case it is still in the socket buffer */
