@@ -4499,7 +4499,7 @@ static BOOL is_inside_thread_stack( struct thread_data *data, void *ptr, struct 
     stack->end   = teb->Tib.StackBase;
     stack->guaranteed = max( teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = FALSE;
-    if ((char *)ptr > stack->start && (char *)ptr <= stack->end) return TRUE;
+    if ((char *)ptr >= stack->start && (char *)ptr < stack->end) return TRUE;
 
     if (!(wow_teb = get_wow_teb( teb ))) return FALSE;
     stack->start = ULongToPtr( wow_teb->DeallocationStack );
@@ -4507,7 +4507,7 @@ static BOOL is_inside_thread_stack( struct thread_data *data, void *ptr, struct 
     stack->end   = ULongToPtr( wow_teb->Tib.StackBase );
     stack->guaranteed = max( wow_teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = TRUE;
-    return ((char *)ptr > stack->start && (char *)ptr <= stack->end);
+    return ((char *)ptr >= stack->start && (char *)ptr < stack->end);
 }
 
 
