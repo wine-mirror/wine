@@ -2742,6 +2742,8 @@ static char call_invoke_c_handler_code[] = {
 static void test___C_specific_handler(void)
 {
     void (*test_exception_code)(void *ctx) = code_mem;
+    char table_buf[FIELD_OFFSET(SCOPE_TABLE, ScopeRecord[2])];
+    SCOPE_TABLE *scope_table = (SCOPE_TABLE *)table_buf;
     IMAGE_AMD64_RUNTIME_FUNCTION_ENTRY rt_func;
     struct exception_code_context ctx;
     DISPATCHER_CONTEXT dispatch;
@@ -2749,7 +2751,6 @@ static void test___C_specific_handler(void)
     CONTEXT context;
     ULONG64 frame;
     EXCEPTION_DISPOSITION ret;
-    SCOPE_TABLE scope_table;
     BOOLEAN res;
 
     if (!p__C_specific_handler)
@@ -2764,13 +2765,13 @@ static void test___C_specific_handler(void)
     memset(&dispatch, 0, sizeof(dispatch));
     dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
     dispatch.ControlPc = dispatch.ImageBase + 0x200;
-    dispatch.HandlerData = &scope_table;
+    dispatch.HandlerData = scope_table;
     dispatch.ContextRecord = &context;
-    scope_table.Count = 1;
-    scope_table.ScopeRecord[0].BeginAddress = 0x200;
-    scope_table.ScopeRecord[0].EndAddress = 0x400;
-    scope_table.ScopeRecord[0].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
-    scope_table.ScopeRecord[0].JumpTarget = 0;
+    scope_table->Count = 1;
+    scope_table->ScopeRecord[0].BeginAddress = 0x200;
+    scope_table->ScopeRecord[0].EndAddress = 0x400;
+    scope_table->ScopeRecord[0].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[0].JumpTarget = 0;
     memset(&context, 0, sizeof(context));
 
     termination_handler_called = 0;
@@ -2786,6 +2787,50 @@ static void test___C_specific_handler(void)
             termination_handler_called);
     ok(dispatch.ScopeIndex == 1, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
 
+    memset(&rec, 0, sizeof(rec));
+    rec.ExceptionFlags = EXCEPTION_UNWINDING;
+    frame = 0x1234;
+    memset(&dispatch, 0, sizeof(dispatch));
+    dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
+    dispatch.ControlPc = dispatch.ImageBase + 0x202;
+    dispatch.TargetIp = dispatch.ImageBase + 0x200;
+    dispatch.HandlerData = scope_table;
+    dispatch.ContextRecord = &context;
+    scope_table->Count = 2;
+    scope_table->ScopeRecord[0].BeginAddress = 0x200;
+    scope_table->ScopeRecord[0].EndAddress = 0x400;
+    scope_table->ScopeRecord[0].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[0].JumpTarget = 0x201;
+    scope_table->ScopeRecord[1].BeginAddress = 0x200;
+    scope_table->ScopeRecord[1].EndAddress = 0x400;
+    scope_table->ScopeRecord[1].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[1].JumpTarget = 0;
+    memset(&context, 0, sizeof(context));
+
+    termination_handler_called = 0;
+    ret = p__C_specific_handler(&rec, frame, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    ok(termination_handler_called == 1, "termination_handler_called = %d\n",
+            termination_handler_called);
+    ok(dispatch.ScopeIndex == 2, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+
+    memset(&dispatch, 0, sizeof(dispatch));
+    dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
+    dispatch.ControlPc = dispatch.ImageBase + 0x202;
+    dispatch.TargetIp = dispatch.ImageBase + 0x200;
+    dispatch.HandlerData = scope_table;
+    dispatch.ContextRecord = &context;
+    scope_table->ScopeRecord[0].JumpTarget = 0x200;
+
+    termination_handler_called = 0;
+    ret = p__C_specific_handler(&rec, frame, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    todo_wine
+    ok(termination_handler_called == 0, "termination_handler_called = %d\n",
+            termination_handler_called);
+    todo_wine
+    ok(dispatch.ScopeIndex == 0, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+
     *(void **)&call_invoke_c_handler_code[9] = invoke_c_handler;
     *(void **)&call_invoke_c_handler_code[25] = check_exception_code;
     test_exception_code = (void *)((char *)code_mem + 0x1000);
@@ -2798,13 +2843,13 @@ static void test___C_specific_handler(void)
     rec.ExceptionCode = 0x123;
     dispatch.ImageBase = (ULONG_PTR)code_mem;
     dispatch.ControlPc = (ULONG_PTR)test_exception_code + 7;
-    dispatch.HandlerData = &scope_table;
+    dispatch.HandlerData = scope_table;
     dispatch.ContextRecord = &context;
-    scope_table.Count = 1;
-    scope_table.ScopeRecord[0].BeginAddress = 0x1000;
-    scope_table.ScopeRecord[0].EndAddress = 0x1013;
-    scope_table.ScopeRecord[0].HandlerAddress = EXCEPTION_EXECUTE_HANDLER;
-    scope_table.ScopeRecord[0].JumpTarget = 0x1014;
+    scope_table->Count = 1;
+    scope_table->ScopeRecord[0].BeginAddress = 0x1000;
+    scope_table->ScopeRecord[0].EndAddress = 0x1013;
+    scope_table->ScopeRecord[0].HandlerAddress = EXCEPTION_EXECUTE_HANDLER;
+    scope_table->ScopeRecord[0].JumpTarget = 0x1014;
 
     ((char *)code_mem)[0x2000] = 1;
     rt_func.BeginAddress = 0x1000;
