@@ -217,9 +217,6 @@ __ASM_GLOBAL_FUNC( syscall_32to64,
                    "movl 0xac(%r13),%ecx\n\t"   /* context->Ecx */
                    "movl 0xc8(%r13),%eax\n\t"   /* context->SegSs */
                    "movq %rax,0x20(%rsp)\n\t"
-                   "mov %ax,%ds\n\t"
-                   "mov %ax,%es\n\t"
-                   "mov 0x90(%r13),%fs\n\t"     /* context->SegFs */
                    "movl 0xc4(%r13),%eax\n\t"   /* context->Esp */
                    "movq %rax,0x18(%rsp)\n\t"
                    "movl 0xc0(%r13),%eax\n\t"   /* context->EFlags */
@@ -229,6 +226,9 @@ __ASM_GLOBAL_FUNC( syscall_32to64,
                    "movl 0xb8(%r13),%eax\n\t"   /* context->Eip */
                    "movq %rax,(%rsp)\n\t"
                    "movl 0xb0(%r13),%eax\n\t"   /* context->Eax */
+                   "mov 0x90(%r13),%fs\n\t"     /* context->SegFs */
+                   "mov 0x94(%r13),%es\n\t"     /* context->SegEs */
+                   "mov 0x98(%r13),%ds\n\t"     /* context->SegDs */
                    "iretq" )
 
 
