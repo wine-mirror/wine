@@ -3126,6 +3126,12 @@ static BOOL dwarf2_lookup_loclist(const struct module_format* modfmt, const dwar
         beg = dwarf2_get_addr(ptr, head->word_size); ptr += head->word_size;
         end = dwarf2_get_addr(ptr, head->word_size); ptr += head->word_size;
         if (!beg && !end) break;
+        if (beg == (head->word_size == 8 ? ~(DWORD64)0u : ~0u))
+        {
+            FIXME("unsupported yet (base address selection)\n");
+            return FALSE;
+        }
+
         len = dwarf2_get_u2(ptr); ptr += 2;
 
         if (beg <= ip && ip < end)
