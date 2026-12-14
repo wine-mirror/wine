@@ -100,6 +100,7 @@ static NTSTATUS  (WINAPI *pNtRaiseException)(EXCEPTION_RECORD *rec, CONTEXT *con
 static NTSTATUS  (WINAPI *pRtlGetNativeSystemInformation)(SYSTEM_INFORMATION_CLASS,void*,ULONG,ULONG*);
 #endif
 #if defined(__x86_64__) || defined(__aarch64__)
+static EXCEPTION_DISPOSITION (WINAPI *p__C_specific_handler)(EXCEPTION_RECORD*, ULONG64, CONTEXT*, DISPATCHER_CONTEXT*);
 static NTSTATUS  (WINAPI *pNtContinueEx)(CONTEXT*,KCONTINUE_ARGUMENT*);
 #endif
 
@@ -156,7 +157,6 @@ typedef struct _UNWIND_INFO
  */
 } UNWIND_INFO;
 
-static EXCEPTION_DISPOSITION (WINAPI *p__C_specific_handler)(EXCEPTION_RECORD*, ULONG64, CONTEXT*, DISPATCHER_CONTEXT*);
 static NTSTATUS  (WINAPI *pRtlWow64GetThreadContext)(HANDLE, WOW64_CONTEXT *);
 static NTSTATUS  (WINAPI *pRtlWow64SetThreadContext)(HANDLE, const WOW64_CONTEXT *);
 static NTSTATUS  (WINAPI *pRtlWow64GetCpuAreaInfo)(WOW64_CPURESERVED*,ULONG,WOW64_CPU_AREA_INFO*);
@@ -9268,6 +9268,99 @@ static void test_restore_context(void)
         ok(0, "unexpected pass %ld\n", pass);
 }
 
+static int termination_handler_called;
+static void WINAPI termination_handler(BOOLEAN abnormal, ULONG64 frame)
+{
+    termination_handler_called++;
+
+    ok(abnormal == TRUE, "abnormal = %x\n", abnormal);
+    ok(frame == 0x1234, "frame = %p\n", (void*)frame);
+}
+
+static void test___C_specific_handler(void)
+{
+    char table_buf[FIELD_OFFSET(SCOPE_TABLE, ScopeRecord[2])];
+    SCOPE_TABLE *scope_table = (SCOPE_TABLE *)table_buf;
+    ULONG64 nonvol_regs[20] = { [10] = 0x1234 };
+    DISPATCHER_CONTEXT dispatch;
+    EXCEPTION_RECORD rec;
+    CONTEXT context;
+    EXCEPTION_DISPOSITION ret;
+
+    memset(&rec, 0, sizeof(rec));
+    rec.ExceptionFlags = EXCEPTION_UNWINDING;
+    memset(&dispatch, 0, sizeof(dispatch));
+    dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
+    dispatch.ControlPc = dispatch.ImageBase + 0x200;
+    dispatch.HandlerData = scope_table;
+    dispatch.ContextRecord = &context;
+    dispatch.NonVolatileRegisters = (BYTE *)nonvol_regs;
+    scope_table->Count = 1;
+    scope_table->ScopeRecord[0].BeginAddress = 0x200;
+    scope_table->ScopeRecord[0].EndAddress = 0x400;
+    scope_table->ScopeRecord[0].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[0].JumpTarget = 0;
+    memset(&context, 0, sizeof(context));
+
+    termination_handler_called = 0;
+    ret = p__C_specific_handler(&rec, 0xcccc, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    ok(termination_handler_called == 1, "termination_handler_called = %d\n",
+            termination_handler_called);
+    ok(dispatch.ScopeIndex == 1, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+
+    ret = p__C_specific_handler(&rec, 0xcccc, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    ok(termination_handler_called == 1, "termination_handler_called = %d\n",
+            termination_handler_called);
+    ok(dispatch.ScopeIndex == 1, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+
+    memset(&rec, 0, sizeof(rec));
+    rec.ExceptionFlags = EXCEPTION_UNWINDING;
+    memset(&dispatch, 0, sizeof(dispatch));
+    dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
+    dispatch.ControlPc = dispatch.ImageBase + 0x202;
+    dispatch.TargetPc = dispatch.ImageBase + 0x200;
+    dispatch.HandlerData = scope_table;
+    dispatch.ContextRecord = &context;
+    dispatch.NonVolatileRegisters = (BYTE *)nonvol_regs;
+    scope_table->Count = 2;
+    scope_table->ScopeRecord[0].BeginAddress = 0x200;
+    scope_table->ScopeRecord[0].EndAddress = 0x400;
+    scope_table->ScopeRecord[0].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[0].JumpTarget = 0x201;
+    scope_table->ScopeRecord[1].BeginAddress = 0x200;
+    scope_table->ScopeRecord[1].EndAddress = 0x400;
+    scope_table->ScopeRecord[1].HandlerAddress = (ULONG_PTR)termination_handler-dispatch.ImageBase;
+    scope_table->ScopeRecord[1].JumpTarget = 0;
+    memset(&context, 0, sizeof(context));
+
+    termination_handler_called = 0;
+    ret = p__C_specific_handler(&rec, 0xcccc, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    ok(termination_handler_called == 1, "termination_handler_called = %d\n",
+            termination_handler_called);
+    ok(dispatch.ScopeIndex == 2, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+
+    memset(&dispatch, 0, sizeof(dispatch));
+    dispatch.ImageBase = (ULONG_PTR)GetModuleHandleA(NULL);
+    dispatch.ControlPc = dispatch.ImageBase + 0x202;
+    dispatch.TargetPc = dispatch.ImageBase + 0x200;
+    dispatch.HandlerData = scope_table;
+    dispatch.ContextRecord = &context;
+    dispatch.NonVolatileRegisters = (BYTE *)nonvol_regs;
+    scope_table->ScopeRecord[0].JumpTarget = 0x200;
+
+    termination_handler_called = 0;
+    ret = p__C_specific_handler(&rec, 0xcccc, &context, &dispatch);
+    ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
+    todo_wine
+    ok(termination_handler_called == 0, "termination_handler_called = %d\n",
+            termination_handler_called);
+    todo_wine
+    ok(dispatch.ScopeIndex == 0, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
+}
+
 static void test_mrs_currentel(void)
 {
     DWORD64 (*func_ptr)(void) = code_mem;
@@ -13078,6 +13171,7 @@ START_TEST(exception)
 
 #if defined(__x86_64__) || defined(__aarch64__)
     X(NtContinueEx);
+    X(__C_specific_handler);
 #endif
 
 #ifdef __x86_64__
@@ -13239,7 +13333,6 @@ START_TEST(exception)
 #elif defined(__x86_64__)
 
 #define X(f) p##f = (void*)GetProcAddress(hntdll, #f)
-    X(__C_specific_handler);
     X(RtlWow64GetThreadContext);
     X(RtlWow64SetThreadContext);
     X(RtlWow64GetCpuAreaInfo);
@@ -13277,6 +13370,7 @@ START_TEST(exception)
     test_brk();
     test_nested_exception();
     test_collided_unwind();
+    test___C_specific_handler();
     test_restore_context();
     test_mrs_currentel();
     test_misaligned();
