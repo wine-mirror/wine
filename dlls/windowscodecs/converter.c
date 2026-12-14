@@ -738,6 +738,7 @@ static HRESULT copypixels_to_32bppBGRA(struct FormatConverter *This, const WICRe
             return res;
         }
         return S_OK;
+    case format_32bppRGB:
     case format_32bppBGR:
         if (prc)
         {
@@ -746,6 +747,9 @@ static HRESULT copypixels_to_32bppBGRA(struct FormatConverter *This, const WICRe
 
             res = IWICBitmapSource_CopyPixels(This->source, prc, cbStride, cbBufferSize, pbBuffer);
             if (FAILED(res)) return res;
+
+            if (source_format == format_32bppRGB)
+                reverse_bgr8(4, pbBuffer, prc->Width, prc->Height, cbStride);
 
             /* set all alpha values to 255 */
             for (y=0; y<prc->Height; y++)
@@ -1087,7 +1091,7 @@ static HRESULT copypixels_to_32bppBGRA(struct FormatConverter *This, const WICRe
         }
         return S_OK;
     default:
-        FIXME("Unimplemented conversion path!\n");
+        FIXME("Unimplemented conversion path %d!\n", source_format);
         return WINCODEC_ERR_UNSUPPORTEDOPERATION;
     }
 }
