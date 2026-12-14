@@ -2335,6 +2335,21 @@ static struct opengl_drawable *get_window_current_drawable( HWND hwnd )
     return drawable;
 }
 
+static int find_surface_pixel_format( int bpp )
+{
+    for (int format = 1; format <= formats_count; format++)
+    {
+        struct wgl_pixel_format *desc = pixel_formats + format - 1;
+        if (desc->visual_mismatch) continue;
+        if (!(desc->pfd.dwFlags & PFD_SUPPORT_OPENGL)) continue;
+        if (!(desc->pfd.dwFlags & PFD_DRAW_TO_WINDOW)) continue;
+        if (desc->pfd.iPixelType != PFD_TYPE_RGBA) continue;
+        if (desc->pfd.cColorBits == bpp) return format;
+    }
+
+    return 0;
+}
+
 static struct opengl_drawable *get_window_unused_drawable( HWND hwnd, int format, BOOL raw )
 {
     struct opengl_drawable *drawable = NULL;
@@ -2360,15 +2375,22 @@ static struct opengl_drawable *get_window_unused_drawable( HWND hwnd, int format
      */
     if (!drawable)
     {
+        const struct wgl_pixel_format *desc = pixel_formats + format - 1;
+        BOOL use_framebuffer = emulate_modeset;
+        int surface_format = use_framebuffer ? 0 : format;
         struct client_surface *client;
 
-        if (!(client = get_unused_client_surface( hwnd, format, raw || emulate_modeset )))
+        if (!surface_format) surface_format = find_surface_pixel_format( desc->pfd.cColorBits );
+        if (!surface_format) surface_format = find_surface_pixel_format( 24 );
+        if (format != surface_format) use_framebuffer = TRUE;
+
+        if (!(client = get_unused_client_surface( hwnd, surface_format, raw || use_framebuffer )))
             WARN( "Failed to create a surface for window %p, format %d\n", hwnd, format );
         else
         {
-            if (!(driver_funcs->p_surface_create( client, format, &drawable )))
+            if (!(driver_funcs->p_surface_create( client, surface_format, &drawable )))
                 WARN( "Failed to create a drawable for window %p, format %d\n", hwnd, format );
-            else if (!raw && emulate_modeset && drawable->funcs != &framebuffer_surface_funcs)
+            else if (!raw && use_framebuffer && drawable->funcs != &framebuffer_surface_funcs)
             {
                 struct opengl_drawable *framebuffer = framebuffer_surface_create( format, client, NULL, drawable );
                 opengl_drawable_release( drawable );

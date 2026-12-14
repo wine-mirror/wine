@@ -57,6 +57,7 @@ struct wgl_pixel_format
     int bind_to_texture_rectangle_rgba;
     int framebuffer_srgb_capable;
     int float_components;
+    int visual_mismatch;
 };
 
 enum opengl_extension

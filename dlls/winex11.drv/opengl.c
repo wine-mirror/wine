@@ -503,14 +503,8 @@ static BOOL x11drv_egl_describe_pixel_format( int format, struct wgl_pixel_forma
     XVisualInfo visual;
 
     if (!p_egl_describe_pixel_format( format, pf )) return FALSE;
-    if (!visual_from_pixel_format( format, &visual ) || visual.depth != default_visual.depth)
-    {
-        /* Forbid drawing to windows with formats whose depth does not match the screen depth
-         * so that we can copy child windows on-screen using XCopyArea().
-         * See x11drv_init_pixel_formats() for the same logic with GLX. */
-        pf->pfd.dwFlags &= ~PFD_DRAW_TO_WINDOW;
-    }
-
+    if (!visual_from_pixel_format( format, &visual )) pf->pfd.dwFlags &= ~PFD_DRAW_TO_WINDOW;
+    else pf->visual_mismatch = visual.depth != default_visual.depth;
     return TRUE;
 }
 
