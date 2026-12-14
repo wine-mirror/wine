@@ -2825,10 +2825,8 @@ static void test___C_specific_handler(void)
     termination_handler_called = 0;
     ret = p__C_specific_handler(&rec, frame, &context, &dispatch);
     ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
-    todo_wine
     ok(termination_handler_called == 0, "termination_handler_called = %d\n",
             termination_handler_called);
-    todo_wine
     ok(dispatch.ScopeIndex == 0, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
 
     *(void **)&call_invoke_c_handler_code[9] = invoke_c_handler;
@@ -9354,10 +9352,8 @@ static void test___C_specific_handler(void)
     termination_handler_called = 0;
     ret = p__C_specific_handler(&rec, 0xcccc, &context, &dispatch);
     ok(ret == ExceptionContinueSearch, "__C_specific_handler returned %x\n", ret);
-    todo_wine
     ok(termination_handler_called == 0, "termination_handler_called = %d\n",
             termination_handler_called);
-    todo_wine
     ok(dispatch.ScopeIndex == 0, "dispatch.ScopeIndex = %ld\n", dispatch.ScopeIndex);
 }
 
