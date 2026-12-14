@@ -1642,6 +1642,7 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
     struct ntlm_ctx *ctx = NULL;
     char *buf, *bin, *want_flags = NULL;
     unsigned int len, bin_len;
+    int idx;
 
     TRACE( "%#Ix, %#Ix, %#lx, %lu, %p, %p, %p, %p, %p, %p, %p\n", cred_handle, ctx_handle, ctx_req, data_rep, input,
            new_ctx_handle, output, ctx_attr, expiry, mapped_ctx, ctx_data );
@@ -1662,27 +1663,27 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
             goto done;
         }
 
-        if (!input || input->cBuffers < 1)
-        {
-            status = SEC_E_INCOMPLETE_MESSAGE;
-            goto done;
-        }
-
-        if (input->pBuffers[0].cbBuffer > NTLM_MAX_BUF)
+        if (!input || (idx = get_buffer_index( input, SECBUFFER_TOKEN )) == -1)
         {
             status = SEC_E_INVALID_TOKEN;
             goto done;
         }
-        else bin_len = input->pBuffers[0].cbBuffer;
+
+        if (input->pBuffers[idx].cbBuffer > NTLM_MAX_BUF)
+        {
+            status = SEC_E_INVALID_TOKEN;
+            goto done;
+        }
+        else bin_len = input->pBuffers[idx].cbBuffer;
 
         if (bin_len < offsetof(struct ntlm_negotiate, target_name_len))
         {
             status = SEC_E_INVALID_TOKEN;
             goto done;
         }
-        status = lsa_secpkg_table->MapBuffer( input->pBuffers, input->pBuffers );
+        status = lsa_secpkg_table->MapBuffer( input->pBuffers + idx, input->pBuffers + idx );
         if (status) goto done;
-        negotiate = input->pBuffers[0].pvBuffer;
+        negotiate = input->pBuffers[idx].pvBuffer;
 
         if (!(ctx = calloc( 1, sizeof(*ctx) ))) goto done;
 
@@ -1730,7 +1731,7 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
 
         do
         {
-            memcpy( bin, input->pBuffers[0].pvBuffer, bin_len );
+            memcpy( bin, input->pBuffers[idx].pvBuffer, bin_len );
             strcpy( buf, "YR " );
             encode_base64( bin, bin_len, buf + 3 );
 
@@ -1754,7 +1755,7 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
                 {
                     memcpy( ctx->server_challenge, challenge->challenge, sizeof(ctx->server_challenge) );
                     hmac_md5_init( &ctx->mic, ctx->session_key, sizeof(ctx->session_key) );
-                    hmac_md5_update( &ctx->mic, (const char *)negotiate, input->pBuffers[0].cbBuffer );
+                    hmac_md5_update( &ctx->mic, (const char *)negotiate, input->pBuffers[idx].cbBuffer );
                     hmac_md5_update( &ctx->mic, bin, bin_len );
                     break;
                 }
@@ -1762,17 +1763,17 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
             }
         } while(1);
 
-        if (!output || output->cBuffers < 1)
+        if (!output || (idx = get_buffer_index( output, SECBUFFER_TOKEN )) == -1)
         {
-            status = SEC_E_INSUFFICIENT_MEMORY;
+            status = SEC_E_INVALID_TOKEN;
             goto done;
         }
-        output->pBuffers[0].cbBuffer = bin_len;
-        output->pBuffers[0].BufferType &= SECBUFFER_ATTRMASK;
-        output->pBuffers[0].BufferType |= SECBUFFER_TOKEN;
-        status = lsa_secpkg_table->MapBuffer( output->pBuffers, output->pBuffers );
+        output->pBuffers[idx].cbBuffer = bin_len;
+        output->pBuffers[idx].BufferType &= SECBUFFER_ATTRMASK;
+        output->pBuffers[idx].BufferType |= SECBUFFER_TOKEN;
+        status = lsa_secpkg_table->MapBuffer( output->pBuffers + idx, output->pBuffers + idx );
         if (status) goto done;
-        memcpy( output->pBuffers[0].pvBuffer, bin, bin_len );
+        memcpy( output->pBuffers[idx].pvBuffer, bin, bin_len );
 
         *new_ctx_handle = (LSA_SEC_HANDLE)ctx;
         status = SEC_I_CONTINUE_NEEDED;
@@ -1781,9 +1782,9 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
     {
         struct ntlm_authenticate *authenticate;
 
-        if (!input || input->cBuffers < 1)
+        if (!input || (idx = get_buffer_index( input, SECBUFFER_TOKEN )) == -1)
         {
-            status = SEC_E_INCOMPLETE_MESSAGE;
+            status = SEC_E_INVALID_TOKEN;
             goto done;
         }
 
@@ -1794,17 +1795,17 @@ static NTSTATUS NTAPI ntlm_SpAcceptLsaModeContext( LSA_SEC_HANDLE cred_handle, L
             goto done;
         }
 
-        if (input->pBuffers[0].cbBuffer > NTLM_MAX_BUF ||
-                input->pBuffers[0].cbBuffer < offsetof(struct ntlm_authenticate, version))
+        if (input->pBuffers[idx].cbBuffer > NTLM_MAX_BUF ||
+                input->pBuffers[idx].cbBuffer < offsetof(struct ntlm_authenticate, version))
         {
             status = SEC_E_INVALID_TOKEN;
             goto done;
         }
-        else bin_len = input->pBuffers[0].cbBuffer;
-        status = lsa_secpkg_table->MapBuffer( input->pBuffers, input->pBuffers );
+        else bin_len = input->pBuffers[idx].cbBuffer;
+        status = lsa_secpkg_table->MapBuffer( input->pBuffers + idx, input->pBuffers + idx );
         if (status) goto done;
-        memcpy( bin, input->pBuffers[0].pvBuffer, bin_len );
-        authenticate = input->pBuffers[0].pvBuffer;
+        memcpy( bin, input->pBuffers[idx].pvBuffer, bin_len );
+        authenticate = input->pBuffers[idx].pvBuffer;
 
         *ctx_attr = 0;
         if (authenticate->negotiate_flags & NTLMSSP_NEGOTIATE_SEAL)
