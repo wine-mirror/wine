@@ -207,7 +207,6 @@ static const char* getSecError(SECURITY_STATUS status)
 
 static SECURITY_STATUS setupBuffers(SspiData *sspi_data, SecPkgInfoA *sec_pkg_info)
 {
-    
     sspi_data->in_buf  = HeapAlloc(GetProcessHeap(), 0, sizeof(SecBufferDesc));
     sspi_data->out_buf = HeapAlloc(GetProcessHeap(), 0, sizeof(SecBufferDesc));
     sspi_data->max_token = sec_pkg_info->cbMaxToken;
@@ -215,19 +214,23 @@ static SECURITY_STATUS setupBuffers(SspiData *sspi_data, SecPkgInfoA *sec_pkg_in
     if(sspi_data->in_buf != NULL)
     {
         PSecBuffer sec_buffer = HeapAlloc(GetProcessHeap(), 0,
-                sizeof(SecBuffer));
+                sizeof(SecBuffer) * 2);
         if(sec_buffer == NULL){
             trace("in_buf: sec_buffer == NULL\n");
             return SEC_E_INSUFFICIENT_MEMORY;
         }
-        
+
         sspi_data->in_buf->ulVersion = SECBUFFER_VERSION;
-        sspi_data->in_buf->cBuffers = 1;
+        sspi_data->in_buf->cBuffers = 2;
         sspi_data->in_buf->pBuffers = sec_buffer;
 
-        sec_buffer->cbBuffer = sec_pkg_info->cbMaxToken;
-        sec_buffer->BufferType = SECBUFFER_TOKEN;
-        if((sec_buffer->pvBuffer = HeapAlloc(GetProcessHeap(), 0, 
+        sec_buffer[0].cbBuffer = 0;
+        sec_buffer[0].BufferType = SECBUFFER_EMPTY;
+        sec_buffer[0].pvBuffer = NULL;
+
+        sec_buffer[1].cbBuffer = sec_pkg_info->cbMaxToken;
+        sec_buffer[1].BufferType = SECBUFFER_TOKEN;
+        if((sec_buffer[1].pvBuffer = HeapAlloc(GetProcessHeap(), 0,
                         sec_pkg_info->cbMaxToken)) == NULL)
         {
             trace("in_buf: sec_buffer->pvBuffer == NULL\n");
@@ -239,24 +242,28 @@ static SECURITY_STATUS setupBuffers(SspiData *sspi_data, SecPkgInfoA *sec_pkg_in
         trace("HeapAlloc in_buf returned NULL\n");
         return SEC_E_INSUFFICIENT_MEMORY;
     }
-    
+
     if(sspi_data->out_buf != NULL)
     {
         PSecBuffer sec_buffer = HeapAlloc(GetProcessHeap(), 0,
-                sizeof(SecBuffer));
-        
+                sizeof(SecBuffer) * 2);
+
         if(sec_buffer == NULL){
             trace("out_buf: sec_buffer == NULL\n");
             return SEC_E_INSUFFICIENT_MEMORY;
         }
 
         sspi_data->out_buf->ulVersion = SECBUFFER_VERSION;
-        sspi_data->out_buf->cBuffers = 1;
+        sspi_data->out_buf->cBuffers = 2;
         sspi_data->out_buf->pBuffers = sec_buffer;
 
-        sec_buffer->cbBuffer = sec_pkg_info->cbMaxToken;
-        sec_buffer->BufferType = SECBUFFER_TOKEN;
-        if((sec_buffer->pvBuffer = HeapAlloc(GetProcessHeap(), 0, 
+        sec_buffer[0].cbBuffer = 0;
+        sec_buffer[0].BufferType = SECBUFFER_EMPTY;
+        sec_buffer[0].pvBuffer = NULL;
+
+        sec_buffer[1].cbBuffer = sec_pkg_info->cbMaxToken;
+        sec_buffer[1].BufferType = SECBUFFER_TOKEN;
+        if((sec_buffer[1].pvBuffer = HeapAlloc(GetProcessHeap(), 0,
                         sec_pkg_info->cbMaxToken)) == NULL){
             trace("out_buf: sec_buffer->pvBuffer == NULL\n");
             return SEC_E_INSUFFICIENT_MEMORY;
@@ -386,13 +393,13 @@ static SECURITY_STATUS runClient(SspiData *sspi_data, BOOL first, ULONG data_rep
     PSecBufferDesc in_buf = sspi_data->in_buf;
     PSecBufferDesc out_buf = sspi_data->out_buf;
 
-    assert(in_buf->cBuffers >= 1);
-    assert(in_buf->pBuffers[0].pvBuffer != NULL);
-    assert(in_buf->pBuffers[0].cbBuffer != 0);
+    assert(in_buf->cBuffers >= 2);
+    assert(in_buf->pBuffers[1].pvBuffer != NULL);
+    assert(in_buf->pBuffers[1].cbBuffer != 0);
 
-    assert(out_buf->cBuffers >= 1);
-    assert(out_buf->pBuffers[0].pvBuffer != NULL);
-    assert(out_buf->pBuffers[0].cbBuffer != 0);
+    assert(out_buf->cBuffers >= 2);
+    assert(out_buf->pBuffers[1].pvBuffer != NULL);
+    assert(out_buf->pBuffers[1].cbBuffer != 0);
 
     trace("Running the client the %s time.\n", first?"first":"second");
 
@@ -417,8 +424,8 @@ static SECURITY_STATUS runClient(SspiData *sspi_data, BOOL first, ULONG data_rep
         ok(ret == SEC_E_BUFFER_TOO_SMALL, "expected SEC_E_BUFFER_TOO_SMALL, got %s\n", getSecError(ret));
 
         /* pass NULL as an output buffer */
-        old_buf = out_buf->pBuffers[0].pvBuffer;
-        out_buf->pBuffers[0].pvBuffer = NULL;
+        old_buf = out_buf->pBuffers[1].pvBuffer;
+        out_buf->pBuffers[1].pvBuffer = NULL;
 
         ret = InitializeSecurityContextA(&sspi_data->cred, NULL, NULL, sspi_data->req_attr,
             0, data_rep, NULL, 0, &sspi_data->ctxt, out_buf,
@@ -427,10 +434,10 @@ static SECURITY_STATUS runClient(SspiData *sspi_data, BOOL first, ULONG data_rep
         ok(ret == SEC_E_INTERNAL_ERROR || ret == SEC_I_CONTINUE_NEEDED,
            "expected SEC_E_INTERNAL_ERROR or SEC_I_CONTINUE_NEEDED, got %s\n", getSecError(ret));
 
-        out_buf->pBuffers[0].pvBuffer = old_buf;
+        out_buf->pBuffers[1].pvBuffer = old_buf;
 
         /* pass an output buffer of 0 size */
-        out_buf->pBuffers[0].cbBuffer = 0;
+        out_buf->pBuffers[1].cbBuffer = 0;
 
         ret = InitializeSecurityContextA(&sspi_data->cred, NULL, NULL, sspi_data->req_attr,
             0, data_rep, NULL, 0, &sspi_data->ctxt, out_buf,
@@ -438,21 +445,21 @@ static SECURITY_STATUS runClient(SspiData *sspi_data, BOOL first, ULONG data_rep
 
         ok(ret == SEC_E_BUFFER_TOO_SMALL, "expected SEC_E_BUFFER_TOO_SMALL, got %s\n", getSecError(ret));
 
-        ok(out_buf->pBuffers[0].cbBuffer == 0,
-           "InitializeSecurityContext set buffer size to %lu\n", out_buf->pBuffers[0].cbBuffer);
+        ok(out_buf->pBuffers[1].cbBuffer == 0,
+           "InitializeSecurityContext set buffer size to %lu\n", out_buf->pBuffers[1].cbBuffer);
 
-        out_buf->pBuffers[0].cbBuffer = sspi_data->max_token;
-        out_buf->pBuffers[0].BufferType = SECBUFFER_DATA;
+        out_buf->pBuffers[1].cbBuffer = sspi_data->max_token;
+        out_buf->pBuffers[1].BufferType = SECBUFFER_DATA;
 
         ret = InitializeSecurityContextA(&sspi_data->cred, NULL, NULL, sspi_data->req_attr,
             0, data_rep, NULL, 0, &sspi_data->ctxt, out_buf,
             &ctxt_attr, &ttl);
 
         ok(ret == SEC_E_BUFFER_TOO_SMALL, "expected SEC_E_BUFFER_TOO_SMALL, got %s\n", getSecError(ret));
-        out_buf->pBuffers[0].BufferType = SECBUFFER_TOKEN;
+        out_buf->pBuffers[1].BufferType = SECBUFFER_TOKEN;
     }
 
-    out_buf->pBuffers[0].cbBuffer = sspi_data->max_token;
+    out_buf->pBuffers[1].cbBuffer = sspi_data->max_token;
 
     ret = InitializeSecurityContextA(first?&sspi_data->cred:NULL, first?NULL:&sspi_data->ctxt, NULL, sspi_data->req_attr,
             0, data_rep, first?NULL:in_buf, 0, &sspi_data->ctxt, out_buf,
@@ -467,9 +474,9 @@ static SECURITY_STATUS runClient(SspiData *sspi_data, BOOL first, ULONG data_rep
             ret = SEC_E_OK;
     }
 
-    ok(out_buf->pBuffers[0].BufferType == SECBUFFER_TOKEN,
+    ok(out_buf->pBuffers[1].BufferType == SECBUFFER_TOKEN,
        "buffer type was changed from SECBUFFER_TOKEN to %ld\n", out_buf->pBuffers[0].BufferType);
-    ok(out_buf->pBuffers[0].cbBuffer <= sspi_data->max_token,
+    ok(out_buf->pBuffers[1].cbBuffer <= sspi_data->max_token,
        "InitializeSecurityContext set buffer size to %lu\n", out_buf->pBuffers[0].cbBuffer);
 
     return ret;
@@ -509,13 +516,13 @@ static SECURITY_STATUS runFakeServer(SspiData *sspi_data, BOOL first, ULONG data
 
     if(!first)
     {
-        sspi_data->out_buf->pBuffers[0].cbBuffer = 0;
+        sspi_data->out_buf->pBuffers[1].cbBuffer = 0;
         return SEC_E_OK;
     }
-    
-    sspi_data->out_buf->pBuffers[0].cbBuffer = sizeof(server_challenge);
-    memcpy(sspi_data->out_buf->pBuffers[0].pvBuffer, &server_challenge,
-            sspi_data->out_buf->pBuffers[0].cbBuffer);
+
+    sspi_data->out_buf->pBuffers[1].cbBuffer = sizeof(server_challenge);
+    memcpy(sspi_data->out_buf->pBuffers[1].pvBuffer, &server_challenge,
+            sspi_data->out_buf->pBuffers[1].cbBuffer);
     return SEC_I_CONTINUE_NEEDED;
 }
 
@@ -526,20 +533,20 @@ static void communicate(SspiData *from, SspiData *to)
     if(from->out_buf != NULL && to->in_buf != NULL)
     {
         trace("Running communicate.\n");
-        if((from->out_buf->cBuffers >= 1) && (to->in_buf->cBuffers >= 1))
+        if((from->out_buf->cBuffers >= 2) && (to->in_buf->cBuffers >= 2))
         {
-            if((from->out_buf->pBuffers[0].pvBuffer != NULL) && 
-                    (to->in_buf->pBuffers[0].pvBuffer != NULL))
+            if((from->out_buf->pBuffers[1].pvBuffer != NULL) &&
+                    (to->in_buf->pBuffers[1].pvBuffer != NULL))
             {
-                memset(to->in_buf->pBuffers[0].pvBuffer, 0, to->max_token);
-                
-                memcpy(to->in_buf->pBuffers[0].pvBuffer, 
-                    from->out_buf->pBuffers[0].pvBuffer,
-                    from->out_buf->pBuffers[0].cbBuffer);
-                
-                to->in_buf->pBuffers[0].cbBuffer = from->out_buf->pBuffers[0].cbBuffer;
-                
-                memset(from->out_buf->pBuffers[0].pvBuffer, 0, from->max_token);
+                memset(to->in_buf->pBuffers[1].pvBuffer, 0, to->max_token);
+
+                memcpy(to->in_buf->pBuffers[1].pvBuffer,
+                    from->out_buf->pBuffers[1].pvBuffer,
+                    from->out_buf->pBuffers[1].cbBuffer);
+
+                to->in_buf->pBuffers[1].cbBuffer = from->out_buf->pBuffers[1].cbBuffer;
+
+                memset(from->out_buf->pBuffers[1].pvBuffer, 0, from->max_token);
             }
         }
     }
@@ -608,14 +615,14 @@ static void testInitializeSecurityContextFlags(void)
     sec_status = setupServer(&server, sec_pkg_name);
     ok(sec_status == SEC_E_OK, "setupServer returned %s\n", getSecError(sec_status));
 
-    negotiate = client.out_buf->pBuffers[0].pvBuffer;
-    challenge = server.out_buf->pBuffers[0].pvBuffer;
+    negotiate = client.out_buf->pBuffers[1].pvBuffer;
+    challenge = server.out_buf->pBuffers[1].pvBuffer;
 
     for(i = 0; i < ARRAY_SIZE(test_data); i++)
     {
         winetest_push_context("%lx", test_data[i].req_attr);
 
-        client.out_buf->pBuffers[0].cbBuffer = client.max_token;
+        client.out_buf->pBuffers[1].cbBuffer = client.max_token;
         ctxt_attr = 0xffffffff;
         sec_status = InitializeSecurityContextA(&client.cred, NULL, NULL, test_data[i].req_attr, 0,
                 SECURITY_NETWORK_DREP, NULL, 0, &client.ctxt, client.out_buf, &ctxt_attr, &ttl);
@@ -625,18 +632,18 @@ static void testInitializeSecurityContextFlags(void)
             "negotiate_flags = %08x\n", negotiate->negotiate_flags);
         ok(ctxt_attr == test_data[i].ctxt_attr, "ctxt_attr = %lx\n", ctxt_attr);
 
-        server.out_buf->pBuffers[0].cbBuffer = server.max_token;
+        server.out_buf->pBuffers[1].cbBuffer = server.max_token;
         ctxt_attr = 0xffffffff;
         sec_status = AcceptSecurityContext(&server.cred, NULL, client.out_buf, 0,
                 SECURITY_NETWORK_DREP, &server.ctxt, server.out_buf, &ctxt_attr, &ttl);
         ok(sec_status == SEC_I_CONTINUE_NEEDED, "AcceptSecurityContext returned %s\n",
                 getSecError(sec_status));
-        ok(server.out_buf->cBuffers == 1, "cBuffers = %lu\n", server.out_buf->cBuffers);
-        ok(server.out_buf->pBuffers[0].BufferType == SECBUFFER_TOKEN,
-                "BufferType = %ld\n", server.out_buf->pBuffers[0].BufferType);
+        ok(server.out_buf->cBuffers == 2, "cBuffers = %lu\n", server.out_buf->cBuffers);
+        ok(server.out_buf->pBuffers[1].BufferType == SECBUFFER_TOKEN,
+                "BufferType = %ld\n", server.out_buf->pBuffers[1].BufferType);
         ok(ctxt_attr == test_data[i].ctxt_attr_chlg, "ctxt_attr = %lx\n", ctxt_attr);
 
-        client.out_buf->pBuffers[0].cbBuffer = client.max_token;
+        client.out_buf->pBuffers[1].cbBuffer = client.max_token;
         ctxt_attr = 0xffffffff;
         sec_status = InitializeSecurityContextA(NULL, &client.ctxt, NULL, 0, 0, SECURITY_NETWORK_DREP,
                 server.out_buf, 0, &client.ctxt, client.out_buf, &ctxt_attr, &ttl);
