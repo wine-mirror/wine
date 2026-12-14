@@ -200,6 +200,15 @@ static void init(void)
 #endif
 }
 
+#ifdef _WIN64
+static HMODULE get_xtajit64_module(void)
+{
+    HMODULE module = GetModuleHandleA( "xtajit64se.dll" );
+    if (!module) module = GetModuleHandleA( "xtajit64.dll" );
+    return module;
+}
+#endif
+
 static BOOL create_process_machine( char *cmdline, DWORD flags, USHORT machine, PROCESS_INFORMATION *pi )
 {
     struct _PROC_THREAD_ATTRIBUTE_LIST *list;
@@ -2187,7 +2196,7 @@ static DWORD CALLBACK simulation_thread( void *arg )
 static void test_xtajit64(void)
 {
 #ifdef __arm64ec__
-    HMODULE module = GetModuleHandleA( "xtajit64.dll" );
+    HMODULE module = get_xtajit64_module();
     BOOLEAN (WINAPI *pBTCpu64IsProcessorFeaturePresent)( UINT feature );
     void (WINAPI *pUpdateProcessorInformation)( SYSTEM_CPU_INFORMATION *info );
     void (WINAPI *pBeginSimulation)(void);
@@ -2195,7 +2204,7 @@ static void test_xtajit64(void)
 
     if (!module)
     {
-        win_skip( "xtaji64.dll not loaded\n" );
+        win_skip( "xtajit64 not loaded\n" );
         return;
     }
 #define GET_PROC(func) p##func = pRtlFindExportedRoutineByName( module, #func )
@@ -2270,7 +2279,7 @@ static void test_memory_notifications(void)
     CHPEV2_PROCESS_INFO *info;
 
     if (current_machine == IMAGE_FILE_MACHINE_ARM64) return;
-    if (!(module = GetModuleHandleA( "xtajit64.dll" ))) return;
+    if (!(module = get_xtajit64_module())) return;
     info = NtCurrentTeb()->Peb->ChpeV2ProcessInfo;
     if (info->NativeMachineType == native_machine &&
         info->EmulatedMachineType == IMAGE_FILE_MACHINE_AMD64)
@@ -2454,7 +2463,14 @@ static void check_module( ULONG64 base, const WCHAR *name )
     CHECK_MODULE(wow64con);
     CHECK_MODULE(wow64win);
     if (native_machine == IMAGE_FILE_MACHINE_ARM64)
+    {
         CHECK_MODULE(xtajit);
+        if (!wcsicmp( name, L"xtajitse.dll" ))
+        {
+            modules.xtajit = base;
+            return;
+        }
+    }
     else
         CHECK_MODULE(wow64cpu);
 #undef CHECK_MODULE
