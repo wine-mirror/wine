@@ -1018,6 +1018,7 @@ static WCHAR *WCMD_expand_envvar(WCHAR *start)
     memcpy(thisVar, start + 1, (endOfVar - start - 1) * sizeof(WCHAR));
     thisVar[endOfVar - start - 1] = L'\0';
     colonpos = wcschr(thisVar, L':');
+    if (colonpos && !colonpos[1]) colonpos = NULL;
 
     /* If there's complex substitution, just need %var% for now
      * to get the expanded data to play with
