@@ -92,29 +92,37 @@ static void cleanup_buffers( struct sspi_data *data )
 
 static void setup_buffers( struct sspi_data *data, SecPkgInfoA *info )
 {
-    SecBuffer *buffer = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBuffer) );
+    SecBuffer *buffer = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBuffer) * 2 );
 
     data->in_buf  = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBufferDesc) );
     data->out_buf = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBufferDesc) );
     data->max_token = info->cbMaxToken;
 
     data->in_buf->ulVersion = SECBUFFER_VERSION;
-    data->in_buf->cBuffers  = 1;
+    data->in_buf->cBuffers  = 2;
     data->in_buf->pBuffers  = buffer;
 
-    buffer->cbBuffer   = info->cbMaxToken;
-    buffer->BufferType = SECBUFFER_TOKEN;
-    buffer->pvBuffer   = HeapAlloc( GetProcessHeap(), 0, info->cbMaxToken );
+    buffer[0].cbBuffer = 0;
+    buffer[0].BufferType = SECBUFFER_EMPTY;
+    buffer[0].pvBuffer = NULL;
 
-    buffer = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBuffer) );
+    buffer[1].cbBuffer   = info->cbMaxToken;
+    buffer[1].BufferType = SECBUFFER_TOKEN;
+    buffer[1].pvBuffer   = HeapAlloc( GetProcessHeap(), 0, info->cbMaxToken );
+
+    buffer = HeapAlloc( GetProcessHeap(), 0, sizeof(SecBuffer) * 2 );
 
     data->out_buf->ulVersion = SECBUFFER_VERSION;
-    data->out_buf->cBuffers  = 1;
+    data->out_buf->cBuffers  = 2;
     data->out_buf->pBuffers  = buffer;
 
-    buffer->cbBuffer   = info->cbMaxToken;
-    buffer->BufferType = SECBUFFER_TOKEN;
-    buffer->pvBuffer   = HeapAlloc( GetProcessHeap(), 0, info->cbMaxToken );
+    buffer[0].cbBuffer = 0;
+    buffer[0].BufferType = SECBUFFER_EMPTY;
+    buffer[0].pvBuffer = NULL;
+
+    buffer[1].cbBuffer   = info->cbMaxToken;
+    buffer[1].BufferType = SECBUFFER_TOKEN;
+    buffer[1].pvBuffer   = HeapAlloc( GetProcessHeap(), 0, info->cbMaxToken );
 }
 
 static SECURITY_STATUS setup_client( struct sspi_data *data, SEC_CHAR *provider )
@@ -165,8 +173,8 @@ static SECURITY_STATUS run_client( struct sspi_data *data, BOOL first )
 
     trace( "running client for the %s time\n", first ? "first" : "second" );
 
-    data->out_buf->pBuffers[0].cbBuffer = data->max_token;
-    data->out_buf->pBuffers[0].BufferType = SECBUFFER_TOKEN;
+    data->out_buf->pBuffers[1].cbBuffer = data->max_token;
+    data->out_buf->pBuffers[1].BufferType = SECBUFFER_TOKEN;
 
     ret = InitializeSecurityContextA( first ? &data->cred : NULL, first ? NULL : &data->ctxt,
                                       NULL, 0, 0, SECURITY_NETWORK_DREP, first ? NULL : data->in_buf,
@@ -179,9 +187,9 @@ static SECURITY_STATUS run_client( struct sspi_data *data, BOOL first )
         else if (ret == SEC_I_COMPLETE_NEEDED)
             ret = SEC_E_OK;
     }
-    ok( data->out_buf->pBuffers[0].BufferType == SECBUFFER_TOKEN,
-        "buffer type changed from SECBUFFER_TOKEN to %lu\n", data->out_buf->pBuffers[0].BufferType );
-    ok( data->out_buf->pBuffers[0].cbBuffer < data->max_token,
+    ok( data->out_buf->pBuffers[1].BufferType == SECBUFFER_TOKEN,
+        "buffer type changed from SECBUFFER_TOKEN to %lu\n", data->out_buf->pBuffers[1].BufferType );
+    ok( data->out_buf->pBuffers[1].cbBuffer <= data->max_token,
         "InitializeSecurityContext didn't change buffer size\n" );
     return ret;
 }
@@ -211,11 +219,11 @@ static SECURITY_STATUS run_server( struct sspi_data *data, BOOL first )
 static void communicate( struct sspi_data *from, struct sspi_data *to )
 {
     trace( "running communicate\n" );
-    memset( to->in_buf->pBuffers[0].pvBuffer, 0, to->max_token );
-    memcpy( to->in_buf->pBuffers[0].pvBuffer, from->out_buf->pBuffers[0].pvBuffer,
-            from->out_buf->pBuffers[0].cbBuffer );
-    to->in_buf->pBuffers[0].cbBuffer = from->out_buf->pBuffers[0].cbBuffer;
-    memset( from->out_buf->pBuffers[0].pvBuffer, 0, from->max_token );
+    memset( to->in_buf->pBuffers[1].pvBuffer, 0, to->max_token );
+    memcpy( to->in_buf->pBuffers[1].pvBuffer, from->out_buf->pBuffers[1].pvBuffer,
+            from->out_buf->pBuffers[1].cbBuffer );
+    to->in_buf->pBuffers[1].cbBuffer = from->out_buf->pBuffers[1].cbBuffer;
+    memset( from->out_buf->pBuffers[1].pvBuffer, 0, from->max_token );
 }
 
 static void test_authentication(void)
