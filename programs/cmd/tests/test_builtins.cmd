@@ -4348,6 +4348,21 @@ if errorlevel 1 echo Normal+tab+garbage drive change failed
 
 popd
 
+echo ------------ Testing drive env variables ----------
+echo if /I not "%%=c:%%"=="%%1" @echo failure %%2 > tev.bat
+set WINE_pwd=%CD%
+pushd c:\
+call %WINE_pwd%\tev.bat c:\ 1
+cd windows
+call %WINE_pwd%\tev.bat c:\windows 2
+pushd c:\windows\system32
+call %WINE_pwd%\tev.bat c:\windows\system32 3
+popd
+call %WINE_pwd%\tev.bat c:\windows 4
+popd
+rm /q tev.bat
+set WINE_pwd=
+
 echo ------------ Testing length wrt. MAX_PATH ------------
 rem native cmd limits all path lengths to MAX_PATH=260
 pushd c:\
