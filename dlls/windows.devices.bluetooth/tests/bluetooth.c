@@ -564,6 +564,7 @@ static void test_IBluetoothLEDevice( int line, IBluetoothLEDevice *device, UINT6
     ok_( __FILE__, line )( !WindowsIsStringEmpty( str ), "got empty DeviceId value.\n" );
     trace( "DeviceId: %s\n", debugstr_hstring( str ) );
     WindowsDeleteString( str );
+    str = NULL;
 
     hr = IBluetoothLEDevice_get_BluetoothAddress( device, &addr2 );
     ok_( __FILE__, line )( hr == S_OK, "got hr %#lx.\n", hr );
