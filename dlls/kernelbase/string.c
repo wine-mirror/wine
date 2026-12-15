@@ -1171,10 +1171,19 @@ LPSTR WINAPI CharPrevA(const char *start, const char *ptr)
 
 LPSTR WINAPI CharPrevExA(WORD codepage, const char *start, const char *ptr, DWORD flags)
 {
-    /* Assume that ptr is not the second byte of a DBCS pair and search backwards */
+    const char *p;
+    BOOL is_trail = FALSE;
+
     if (ptr <= start) return (char *)ptr;
-    if (ptr >= start + 2 && IsDBCSLeadByteEx(codepage, ptr[-2])) return (char *)(ptr - 2);
-    return (char *)(ptr - 1);
+
+    /* Assume that ptr[0] is not itself a trail byte and search backwards for
+     * the last non-trail byte before it. Note that a trail byte can also be a
+     * valid lead byte. ptr[-1] is a trail byte if and only if an odd number of
+     * consecutive lead bytes precede it. */
+    for (p = ptr - 1; p > start && IsDBCSLeadByteEx(codepage, p[-1]); p--)
+        is_trail = !is_trail;
+
+    return (char *)(ptr - (is_trail ? 2 : 1));
 }
 
 LPWSTR WINAPI CharPrevW(const WCHAR *start, const WCHAR *x)

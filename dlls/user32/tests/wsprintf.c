@@ -271,6 +271,7 @@ static void CharPrevATest(void)
     static const char foobar[] = "foobar\0r";
     static const char dbcs1[] = {0xa1, 'A', 0xa1, 'B', 0xa1, 0, 'C'};
     static const char dbcs2[] = {0x83, 'A', 0x83, 'B', 0x83, 0, 'C'};
+    static const char dbcs3[] = {0xb3, 0xe7, ' ', 0};
     static const struct
     {
         const char *start;
@@ -304,6 +305,8 @@ static void CharPrevATest(void)
         { dbcs1, dbcs1 + 6, dbcs1 + 4, 936 },
         { dbcs2, dbcs2 + 6, dbcs2 + 4, 949 },
         { dbcs2, dbcs2 + 6, dbcs2 + 4, 950 },
+        /* space after a DBCS pair whose trail byte is also a valid lead byte */
+        { dbcs3, dbcs3 + 3, dbcs3 + 2, 949 },
     };
     char *prev;
     int i;
