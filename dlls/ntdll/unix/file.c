@@ -5314,6 +5314,7 @@ static BOOL scsi_pass_through_direct_completion( void *user, ULONG_PTR *info, un
         }
     }
 
+    free( async->buffer );
     release_fileio( &async->io );
     return TRUE;
 }
