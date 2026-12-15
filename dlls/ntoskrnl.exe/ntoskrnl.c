@@ -2123,6 +2123,7 @@ NTSTATUS WINAPI IoReportResourceUsage( UNICODE_STRING *name, DRIVER_OBJECT *drv_
  */
 VOID WINAPI IoCompleteRequest( IRP *irp, UCHAR priority_boost )
 {
+    IO_SECURITY_CONTEXT *sec_ctx = NULL;
     IO_STACK_LOCATION *irpsp;
     PIO_COMPLETION_ROUTINE routine;
     NTSTATUS status, stat;
@@ -2130,6 +2131,9 @@ VOID WINAPI IoCompleteRequest( IRP *irp, UCHAR priority_boost )
     int call_flag = 0;
 
     TRACE( "%p %u\n", irp, priority_boost );
+
+    if (IoGetCurrentIrpStackLocation( irp )->MajorFunction == IRP_MJ_CREATE)
+        sec_ctx = IoGetCurrentIrpStackLocation( irp )->Parameters.Create.SecurityContext;
 
     status = irp->IoStatus.Status;
     while (irp->CurrentLocation <= irp->StackCount)
@@ -2170,6 +2174,7 @@ VOID WINAPI IoCompleteRequest( IRP *irp, UCHAR priority_boost )
     if (irp->UserEvent) KeSetEvent( irp->UserEvent, IO_NO_INCREMENT, FALSE );
 
     IoFreeIrp( irp );
+    free( sec_ctx );
 }
 
 
