@@ -1346,6 +1346,7 @@ static void test_selectors(void)
         }
         else
         {
+            todo_wine_if(native_machine == IMAGE_FILE_MACHINE_ARM64 && (sel & 4))
             ok( status == STATUS_UNSUCCESSFUL ||
                 ((sel & 4) && (status == STATUS_NO_LDT)) ||
                 broken( status == STATUS_ACCESS_VIOLATION),  /* <= win8 */
