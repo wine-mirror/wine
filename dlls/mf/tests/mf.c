@@ -10341,7 +10341,6 @@ static void test_media_session_thinning(void)
     hr = IMFMediaSession_SetTopology(session, 0, topology);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
     IMFTopology_Release(topology);
-    IMFSampleGrabberSinkCallback_Release(&grabber_callback->IMFSampleGrabberSinkCallback_iface);
     IMFActivate_Release(sink_activate);
 
     propvar.vt = VT_EMPTY;
@@ -10425,6 +10424,7 @@ static void test_media_session_thinning(void)
     hr = IMFMediaSource_Shutdown(source);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
 
+    IMFSampleGrabberSinkCallback_Release(&grabber_callback->IMFSampleGrabberSinkCallback_iface);
     IMFAsyncCallback_Release(callback);
     IMFMediaSource_Release(source);
     IMFRateControl_Release(rate_control);
