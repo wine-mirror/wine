@@ -317,7 +317,7 @@ static void test_LM_GETIDEALSIZE(void)
     HWND hwnd;
     HDC hdc;
     LONG ret;
-    SIZE sz, sz2;
+    SIZE sz, sz2, sz_i, sz_w;
     TEXTMETRICA tm;
 
     hwnd = create_syslink(WS_CHILD | WS_TABSTOP | WS_VISIBLE, hWndParent);
@@ -370,6 +370,106 @@ static void test_LM_GETIDEALSIZE(void)
     ok(sz.cx < sz2.cx && sz2.cx < 100, "Unexpected ideal width, sz.cx=%ld, sz2.cx=%ld.\n", sz.cx, sz2.cx);
     ok(sz.cy == sz2.cy, "Unexpected ideal height, sz.cy=%ld, sz2.cy=%ld, ret=%ld.\n", sz.cy, sz2.cy, ret);
     ok(ret == sz2.cy, "Unexpected return value, ret=%ld, sz2.cy=%ld.\n", ret, sz2.cy);
+
+    /* One space and maximum width 1 */
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)" ");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, 1, (LPARAM)&sz);
+    ok(sz.cx == 0, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy == 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    /* One character with the maximum width 1 */
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"a");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, 1, (LPARAM)&sz);
+    ok(sz.cx == 0, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy == 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    /* The width is not enough for all characters. For example, i and W. Get their widths first */
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"i");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz_i.cx = sz_i.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, 0, (LPARAM)&sz_i);
+    ok(sz_i.cx > 0, "Unexpected ideal width, sz_i.cx=%ld.\n", sz_i.cx);
+    ok(sz_i.cy > 0, "Unexpected ideal height, sz_i.cy=%ld.\n", sz_i.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"W");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz_w.cx = sz_w.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, 0, (LPARAM)&sz_w);
+    ok(sz_w.cx > sz_i.cx, "Unexpected ideal width, sz_w.cx=%ld.\n", sz_w.cx);
+    ok(sz_w.cy > 0, "Unexpected ideal height, sz_w.cy=%ld.\n", sz_w.cy);
+
+    /* The width is not enough for the first character but is enough for the second character */
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"Wi");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == 0, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy == 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"W<a href=\"link\">i</a>");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == sz_i.cx, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy > 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"W i");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == 0, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy == 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"W\ni");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == 0, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy == 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    /* The width is not enough for the second character but is enough for the first character */
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"iW");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == sz_i.cx, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy > 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"i<a href=\"link\">W</a>");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == sz_i.cx, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy > 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"i W");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    todo_wine
+    ok(sz.cx == sz_i.cx, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy > 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
+
+    ret = SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)"i\nW");
+    ok(ret, "Unexpected return value, %ld.\n", ret);
+    sz.cx = sz.cy = -1;
+    ret = SendMessageA(hwnd, LM_GETIDEALSIZE, sz_w.cx - 1, (LPARAM)&sz);
+    ok(sz.cx == sz_i.cx, "Unexpected ideal width, sz.cx=%ld.\n", sz.cx);
+    ok(sz.cy > 0, "Unexpected ideal height, sz.cy=%ld.\n", sz.cy);
+    ok(ret == sz.cy, "Unexpected return value, ret=%ld, sz.cy=%ld.\n", ret, sz.cy);
 
 cleanup:
     DestroyWindow(hwnd);

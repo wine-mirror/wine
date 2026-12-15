@@ -1148,6 +1148,30 @@ static BOOL SYSLINK_WrapLine (LPWSTR Text, WCHAR BreakChar, int x, int *LineLen,
     return TRUE;
 }
 
+static BOOL add_new_text_block(DOC_TEXTBLOCK **blocks, int *n_blocks, int n_chars, int n_skip,
+                               int left, int top, int right, int bottom)
+{
+    DOC_TEXTBLOCK *new_blocks, *block;
+
+    new_blocks = ReAlloc(*blocks, (*n_blocks + 1) * sizeof(DOC_TEXTBLOCK));
+    if (new_blocks != NULL)
+    {
+        block = &new_blocks[*n_blocks];
+        block->nChars = n_chars;
+        block->nSkip = n_skip;
+        SetRect(&block->rc, left, top, right, bottom);
+
+        *n_blocks += 1;
+        *blocks = new_blocks;
+        return TRUE;
+    }
+
+    Free(*blocks);
+    *blocks = NULL;
+    *n_blocks = 0;
+    return FALSE;
+}
+
 /***********************************************************************
  * SYSLINK_Render
  * Renders the document in memory
@@ -1183,7 +1207,7 @@ static VOID SYSLINK_Render (const SYSLINK_INFO *infoPtr, HDC hdc, PRECT pRect)
     {
         int n, nBlocks;
         LPWSTR tx;
-        PDOC_TEXTBLOCK bl, cbl;
+        PDOC_TEXTBLOCK bl;
         INT nFit;
         SIZE szDim;
         int SkipChars = 0;
@@ -1235,10 +1259,19 @@ static VOID SYSLINK_Render (const SYSLINK_INFO *infoPtr, HDC hdc, PRECT pRect)
             {
                 int LineLen = n;
                 BOOL Wrap = FALSE;
-                PDOC_TEXTBLOCK nbl;
                 
                 if(n != 0)
                 {
+                    /* can't fit even one character on a new empty line, skip the rest of the doc item */
+                    if (nFit == 0 && x == SL_LEFTMARGIN && *tx != '\r' && *tx != '\n')
+                    {
+                        add_new_text_block(&bl, &nBlocks, 0, SkipChars + n, 0, 0, 0, 0);
+
+                        /* move one line down */
+                        y += LineHeight;
+                        break;
+                    }
+
                     Wrap = SYSLINK_WrapLine(tx, infoPtr->BreakChar, x, &LineLen, nFit, &szDim);
 
                     if(LineLen == 0)
@@ -1263,43 +1296,23 @@ static VOID SYSLINK_Render (const SYSLINK_INFO *infoPtr, HDC hdc, PRECT pRect)
                         }
                     }
                 }
-                
-                nbl = ReAlloc(bl, (nBlocks + 1) * sizeof(DOC_TEXTBLOCK));
-                if (nbl != NULL)
+
+                if (!add_new_text_block(&bl, &nBlocks, LineLen, SkipChars, x, y, x + szDim.cx, y + szDim.cy))
+                    break;
+
+                szDoc.cx = max(szDoc.cx, x + szDim.cx);
+                szDoc.cy = max(szDoc.cy, y + szDim.cy);
+
+                if (LineLen != 0)
                 {
-                    bl = nbl;
-                    nBlocks++;
-
-                    cbl = bl + nBlocks - 1;
-                    
-                    cbl->nChars = LineLen;
-                    cbl->nSkip = SkipChars;
-                    SetRect(&cbl->rc, x, y, x + szDim.cx, y + szDim.cy);
-
-                    if (cbl->rc.right > szDoc.cx)
-                        szDoc.cx = cbl->rc.right;
-                    if (cbl->rc.bottom > szDoc.cy)
-                        szDoc.cy = cbl->rc.bottom;
-
-                    if(LineLen != 0)
+                    x += szDim.cx;
+                    if (Wrap)
                     {
-                        x += szDim.cx;
-                        if(Wrap)
-                        {
-                            x = SL_LEFTMARGIN;
-                            y += LineHeight;
-                        }
+                        x = SL_LEFTMARGIN;
+                        y += LineHeight;
                     }
                 }
-                else
-                {
-                    Free(bl);
-                    bl = NULL;
-                    nBlocks = 0;
 
-                    ERR("Failed to alloc DOC_TEXTBLOCK structure!\n");
-                    break;
-                }
                 n -= LineLen;
                 tx += LineLen;
                 SkipChars = 0;
