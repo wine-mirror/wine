@@ -1480,8 +1480,9 @@ static void test_image_mappings(void)
 
     if (is_wow64)
     {
-        file = CreateFileA( "c:\\windows\\sysnative\\version.dll", GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, 0 );
-        ok( file != INVALID_HANDLE_VALUE, "Failed to open version.dll\n" );
+        file = CreateFileA( "c:\\windows\\sysnative\\version.dll", GENERIC_READ, FILE_SHARE_READ,
+                            NULL, OPEN_EXISTING, 0, 0 );
+        ok( file != INVALID_HANDLE_VALUE, "Failed to open version.dll: %lu\n", GetLastError() );
 
         mapping = CreateFileMappingA( file, NULL, PAGE_READONLY | SEC_IMAGE, 0, 0, NULL );
         ok( mapping != 0, "CreateFileMapping failed\n" );
