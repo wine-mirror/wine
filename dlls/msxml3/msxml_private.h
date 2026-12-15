@@ -283,9 +283,10 @@ extern struct domnode *domnode_get_previous_sibling(struct domnode *node);
 extern HRESULT domnode_get_attribute(const struct domnode *node, const WCHAR *name, struct domnode **attr);
 extern bool domnode_is_namespace_declaration(const struct domnode *node);
 extern HRESULT node_clone_domnode(struct domnode *, bool, struct domnode **);
+extern void dump_doc_refcounts(struct domnode *node);
+
 extern HRESULT parse_stream(ISequentialStream *stream, bool utf16, const struct domdoc_properties *properties,
         struct domnode **tree);
-extern void dump_doc_refcounts(struct domnode *node);
 
 struct parsed_name
 {

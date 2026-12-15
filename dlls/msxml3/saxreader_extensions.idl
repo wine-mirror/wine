@@ -54,6 +54,11 @@ interface ISAXExtensionHandler : IUnknown
         [in] int qname_len);
 }
 
+struct saxparser_error
+{
+    BSTR src_text;
+};
+
 [
     object,
     local,
@@ -61,5 +66,5 @@ interface ISAXExtensionHandler : IUnknown
 ]
 interface ISAXXMLReaderExtension : IUnknown
 {
-    HRESULT parseUTF16([in] ISequentialStream *stream);
+    HRESULT parse([in] ISequentialStream *stream, [in] BOOL force_utf16, [in] struct saxparser_error *error);
 }

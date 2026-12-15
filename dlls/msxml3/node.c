@@ -4562,27 +4562,20 @@ static void parse_context_cleanup(struct parse_context *c)
         ISAXXMLReaderExtension_Release(c->reader_extension);
 }
 
-HRESULT parse_stream(ISequentialStream *stream, bool utf16, const struct domdoc_properties *properties, struct domnode **tree)
+HRESULT parse_stream(ISequentialStream *stream, bool utf16, const struct domdoc_properties *properties,
+        struct domnode **tree)
 {
+    struct saxparser_error error = { 0 };
     struct parse_context context;
     HRESULT hr;
-    VARIANT v;
 
     *tree = NULL;
 
     if (FAILED(hr = parse_context_init(&context, properties)))
         return hr;
 
-    if (utf16)
-    {
-        hr = ISAXXMLReaderExtension_parseUTF16(context.reader_extension, stream);
-    }
-    else
-    {
-        V_VT(&v) = VT_UNKNOWN;
-        V_UNKNOWN(&v) = (IUnknown *)stream;
-        hr = ISAXXMLReader_parse(context.reader, v);
-    }
+    hr = ISAXXMLReaderExtension_parse(context.reader_extension, stream, utf16, &error);
+    SysFreeString(error.src_text);
 
     if (hr == S_OK)
     {
