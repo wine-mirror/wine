@@ -1910,8 +1910,10 @@ static void test_InternetGetConnectedStateExW(void)
     ok(GetLastError() == ERROR_INVALID_PARAMETER, "Unexpected gle %lu\n", GetLastError());
 
     flags = 0;
+    SetLastError(0xdeadbeef);
     res = pInternetGetConnectedStateExW(&flags, NULL, 0, 0);
     ok(res == TRUE, "Expected TRUE, got %d\n", res);
+    ok(!GetLastError(), "got error %#lx.\n", GetLastError());
     if (flags & INTERNET_CONNECTION_CONFIGURED)
     {
         ok(flags & INTERNET_CONNECTION_MODEM, "Modem connection flag missing\n");

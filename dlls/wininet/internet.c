@@ -1629,11 +1629,9 @@ BOOL WINAPI InternetGetConnectedStateExW(LPDWORD lpdwStatus, LPWSTR lpszConnecti
             LoadStringW(WININET_hModule, IDS_LANCONNECTION, lpszConnectionName, dwNameLen);
     }
 
+    SetLastError(ERROR_SUCCESS);
     if (!(status & (INTERNET_CONNECTION_LAN | INTERNET_CONNECTION_MODEM | INTERNET_CONNECTION_PROXY)))
-    {
-        SetLastError(ERROR_SUCCESS);
         return FALSE;
-    }
     return TRUE;
 }
 
