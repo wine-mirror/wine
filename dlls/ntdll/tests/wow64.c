@@ -1421,7 +1421,6 @@ static void test_image_mappings(void)
     }
     else if (current_machine == IMAGE_FILE_MACHINE_ARM64)
     {
-        todo_wine
         ok( status == STATUS_IMAGE_MACHINE_TYPE_MISMATCH, "NtMapViewOfSection returned %08lx\n", status );
         NtUnmapViewOfSection( process, ptr );
     }
