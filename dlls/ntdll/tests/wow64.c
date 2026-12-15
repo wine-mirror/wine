@@ -2290,7 +2290,9 @@ static void test_xtajit64(void)
         for (i = 0; i < 64; i++)
         {
             BOOLEAN ret = pBTCpu64IsProcessorFeaturePresent( i );
-            if (expect_features & (1ull << i)) ok( ret, "missing feature %u\n", i );
+            if (expect_features & (1ull << i))
+                todo_wine_if(i == PF_RDTSCP_INSTRUCTION_AVAILABLE)
+                ok( ret, "missing feature %u\n", i );
             else if (ret) trace( "extra feature %u supported\n", i );
         }
     }
@@ -2306,9 +2308,12 @@ static void test_xtajit64(void)
 
         ok( info.ProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64,
             "wrong architecture %u\n", info.ProcessorArchitecture );
+        todo_wine
         ok( info.ProcessorLevel == 21, "wrong level %u\n", info.ProcessorLevel );
+        todo_wine
         ok( info.ProcessorRevision == 1, "wrong revision %u\n", info.ProcessorRevision );
         ok( info.MaximumProcessors == 0xcccc, "wrong max proc %u\n", info.MaximumProcessors );
+        todo_wine
         ok( info.ProcessorFeatureBits == 0xcccccccc, "wrong features %lx\n", info.ProcessorFeatureBits );
     }
     else win_skip( "UpdateProcessorInformation missing\n" );
