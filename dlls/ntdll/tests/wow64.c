@@ -98,6 +98,13 @@ struct arm64ec_shared_info
     ULONGLONG unknown;
 };
 
+#ifndef _WIN64
+static struct
+{
+    ULONG64 main, ntdll, wow64, xtajit, wow64win, wow64base, wow64con, wow64cpu;
+} modules;
+#endif
+
 static BOOL is_machine_32bit( USHORT machine )
 {
     return machine == IMAGE_FILE_MACHINE_I386 || machine == IMAGE_FILE_MACHINE_ARMNT;
@@ -1925,6 +1932,35 @@ static void test_notifications( HMODULE module, CROSS_PROCESS_WORK_LIST *list )
         WriteProcessMemory( GetCurrentProcess(), ptr, old_code, sizeof(old_code), NULL );
     }
 
+    NtClose( mapping );
+    NtClose( file );
+    VirtualFree( code, 0, MEM_RELEASE );
+}
+
+
+static void test_terminate_process_proc(void)
+{
+    void *code, *ptr;
+    HMODULE module;
+    DWORD old_prot;
+    ULONG64 *results;
+    NTSTATUS status;
+
+#ifdef _WIN64
+    module = get_xtajit64_module();
+    ok( module != NULL, "Could not find xtajit64 module\n" );
+#else
+    if (!(module = (HMODULE)(ULONG_PTR)modules.xtajit)) return;
+#endif
+
+    code = VirtualAlloc( NULL, 0x2000, MEM_COMMIT, PAGE_READWRITE );
+    memcpy( code, log_params_code, sizeof(log_params_code) );
+    VirtualProtect( code, 0x1000, PAGE_EXECUTE_READ, &old_prot );
+    *(void **)&hook_code[2] = code;
+
+    results = (ULONG64 *)((char *)code + 0x1000);
+    reset_results( results );
+
     if ((ptr = hook_notification_function( module, "BTCpuProcessTerm", "ProcessTerm" )))
     {
         struct expected_notification expect[2] =
@@ -1945,9 +1981,29 @@ static void test_notifications( HMODULE module, CROSS_PROCESS_WORK_LIST *list )
         WriteProcessMemory( GetCurrentProcess(), ptr, old_code, sizeof(old_code), NULL );
     }
 
-    NtClose( mapping );
-    NtClose( file );
     VirtualFree( code, 0, MEM_RELEASE );
+}
+
+
+static void test_terminate_process(void)
+{
+    STARTUPINFOA si = { sizeof(si) };
+    PROCESS_INFORMATION pi;
+    char cmdline[MAX_PATH];
+    DWORD exit_code, ret;
+    char **argv;
+
+    winetest_get_mainargs( &argv );
+    sprintf( cmdline, "%s %s terminate_process", argv[0], argv[1] );
+    ret = CreateProcessA( NULL, cmdline, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi );
+    ok( ret, "CreateProcess failed: %lu\n", GetLastError() );
+    if (!ret) return;
+    ret = WaitForSingleObject( pi.hProcess, 10000 );
+    ok( ret == 0, "wait failed %lx\n", ret );
+    GetExitCodeProcess( pi.hProcess, &exit_code );
+    ok( exit_code == 0xbeef, "wrong exit code %lx\n", exit_code );
+    CloseHandle( pi.hProcess );
+    CloseHandle( pi.hThread );
 }
 
 
@@ -2289,8 +2345,10 @@ static void test_memory_notifications(void)
         NtCurrentTeb()->ChpeV2CpuAreaInfo->InSyscallCallback++;
         test_notifications( module, (CROSS_PROCESS_WORK_LIST *)info->CrossProcessWorkList );
         NtCurrentTeb()->ChpeV2CpuAreaInfo->InSyscallCallback--;
+
+        test_terminate_process();
     }
-    skip( "arm64ec shared info not found\n" );
+    else skip( "arm64ec shared info not found\n" );
 }
 
 
@@ -2341,11 +2399,6 @@ static NTSTATUS call_func64( ULONG64 func64, int nb_args, ULONG64 *args )
     memcpy( code_mem, call_func64_code, sizeof(call_func64_code) );
     return func( func64, nb_args, args );
 }
-
-static struct
-{
-    ULONG64 main, ntdll, wow64, xtajit, wow64win, wow64base, wow64con, wow64cpu;
-} modules;
 
 static void enum_modules64( void (*func)(ULONG64,const WCHAR *) )
 {
@@ -2882,6 +2935,7 @@ static void test_memory_notifications(void)
                 skip( "cross-process work list above 4G (%I64x)\n", info->CrossProcessWorkList );
             else
                 test_notifications( module, ULongToPtr( info->CrossProcessWorkList ));
+            test_terminate_process();
             return;
         }
     }
@@ -3455,21 +3509,28 @@ static void test_arm64ec(void)
     winetest_get_mainargs( &argv );
     sprintf( cmdline, "%s %s", argv[0], argv[1] );
     if (create_process_machine( cmdline, 0, IMAGE_FILE_MACHINE_AMD64, &pi ))
-    {
-        DWORD exit_code, ret = WaitForSingleObject( pi.hProcess, 10000 );
-        ok( ret == 0, "wait failed %lx\n", ret );
-        GetExitCodeProcess( pi.hProcess, &exit_code );
-        ok( exit_code == 0xbeef, "wrong exit code %lx\n", exit_code );
-        CloseHandle( pi.hProcess );
-        CloseHandle( pi.hThread );
-    }
+        wait_child_process( &pi );
     else skip( "could not start arm64ec process: %lu\n", GetLastError() );
 #endif
 }
 
 START_TEST(wow64)
 {
+    char **argv;
+    int argc;
+
     init();
+#ifndef _WIN64
+    test_modules();
+#endif
+
+    argc = winetest_get_mainargs( &argv );
+    if (argc >= 3 && !strcmp( argv[2], "terminate_process" ))
+    {
+        test_terminate_process_proc();
+        return;
+    }
+
     test_query_architectures(SystemSupportedProcessorArchitectures);
     test_query_architectures(SystemSupportedProcessorArchitectures2);
     test_peb_teb();
@@ -3480,7 +3541,6 @@ START_TEST(wow64)
     test_cross_process_work_list();
 #else
     test_nt_wow64();
-    test_modules();
     test_init_block();
     test_iosb();
     test_syscalls();
