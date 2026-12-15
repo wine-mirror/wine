@@ -1793,16 +1793,16 @@ static RETURN_CODE set_current_directory(const WCHAR *path, BOOL change_drive)
     if (resolve_wildcards(path, dst, ARRAY_SIZE(dst)) != NO_ERROR)
         return ERROR_INVALID_FUNCTION;
     dst_drive = (iswalpha(dst[0]) && dst[1] == L':') ? towupper(dst[0]) : curr_drive;
-    if ((change_drive || curr_drive == dst_drive) && !SetCurrentDirectoryW(dst))
-        return ERROR_INVALID_FUNCTION;
-    if (!change_drive && dst_drive != -1)
+    if (dst_drive != -1)
     {
-        /* Set special =C: type environment variable (current directory on another drive) */
+        /* Set special =C: type environment variable */
         WCHAR env[4] = {L'=', (WCHAR)dst_drive, L':', L'\0'};
 
         WINE_TRACE("Setting '%s' to '%s'\n", wine_dbgstr_w(env), wine_dbgstr_w(dst));
         SetEnvironmentVariableW(env, dst);
     }
+    if ((change_drive || curr_drive == dst_drive) && !SetCurrentDirectoryW(dst))
+        return ERROR_INVALID_FUNCTION;
     return NO_ERROR;
 }
 
@@ -1872,7 +1872,7 @@ RETURN_CODE WCMD_popd(struct word_iterator *iterator)
 
     /* pop the old environment from the stack, and make it the current dir */
     pushd_directories = temp->next;
-    SetCurrentDirectoryW(temp->strings); /* FIXME what happens if directory has been deleted after PUSHD? */
+    set_current_directory(temp->strings, TRUE); /* FIXME what happens if directory has been deleted after PUSHD? */
     free(temp->strings);
     free(temp);
     return NO_ERROR;
