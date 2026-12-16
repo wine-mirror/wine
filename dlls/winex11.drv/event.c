@@ -618,7 +618,7 @@ static void handle_wm_protocols( HWND hwnd, XClientMessageEvent *event )
         }
         SERVER_END_REQ;
 
-        if (can_activate_window(hwnd))
+        if (hwnd == foreground || can_activate_window(hwnd))
         {
             set_focus( event->display, hwnd, event_time );
             return;
