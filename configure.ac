@@ -1776,14 +1776,14 @@ then
               AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <gst/gst.h>]],
                                                  [[static int a[sizeof(gint64) > 4 ? 1 : -1]; if (a[0]) return 0;]])],
                 [AC_MSG_RESULT([yes])
-                 AC_CHECK_FUNC(gst_pad_new,[:])],
+                 AC_CHECK_FUNC(gst_video_format_info_component,[:])],
                 [AC_MSG_RESULT([no])
                  ac_glib2_broken=yes
                  enable_winegstreamer=${enable_winegstreamer:-no}
                  WINE_NOTICE([glib-2.0 pkgconfig configuration is for the wrong architecture, winegstreamer won't be built.])])])])
 fi
-WINE_NOTICE_WITH(gstreamer,[test "x$ac_glib2_broken" != xyes -a "x$ac_cv_func_gst_pad_new" != xyes],
-                 [gstreamer-1.0 base plugins ${notice_platform}development files not found, GStreamer won't be supported.],
+WINE_NOTICE_WITH(gstreamer,[test "x$ac_glib2_broken" != xyes -a "x$ac_cv_func_gst_video_format_info_component" != xyes],
+                 [gstreamer-1.0 base plugins ${notice_platform}development files not found (or too old), GStreamer won't be supported.],
                  [enable_winegstreamer])
 
 dnl **** Check for ALSA 1.x ****

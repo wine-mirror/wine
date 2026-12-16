@@ -18663,8 +18663,8 @@ if ac_fn_c_try_compile "$LINENO"
 then :
   { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf '%s\n' "yes" >&6; }
-                 ac_fn_c_check_func "$LINENO" "gst_pad_new" "ac_cv_func_gst_pad_new"
-if test "x$ac_cv_func_gst_pad_new" = xyes
+                 ac_fn_c_check_func "$LINENO" "gst_video_format_info_component" "ac_cv_func_gst_video_format_info_component"
+if test "x$ac_cv_func_gst_video_format_info_component" = xyes
 then :
   :
 fi
@@ -18685,12 +18685,12 @@ LIBS=$ac_save_pkg_LIBS
 fi
 
 fi
-if test "x$ac_glib2_broken" != xyes -a "x$ac_cv_func_gst_pad_new" != xyes
+if test "x$ac_glib2_broken" != xyes -a "x$ac_cv_func_gst_video_format_info_component" != xyes
 then :
   case "x$with_gstreamer" in
-  x)   as_fn_append wine_notices "|gstreamer-1.0 base plugins ${notice_platform}development files not found, GStreamer won't be supported." ;;
+  x)   as_fn_append wine_notices "|gstreamer-1.0 base plugins ${notice_platform}development files not found (or too old), GStreamer won't be supported." ;;
   xno) ;;
-  *)   as_fn_error $? "gstreamer-1.0 base plugins ${notice_platform}development files not found, GStreamer won't be supported.
+  *)   as_fn_error $? "gstreamer-1.0 base plugins ${notice_platform}development files not found (or too old), GStreamer won't be supported.
 This is an error since --with-gstreamer was requested." "$LINENO" 5 ;;
 esac
 enable_winegstreamer=${enable_winegstreamer:-no}
