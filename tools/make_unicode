@@ -544,7 +544,7 @@ my @locales =
  { name => "ast" },
  { name => "ast-ES" },
  { name => "az", lcid => 0x0000002c, oemcp => 857, ebcdiccp => 20905, group => 2 },
- { name => "az-Arab" },
+ { name => "az-Arab", sortlocale => "az-Arab" },
  { name => "az-Arab-IQ" },
  { name => "az-Arab-TR" },
  { name => "az-Cyrl", lcid => 0x0000742c, oemcp => 866, ebcdiccp => 20880, group => 5, sabbrevlangname => "AZC" },
