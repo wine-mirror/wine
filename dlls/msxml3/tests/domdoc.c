@@ -4884,14 +4884,12 @@ static void test_IXMLDOMDocument2(void)
     V_VT(&var) = VT_BSTR|VT_BYREF;
     V_BSTRREF(&var) = &str;
     hr = IXMLDOMDocument2_setProperty(doc2, _bstr_("SelectionNamespaces"), var);
-    todo_wine
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
     VariantClear(&var);
 
     memset(&var, 0, sizeof(var));
     hr = IXMLDOMDocument2_getProperty(doc2, _bstr_("SelectionNamespaces"), &var);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
-    todo_wine
     ok(!wcscmp(V_BSTR(&var), L"xmlns:ns=\'uri2\'"), "Unexpected value %s.\n", debugstr_w(V_BSTR(&var)));
     VariantClear(&var);
 

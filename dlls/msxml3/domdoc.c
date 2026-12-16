@@ -1770,12 +1770,25 @@ static HRESULT variant_get_bool_property(const VARIANT *v, VARIANT_BOOL *ret)
     return S_OK;
 }
 
+static HRESULT variant_get_str_property(const VARIANT *v, BSTR *ret)
+{
+    VARIANT dest;
+
+    VariantInit(&dest);
+    if (FAILED(VariantChangeType(&dest, v, 0, VT_BSTR)))
+        return E_FAIL;
+
+    *ret = V_BSTR(&dest);
+    return S_OK;
+}
+
 static HRESULT WINAPI domdoc_setProperty(IXMLDOMDocument3 *iface, BSTR p, VARIANT value)
 {
     domdoc *doc = impl_from_IXMLDOMDocument3(iface);
     struct domdoc_properties *properties = doc->node->properties;
     VARIANT_BOOL b;
     HRESULT hr;
+    BSTR str;
 
     TRACE("%p, %s, %s.\n", iface, debugstr_w(p), debugstr_variant(&value));
 
@@ -1808,12 +1821,12 @@ static HRESULT WINAPI domdoc_setProperty(IXMLDOMDocument3 *iface, BSTR p, VARIAN
 
     if (!wcscmp(p, L"SelectionNamespaces"))
     {
-        if (V_VT(&value) != VT_BSTR)
-            return E_FAIL;
+        if (FAILED(hr = variant_get_str_property(&value, &str)))
+            return hr;
 
         domdoc_properties_clear_selection_namespaces(properties);
         SysFreeString(properties->namespaces.value);
-        properties->namespaces.value = SysAllocString(V_BSTR(&value));
+        properties->namespaces.value = str;
         return xpath_parse_selection_namespaces(properties->namespaces.value, properties);
     }
 
