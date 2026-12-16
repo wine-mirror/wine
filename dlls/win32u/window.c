@@ -2544,7 +2544,8 @@ static BOOL apply_window_pos( HWND hwnd, HWND insert_after, UINT swp_flags, stru
             NtGdiDeleteObjectApp( ii.hbmMask );
         }
 
-        owner_hint = NtUserGetWindowRelative(hwnd, GW_OWNER);
+        if (hwnd != toplevel) owner_hint = toplevel;
+        else owner_hint = NtUserGetWindowRelative(hwnd, GW_OWNER);
         /* fallback to any window that is right below our top left corner */
         if (!owner_hint) owner_hint = NtUserWindowFromPoint(new_rects->window.left - 1, new_rects->window.top - 1);
         if (owner_hint) owner_hint = NtUserGetAncestor(owner_hint, GA_ROOT);
