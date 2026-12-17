@@ -2376,7 +2376,7 @@ static struct opengl_drawable *get_window_unused_drawable( HWND hwnd, int format
     if (!drawable)
     {
         const struct wgl_pixel_format *desc = pixel_formats + format - 1;
-        BOOL use_framebuffer = emulate_modeset;
+        BOOL use_framebuffer = emulate_modeset || desc->visual_mismatch;
         int surface_format = use_framebuffer ? 0 : format;
         struct client_surface *client;
 
