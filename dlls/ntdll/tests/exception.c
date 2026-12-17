@@ -12692,6 +12692,93 @@ static void test_set_live_context(void)
 
     VirtualFree( target_ptr, 0, MEM_RELEASE );
 }
+
+#elif defined(__aarch64__)
+
+static volatile int exit_pc_test;
+static WINAPI DWORD ip_test_thread_proc( void *param )
+{
+    SetEvent( param );
+    while (!exit_pc_test);
+    return ERROR_SUCCESS;
+}
+
+static void test_set_live_context(void)
+{
+    CONTEXT ctx, orig_ctx;
+    HANDLE thread, event;
+    UINT_PTR target;
+    char *target_ptr;
+    DWORD res;
+    int i;
+
+    /* nop followed by jmp to self at offsets 0 and 8 */
+    static const DWORD target_code[] = { 0xd503201f, 0x14000000, 0xd503201f, 0x14000000 };
+
+    target_ptr = VirtualAlloc( NULL, 65536, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE );
+    memcpy( target_ptr, target_code, sizeof(target_code) );
+    FlushInstructionCache( GetCurrentProcess(), target_ptr, sizeof(target_code) );
+    target = (UINT_PTR)target_ptr;
+
+    event = CreateEventW( NULL, TRUE, FALSE, NULL );
+    thread = CreateThread( NULL, 65536, ip_test_thread_proc, event, 0, NULL );
+    ok( thread != NULL, "Failed to create thread: %lx\n", GetLastError() );
+    res = WaitForSingleObject( event, 1000 );
+    ok( !res, "wait returned: %ld\n", res );
+    CloseHandle( event );
+
+    memset( &orig_ctx, 0, sizeof(orig_ctx) );
+    orig_ctx.ContextFlags = CONTEXT_ALL;
+    res = GetThreadContext( thread, &orig_ctx );
+    ok( res, "Failed to get thread context: %lx\n", GetLastError() );
+
+    ctx = orig_ctx;
+    ctx.Pc = target;
+    ctx.V[16].Low = 42;
+    res = SetThreadContext( thread, &ctx );
+    ok( res, "Failed to set thread context: %lx\n", GetLastError() );
+
+    for (i = 0; i < 10; i++)
+    {
+        do
+        {
+            ctx.ContextFlags = CONTEXT_ALL;
+            res = GetThreadContext( thread, &ctx );
+            ok( res, "Failed to get thread context: %lx\n", GetLastError() );
+        } while (ctx.Pc == target);
+        ok( ctx.Pc == target + 4, "IP = %p, expected %p\n", (void *)ctx.Pc, target_ptr + 4 );
+        todo_wine_if(i)
+        ok( ctx.V[16].Low == 42, "V16 changed: %Ix\n", ctx.V[16].Low );
+
+        ctx.ContextFlags = CONTEXT_CONTROL;
+        ctx.Pc = target + 8;
+        res = SetThreadContext( thread, &ctx );
+        ok( res, "Failed to set thread context: %lx\n", GetLastError() );
+
+        do
+        {
+            ctx.ContextFlags = CONTEXT_ALL;
+            res = GetThreadContext( thread, &ctx );
+            ok( res, "Failed to get thread context: %lx\n", GetLastError() );
+        } while (ctx.Pc == target + 8);
+        ok( ctx.Pc == target + 12, "IP = %p, expected %p\n", (void *)ctx.Pc, target_ptr + 12 );
+        todo_wine
+        ok( ctx.V[16].Low == 42, "V16 changed: %Ix\n", ctx.V[16].Low );
+
+        ctx.Pc = target;
+        res = SetThreadContext( thread, &ctx );
+        ok( res, "Failed to set thread context: %lx\n", GetLastError()) ;
+    }
+
+    exit_pc_test = 1;
+    res = SetThreadContext( thread, &orig_ctx );
+    ok( res, "Failed to restore thread context: %lx\n", GetLastError() );
+
+    res = WaitForSingleObject( thread, 1000 );
+    ok( !res, "wait returned: %ld\n", res );
+
+    VirtualFree( target_ptr, 0, MEM_RELEASE );
+}
 #endif
 
 static void test_backtrace(void)
@@ -13370,6 +13457,7 @@ START_TEST(exception)
     test_restore_context();
     test_mrs_currentel();
     test_misaligned();
+    test_set_live_context();
 
 #elif defined(__arm__)
 
