@@ -637,6 +637,7 @@ struct process *create_process( int fd, struct process *parent, unsigned int fla
     process->token           = NULL;
     process->process_port    = 0;
     process->message_port    = 0;
+    process->audit_token     = NULL;
     process->rawinput_devices = NULL;
     process->rawinput_device_count = 0;
     process->rawinput_mouse  = NULL;
