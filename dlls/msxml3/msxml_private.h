@@ -285,8 +285,14 @@ extern bool domnode_is_namespace_declaration(const struct domnode *node);
 extern HRESULT node_clone_domnode(struct domnode *, bool, struct domnode **);
 extern void dump_doc_refcounts(struct domnode *node);
 
+struct domparser_error
+{
+    HRESULT code;
+    BSTR src_text;
+};
+
 extern HRESULT parse_stream(ISequentialStream *stream, bool utf16, const struct domdoc_properties *properties,
-        struct domnode **tree);
+        struct domparser_error *error, struct domnode **tree);
 
 struct parsed_name
 {

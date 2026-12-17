@@ -4563,27 +4563,29 @@ static void parse_context_cleanup(struct parse_context *c)
 }
 
 HRESULT parse_stream(ISequentialStream *stream, bool utf16, const struct domdoc_properties *properties,
-        struct domnode **tree)
+        struct domparser_error *error, struct domnode **tree)
 {
-    struct saxparser_error error = { 0 };
+    struct saxparser_error saxerror = { 0 };
     struct parse_context context;
     HRESULT hr;
 
     *tree = NULL;
 
-    if (FAILED(hr = parse_context_init(&context, properties)))
-        return hr;
-
-    hr = ISAXXMLReaderExtension_parse(context.reader_extension, stream, utf16, &error);
-    SysFreeString(error.src_text);
-
-    if (hr == S_OK)
+    if (SUCCEEDED(hr = parse_context_init(&context, properties)))
     {
-        *tree = context.root;
-        context.root = NULL;
+        hr = ISAXXMLReaderExtension_parse(context.reader_extension, stream, utf16, &saxerror);
+
+        if (hr == S_OK)
+        {
+            *tree = context.root;
+            context.root = NULL;
+        }
+
+        parse_context_cleanup(&context);
     }
 
-    parse_context_cleanup(&context);
+    error->code = hr;
+    error->src_text = saxerror.src_text;
 
     return hr;
 }
