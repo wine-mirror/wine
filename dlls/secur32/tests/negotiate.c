@@ -470,6 +470,77 @@ static void test_AcquireCredentialsHandle( void )
     FreeCredentialsHandle( &cred );
 }
 
+static void test_InitializeSecurityContext(void)
+{
+    SECURITY_STATUS status;
+    struct sspi_data client = {{ 0 }};
+    void *saved_ptr;
+    char dummy[16];
+    CtxtHandle ctx;
+    ULONG attr;
+
+    status = setup_client(&client, (SEC_CHAR *)"Negotiate");
+    if (status != SEC_E_OK)
+    {
+        skip("setup_client returned %#lx, skipping test\n", status);
+        FreeCredentialsHandle(&client.cred);
+        return;
+    }
+
+    /* NULL input */
+    status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
+                                        NULL, 0, &ctx, client.out_buf, &attr, NULL);
+    ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
+    DeleteSecurityContext(&ctx);
+
+    saved_ptr = client.in_buf->pBuffers[1].pvBuffer;
+
+    /* NULL token buffer */
+    client.in_buf->pBuffers[1].BufferType = SECBUFFER_TOKEN;
+    client.in_buf->pBuffers[1].cbBuffer = 0;
+    client.in_buf->pBuffers[1].pvBuffer = NULL;
+    client.out_buf->pBuffers[1].cbBuffer = client.max_token;
+    status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
+                                        client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
+    todo_wine
+    ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
+    todo_wine
+    ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
+    if (status == SEC_I_CONTINUE_NEEDED)
+    DeleteSecurityContext(&ctx);
+
+    /* 0-sized token buffer */
+    client.in_buf->pBuffers[1].BufferType = SECBUFFER_TOKEN;
+    client.in_buf->pBuffers[1].cbBuffer = 0;
+    client.in_buf->pBuffers[1].pvBuffer = dummy;
+    client.out_buf->pBuffers[1].cbBuffer = client.max_token;
+    status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
+                                        client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
+    todo_wine
+    ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
+    todo_wine
+    ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
+    if (status == SEC_I_CONTINUE_NEEDED)
+    DeleteSecurityContext(&ctx);
+
+    /* missing token buffer */
+    client.in_buf->cBuffers = 0;
+    client.out_buf->pBuffers[1].cbBuffer = client.max_token;
+    status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
+                                        client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
+    todo_wine
+    ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
+    todo_wine
+    ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
+    if (status == SEC_I_CONTINUE_NEEDED)
+    DeleteSecurityContext(&ctx);
+
+    client.in_buf->cBuffers = 2;
+    client.in_buf->pBuffers[1].pvBuffer = saved_ptr;
+    cleanup_buffers(&client);
+    FreeCredentialsHandle(&client.cred);
+}
+
 START_TEST(negotiate)
 {
     SecPkgInfoA *info;
@@ -494,4 +565,5 @@ START_TEST(negotiate)
     test_authentication();
     test_Negotiate();
     test_AcquireCredentialsHandle();
+    test_InitializeSecurityContext();
 }
