@@ -1383,14 +1383,10 @@ static HRESULT WINAPI domdoc_get_readyState(IXMLDOMDocument3 *iface, LONG *value
 static HRESULT WINAPI domdoc_get_parseError(IXMLDOMDocument3 *iface, IXMLDOMParseError **obj)
 {
     domdoc *doc = impl_from_IXMLDOMDocument3(iface);
-    BSTR error_string = NULL;
 
     FIXME("%p, %p semi-stub\n", iface, obj);
 
-    if (doc->error)
-        error_string = SysAllocString(L"error");
-
-    return create_parse_error(doc->error, error_string, obj);
+    return create_parse_error(doc->error, doc->error ? L"error" : NULL, obj);
 }
 
 static HRESULT WINAPI domdoc_get_url(IXMLDOMDocument3 *iface, BSTR *url)
