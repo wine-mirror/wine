@@ -1400,7 +1400,7 @@ static HRESULT WINAPI domdoc_get_parseError(IXMLDOMDocument3 *iface, IXMLDOMPars
 
     FIXME("%p, %p semi-stub\n", iface, obj);
 
-    return create_parse_error(doc->error.code, doc->error.code ? L"error" : NULL, obj);
+    return create_parse_error(doc->error.code, doc->error.code ? L"error" : NULL, doc->error.src_text, obj);
 }
 
 static HRESULT WINAPI domdoc_get_url(IXMLDOMDocument3 *iface, BSTR *url)

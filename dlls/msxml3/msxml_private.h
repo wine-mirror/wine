@@ -583,7 +583,8 @@ static inline HRESULT return_var_false(VARIANT_BOOL *p)
     return S_FALSE;
 }
 
-extern HRESULT create_parse_error(LONG code, const WCHAR *reason, IXMLDOMParseError **err);
+extern HRESULT create_parse_error(LONG code, const WCHAR *reason, const WCHAR *src_text,
+        IXMLDOMParseError **err);
 extern HRESULT SchemaCache_create(MSXML_VERSION, void**);
 extern HRESULT XMLDocument_create(void**);
 extern HRESULT SAXXMLReader_create(MSXML_VERSION, void**);

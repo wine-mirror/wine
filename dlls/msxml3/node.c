@@ -4976,7 +4976,7 @@ static HRESULT return_validation_error(struct validation_context *ctxt, IXMLDOMP
 
     if (err)
     {
-        if (FAILED(hr = create_parse_error(ctxt->code, NULL, err)))
+        if (FAILED(hr = create_parse_error(ctxt->code, NULL, NULL, err)))
             return hr;
     }
 

@@ -317,7 +317,7 @@ static dispex_static_data_t parseError_dispex = {
     parseError_iface_tids
 };
 
-HRESULT create_parse_error(LONG code, const WCHAR *reason, IXMLDOMParseError **ret)
+HRESULT create_parse_error(LONG code, const WCHAR *reason, const WCHAR *src_text, IXMLDOMParseError **ret)
 {
     parse_error_t *object;
 
@@ -329,6 +329,7 @@ HRESULT create_parse_error(LONG code, const WCHAR *reason, IXMLDOMParseError **r
 
     object->code = code;
     object->reason = SysAllocString(reason);
+    object->srcText = SysAllocString(src_text);
 
     init_dispex(&object->dispex, (IUnknown *)&object->IXMLDOMParseError2_iface, &parseError_dispex);
 

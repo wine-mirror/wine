@@ -13046,10 +13046,8 @@ static void test_parseerror(void)
     IXMLDOMParseError_Release(error2);
     hr = IXMLDOMParseError_get_srcText(error, &str);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
-    todo_wine
     ok(!!str, "Unexpected text %s.\n", debugstr_w(str));
-    if (str)
-        ok(!wcscmp(str, L"<a></ab>"), "Unexpected text %s.\n", debugstr_w(str));
+    ok(!wcscmp(str, L"<a></ab>"), "Unexpected text %s.\n", debugstr_w(str));
     SysFreeString(str);
     IXMLDOMParseError_Release(error);
 
@@ -13062,10 +13060,8 @@ static void test_parseerror(void)
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
     hr = IXMLDOMParseError_get_srcText(error, &str);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
-    todo_wine
     ok(!!str, "Unexpected text %s.\n", debugstr_w(str));
-    if (str)
-        ok(!wcscmp(str, L"<a></ab>"), "Unexpected text %s.\n", debugstr_w(str));
+    ok(!wcscmp(str, L"<a></ab>"), "Unexpected text %s.\n", debugstr_w(str));
     SysFreeString(str);
     IXMLDOMParseError_Release(error);
     hr = IXMLDOMDocument_loadXML(doc, _bstr_("<a></a>"), &b);
