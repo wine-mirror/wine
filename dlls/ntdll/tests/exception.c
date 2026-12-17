@@ -12747,7 +12747,6 @@ static void test_set_live_context(void)
             ok( res, "Failed to get thread context: %lx\n", GetLastError() );
         } while (ctx.Pc == target);
         ok( ctx.Pc == target + 4, "IP = %p, expected %p\n", (void *)ctx.Pc, target_ptr + 4 );
-        todo_wine_if(i)
         ok( ctx.V[16].Low == 42, "V16 changed: %Ix\n", ctx.V[16].Low );
 
         ctx.ContextFlags = CONTEXT_CONTROL;
@@ -12762,7 +12761,6 @@ static void test_set_live_context(void)
             ok( res, "Failed to get thread context: %lx\n", GetLastError() );
         } while (ctx.Pc == target + 8);
         ok( ctx.Pc == target + 12, "IP = %p, expected %p\n", (void *)ctx.Pc, target_ptr + 12 );
-        todo_wine
         ok( ctx.V[16].Low == 42, "V16 changed: %Ix\n", ctx.V[16].Low );
 
         ctx.Pc = target;

@@ -1057,10 +1057,6 @@ static NTSTATUS context_from_server( void *dst, const struct context_data *from,
                 to->V[i + 16].High = from->vector.arm64_regs.q16[i].high;
             }
         }
-        else if (to_flags & CONTEXT_ARM64_FLOATING_POINT)
-        {
-            memset( &to->V[16], 0, 16 * sizeof(*to->V) );
-        }
         if (from->flags & SERVER_CTX_TLS)
         {
             to->ContextFlags |= CONTEXT_ARM64_X18;
