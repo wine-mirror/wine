@@ -1186,24 +1186,6 @@ static void set_initial_wm_hints( Display *display, Window window )
 
 
 /***********************************************************************
- *              make_owner_managed
- *
- * If the window is managed, make sure its owner window is too.
- */
-static void make_owner_managed( HWND hwnd )
-{
-    static const UINT flags = SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE | SWP_NOMOVE | SWP_NOREDRAW |
-                              SWP_DEFERERASE | SWP_NOSENDCHANGING | SWP_STATECHANGED;
-    HWND owner;
-
-    if (!(owner = NtUserGetWindowRelative( hwnd, GW_OWNER ))) return;
-    if (is_managed( owner )) return;
-
-    NtUserSetWindowPos( owner, 0, 0, 0, 0, 0, flags );
-}
-
-
-/***********************************************************************
  *              set_wm_hints
  *
  * Set all the window manager hints for a window.
@@ -3290,6 +3272,22 @@ static BOOL get_desired_wm_state( DWORD style, const struct window_rects *rects 
 }
 
 
+/* make sure the owner window is managed, if a window is going to be */
+static void make_owner_managed( HWND hwnd )
+{
+    struct x11drv_win_data *data;
+    HWND owner;
+
+    if (!(owner = NtUserGetWindowRelative( hwnd, GW_OWNER ))) return;
+    if (!(data = get_win_data( owner ))) send_message( owner, WM_X11DRV_SET_WIN_MANAGED, 0, 0 );
+    else
+    {
+        window_set_managed( data, TRUE );
+        release_win_data( data );
+    }
+}
+
+
 /***********************************************************************
  *		WindowPosChanged   (X11DRV.@)
  */
@@ -3590,6 +3588,13 @@ LRESULT X11DRV_WindowMessage( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
         return 0;
     case WM_X11DRV_ADD_TAB:
         taskbar_add_tab( hwnd );
+        return 0;
+    case WM_X11DRV_SET_WIN_MANAGED:
+        if ((data = get_win_data( hwnd )))
+        {
+            window_set_managed( data, TRUE );
+            release_win_data( data );
+        }
         return 0;
     default:
         FIXME( "got window msg %x hwnd %p wp %lx lp %lx\n", msg, hwnd, (long)wp, lp );
