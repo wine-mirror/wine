@@ -4945,7 +4945,8 @@ static void saxreader_parse_endtag(struct saxlocator *locator)
     }
 
     saxreader_free_name(&name);
-    saxreader_set_error(locator, hr);
+    if (FAILED(hr))
+        saxreader_set_error(locator, hr);
 }
 
 static bool saxreader_is_xml_pi(BSTR name)
