@@ -201,6 +201,18 @@ static void attach_doc_node(domdoc *doc, struct domnode *node)
     domnode_release(node);
 }
 
+static HRESULT domdoc_parse_stream(domdoc *doc, ISequentialStream *stream, bool utf16)
+{
+    struct domnode *node;
+    HRESULT hr;
+
+    hr = parse_stream(stream, utf16, doc->node->properties, &node);
+    if (hr == S_OK)
+        attach_doc_node(doc, node);
+
+    return hr;
+}
+
 static inline domdoc *impl_from_IXMLDOMDocument3( IXMLDOMDocument3 *iface )
 {
     return CONTAINING_RECORD(iface, domdoc, IXMLDOMDocument3_iface);
@@ -268,7 +280,6 @@ static HRESULT WINAPI PersistStreamInit_IsDirty(IPersistStreamInit *iface)
 static HRESULT domdoc_load_from_stream(domdoc *doc, ISequentialStream *stream)
 {
     LARGE_INTEGER zero = {{0}};
-    struct domnode *node;
     DWORD read, written;
     IStream *hstream;
     BYTE buf[4096];
@@ -293,16 +304,15 @@ static HRESULT domdoc_load_from_stream(domdoc *doc, ISequentialStream *stream)
     }
 
     hr = IStream_Seek(hstream, zero, STREAM_SEEK_SET, NULL);
-    hr = parse_stream((ISequentialStream *)hstream, false, doc->node->properties, &node);
+    hr = domdoc_parse_stream(doc, (ISequentialStream *)hstream, false);
     IStream_Release(hstream);
 
-    if (!node)
+    if (hr != S_OK)
     {
         ERR("Failed to parse xml\n");
         return E_FAIL;
     }
 
-    attach_doc_node(doc, node);
     return S_OK;
 }
 
@@ -1173,17 +1183,13 @@ static HRESULT WINAPI domdoc_nodeFromID(IXMLDOMDocument3 *iface, BSTR id, IXMLDO
 
 static HRESULT domdoc_onDataAvailable(void *obj, char *ptr, DWORD len)
 {
-    struct domnode *node = NULL;
     ISequentialStream *stream;
     domdoc *doc = obj;
     HRESULT hr;
 
     stream_wrapper_create(ptr, len, &stream);
-    hr = parse_stream(stream, false, doc->node->properties, &node);
+    hr = domdoc_parse_stream(doc, stream, false);
     ISequentialStream_Release(stream);
-
-    if (hr == S_OK)
-        attach_doc_node(doc, node);
 
     return hr;
 }
@@ -1458,15 +1464,12 @@ static HRESULT WINAPI domdoc_loadXML(IXMLDOMDocument3 *iface, BSTR data, VARIANT
 
         if (SUCCEEDED(hr = stream_wrapper_create(ptr, lstrlenW(ptr) * sizeof(WCHAR), &stream)))
         {
-            hr = parse_stream(stream, true, doc->node->properties, &node);
+            hr = domdoc_parse_stream(doc, stream, true);
             ISequentialStream_Release(stream);
         }
 
         if (hr == S_OK)
-        {
-            attach_doc_node(doc, node);
             *result = VARIANT_TRUE;
-        }
 
         doc->error = hr;
 
