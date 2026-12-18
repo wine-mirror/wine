@@ -246,6 +246,7 @@ void wined3d_device_cleanup(struct wined3d_device *device)
     wine_rb_destroy(&device->so_descs, device_free_so_desc, NULL);
 
     wined3d_lock_cleanup(&device->bo_map_lock);
+    wined3d_lock_cleanup(&device->frame_latency_lock);
 
     wined3d_decref(device->wined3d);
     device->wined3d = NULL;
@@ -2735,14 +2736,13 @@ struct wined3d_unordered_access_view * CDECL wined3d_device_context_get_unordere
 
 void CDECL wined3d_device_set_max_frame_latency(struct wined3d_device *device, unsigned int latency)
 {
-    unsigned int i;
-
     if (!latency)
         latency = 3;
 
+    EnterCriticalSection(&device->frame_latency_lock);
     device->max_frame_latency = latency;
-    for (i = 0; i < device->swapchain_count; ++i)
-        wined3d_swapchain_set_max_frame_latency(device->swapchains[i], device->max_frame_latency);
+    LeaveCriticalSection(&device->frame_latency_lock);
+    WakeAllConditionVariable(&device->frame_latency_cv);
 }
 
 unsigned int CDECL wined3d_device_get_max_frame_latency(const struct wined3d_device *device)
@@ -5636,6 +5636,7 @@ HRESULT wined3d_device_init(struct wined3d_device *device, struct wined3d *wined
     }
 
     wined3d_lock_init(&device->bo_map_lock, "wined3d_device.bo_map_lock");
+    wined3d_lock_init(&device->frame_latency_lock, "wined3d_device.frame_latency_lock");
 
     return WINED3D_OK;
 

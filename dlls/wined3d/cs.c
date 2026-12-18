@@ -670,6 +670,23 @@ static void wined3d_cs_exec_nop(struct wined3d_cs *cs, const void *data)
 {
 }
 
+static void swapchain_signal_frame_latency(struct wined3d_swapchain *swapchain)
+{
+    if (swapchain->state.desc.flags & WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT)
+    {
+        ReleaseSemaphore(swapchain->frame_latency_semaphore, 1, NULL);
+    }
+    else
+    {
+        EnterCriticalSection(&swapchain->device->frame_latency_lock);
+        --swapchain->outstanding_frames;
+        LeaveCriticalSection(&swapchain->device->frame_latency_lock);
+        /* Yes, we could use one CV per swapchain, but there is unlikely to be
+         * much of a thundering herd here. */
+        WakeAllConditionVariable(&swapchain->device->frame_latency_cv);
+    }
+}
+
 static void wined3d_cs_exec_present(struct wined3d_cs *cs, const void *data)
 {
     static LARGE_INTEGER freq;
@@ -764,14 +781,12 @@ static void wined3d_cs_exec_present(struct wined3d_cs *cs, const void *data)
         }
     }
 
-    ReleaseSemaphore(swapchain->frame_latency_semaphore, 1, NULL);
+    swapchain_signal_frame_latency(swapchain);
 }
 
 static void wined3d_cs_release_frame_latency(void *object)
 {
-    struct wined3d_swapchain *swapchain = object;
-
-    ReleaseSemaphore(swapchain->frame_latency_semaphore, 1, NULL);
+    swapchain_signal_frame_latency(object);
 }
 
 HRESULT wined3d_cs_emit_present(struct wined3d_cs *cs, struct wined3d_swapchain *swapchain,

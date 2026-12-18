@@ -180,7 +180,8 @@ ULONG CDECL wined3d_swapchain_decref(struct wined3d_swapchain *swapchain)
         if (swapchain->dc)
             wined3d_release_dc(swapchain->win_handle, swapchain->dc);
 
-        CloseHandle(swapchain->frame_latency_semaphore);
+        if (swapchain->state.desc.flags & WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT)
+            CloseHandle(swapchain->frame_latency_semaphore);
 
         swapchain->parent_ops->wined3d_object_destroyed(swapchain->parent);
         swapchain->device->adapter->adapter_ops->adapter_destroy_swapchain(swapchain);
@@ -236,10 +237,12 @@ HRESULT CDECL wined3d_swapchain_present(struct wined3d_swapchain *swapchain,
 
     if (!(swapchain->state.desc.flags & WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT))
     {
-        /* Limit input latency by limiting the number of presents that we can
-         * get ahead of the worker thread. Avoid holding the D3D mutex across
-         * to not block other threads. */
-        WaitForSingleObject(swapchain->frame_latency_semaphore, INFINITE);
+        EnterCriticalSection(&swapchain->device->frame_latency_lock);
+        while (swapchain->outstanding_frames >= swapchain->device->max_frame_latency)
+            SleepConditionVariableCS(&swapchain->device->frame_latency_cv,
+                    &swapchain->device->frame_latency_lock, INFINITE);
+        ++swapchain->outstanding_frames;
+        LeaveCriticalSection(&swapchain->device->frame_latency_lock);
     }
 
     wined3d_mutex_lock();
@@ -1659,16 +1662,18 @@ static HRESULT wined3d_swapchain_init(struct wined3d_swapchain *swapchain, struc
     swapchain->win_handle = window;
     swapchain->swap_interval = WINED3D_SWAP_INTERVAL_DEFAULT;
     if (desc->flags & WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT)
+    {
         swapchain->max_frame_latency = 1;
+
+        if (!(swapchain->frame_latency_semaphore = CreateSemaphoreW(NULL, swapchain->max_frame_latency, LONG_MAX, NULL)))
+        {
+            ERR("Failed to create frame latency semaphore, error %lu.\n", GetLastError());
+            hr = HRESULT_FROM_WIN32(GetLastError());
+            goto err;
+        }
+    }
     else
         swapchain->max_frame_latency = device->max_frame_latency;
-
-    if (!(swapchain->frame_latency_semaphore = CreateSemaphoreW(NULL, swapchain->max_frame_latency, LONG_MAX, NULL)))
-    {
-        ERR("Failed to create frame latency semaphore, error %lu.\n", GetLastError());
-        hr = HRESULT_FROM_WIN32(GetLastError());
-        goto err;
-    }
 
     if (!(swapchain->dc = GetDCEx(swapchain->win_handle, 0, DCX_USESTYLE | DCX_CACHE)))
         WARN("Failed to retrieve device context, trying swapchain backup.\n");
@@ -1806,7 +1811,8 @@ err:
     if (swapchain->dc)
         wined3d_release_dc(swapchain->win_handle, swapchain->dc);
 
-    CloseHandle(swapchain->frame_latency_semaphore);
+    if (desc->flags & WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT)
+        CloseHandle(swapchain->frame_latency_semaphore);
 
     wined3d_swapchain_state_cleanup(&swapchain->state);
     wined3d_mutex_unlock();

@@ -3075,6 +3075,8 @@ struct wined3d_device
     struct wined3d_swapchain **swapchains;
     UINT swapchain_count;
     unsigned int max_frame_latency;
+    CRITICAL_SECTION frame_latency_lock;
+    CONDITION_VARIABLE frame_latency_cv;
 
     struct list             resources; /* a linked list to track resources created by the device */
     struct list             shaders;   /* a linked list to track shaders (pixel and vertex)      */
@@ -4121,8 +4123,22 @@ struct wined3d_swapchain
     RECT front_buffer_update;
     unsigned int swap_interval;
     unsigned int max_frame_latency;
+    /* For swapchains with WINED3D_SWAPCHAIN_FRAME_LATENCY_WAITABLE_OBJECT,
+     * we expose a semaphore, which is released when a frame is completed and
+     * the application is supposed to acquire before submitting. If the latency
+     * is raised, the semaphore is released, but lowering the latency does
+     * nothing.
+     *
+     * For swapchains without the flag, the latency can be raised and lowered,
+     * and this actually has an effect, including for cases where there are
+     * outstanding frames. It would be nice to use the semaphore in this case
+     * too, but these latency changes would require more work and less idiomatic
+     * code to deal with, so instead we just use an explicit count of
+     * outstanding frames, combined with a device-wide lock and condition
+     * variable. */
     HANDLE frame_latency_semaphore;
     unsigned int current_buffer_index;
+    unsigned int outstanding_frames;
 
     /* Performance tracking */
     LARGE_INTEGER last_present_time;
