@@ -1700,11 +1700,8 @@ static void test_InitializeSecurityContext(void)
     client.out_buf->pBuffers[1].cbBuffer = client.max_token;
     status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
                                         client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
-    todo_wine
     ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
-    todo_wine
     ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
-    if (status == SEC_I_CONTINUE_NEEDED)
     DeleteSecurityContext(&ctx);
 
     /* 0-sized token buffer */
@@ -1714,11 +1711,8 @@ static void test_InitializeSecurityContext(void)
     client.out_buf->pBuffers[1].cbBuffer = client.max_token;
     status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
                                         client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
-    todo_wine
     ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
-    todo_wine
     ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
-    if (status == SEC_I_CONTINUE_NEEDED)
     DeleteSecurityContext(&ctx);
 
     /* missing token buffer */
@@ -1726,11 +1720,8 @@ static void test_InitializeSecurityContext(void)
     client.out_buf->pBuffers[1].cbBuffer = client.max_token;
     status = InitializeSecurityContextA(&client.cred, NULL, NULL, ISC_REQ_CONNECTION, 0, SECURITY_NETWORK_DREP,
                                         client.in_buf, 0, &ctx, client.out_buf, &attr, NULL);
-    todo_wine
     ok(status == SEC_I_CONTINUE_NEEDED, "got %#lx\n", status);
-    todo_wine
     ok(client.out_buf->pBuffers[1].cbBuffer < client.max_token, "got %lu\n", client.out_buf->pBuffers[1].cbBuffer);
-    if (status == SEC_I_CONTINUE_NEEDED)
     DeleteSecurityContext(&ctx);
 
     client.in_buf->cBuffers = 2;

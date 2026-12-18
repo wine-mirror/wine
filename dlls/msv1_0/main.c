@@ -1276,6 +1276,9 @@ static NTSTATUS NTAPI ntlm_SpInitLsaModeContext( LSA_SEC_HANDLE cred_handle, LSA
     if (!(buf = malloc( NTLM_MAX_BUF * 3 + 64 ))) return SEC_E_INSUFFICIENT_MEMORY;
     if (!(bin = malloc( NTLM_MAX_BUF ))) goto done;
 
+    if (input && ((idx = get_buffer_index( input, SECBUFFER_TOKEN )) == -1 || !input->pBuffers[idx].cbBuffer))
+        input = NULL;
+
     if (!ctx_handle && !input)
     {
         char *argv[5];
