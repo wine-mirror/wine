@@ -36,25 +36,165 @@ DEFINE_GUID(IID_IXmlReaderInput, 0x0b3ccc9b, 0x9214, 0x428b, 0xa2, 0xae, 0xef, 0
 static const char xmldecl_full[] = "\xef\xbb\xbf<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
 static const char xmldecl_short[] = "<?xml version=\"1.0\"?><RegistrationInfo/>";
 
+struct stream_wrapper
+{
+    IStream IStream_iface;
+    LONG refcount;
+
+    IStream *stream;
+};
+
+static struct stream_wrapper *impl_from_IStream(IStream *iface)
+{
+    return CONTAINING_RECORD(iface, struct stream_wrapper, IStream_iface);
+}
+
+static HRESULT WINAPI stream_wrapper_QueryInterface(IStream *iface, REFIID riid, void **obj)
+{
+    if (IsEqualIID(&IID_IUnknown, riid) ||
+        IsEqualIID(&IID_ISequentialStream, riid) ||
+        IsEqualIID(&IID_IStream, riid))
+    {
+        *obj = iface;
+        IStream_AddRef(iface);
+        return S_OK;
+    }
+
+    *obj = NULL;
+    return E_NOINTERFACE;
+}
+
+static ULONG WINAPI stream_wrapper_AddRef(IStream *iface)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return InterlockedIncrement(&stream->refcount);
+}
+
+static ULONG WINAPI stream_wrapper_Release(IStream *iface)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    ULONG refcount = InterlockedDecrement(&stream->refcount);
+
+    if (!refcount)
+    {
+        if (stream->stream)
+            IStream_Release(stream->stream);
+        free(stream);
+    }
+
+    return refcount;
+}
+
+static HRESULT WINAPI stream_wrapper_Read(IStream *iface, void *pv, ULONG cb, ULONG *read_len)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Read(stream->stream, pv, cb, read_len);
+}
+
+static HRESULT WINAPI stream_wrapper_Write(IStream *iface, const void *pv, ULONG cb, ULONG *written)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Write(stream->stream, pv, cb, written);
+}
+
+static HRESULT WINAPI stream_wrapper_Seek(IStream *iface, LARGE_INTEGER move, DWORD origin, ULARGE_INTEGER *pos)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Seek(stream->stream, move, origin, pos);
+}
+
+static HRESULT WINAPI stream_wrapper_SetSize(IStream *iface, ULARGE_INTEGER size)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_SetSize(stream->stream, size);
+}
+
+static HRESULT WINAPI stream_wrapper_CopyTo(IStream *iface, IStream *dest, ULARGE_INTEGER cb,
+        ULARGE_INTEGER *read_len, ULARGE_INTEGER *written)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_CopyTo(stream->stream, dest, cb, read_len, written);
+}
+
+static HRESULT WINAPI stream_wrapper_Commit(IStream *iface, DWORD flags)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Commit(stream->stream, flags);
+}
+
+static HRESULT WINAPI stream_wrapper_Revert(IStream *iface)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Revert(stream->stream);
+}
+
+static HRESULT WINAPI stream_wrapper_LockRegion(IStream *iface, ULARGE_INTEGER offset,
+        ULARGE_INTEGER len, DWORD lock_type)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_LockRegion(stream->stream, offset, len, lock_type);
+}
+
+static HRESULT WINAPI stream_wrapper_UnlockRegion(IStream *iface, ULARGE_INTEGER offset,
+        ULARGE_INTEGER len, DWORD lock_type)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_UnlockRegion(stream->stream, offset, len, lock_type);
+}
+
+static HRESULT WINAPI stream_wrapper_Stat(IStream *iface, STATSTG *pstatstg, DWORD flags)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Stat(stream->stream, pstatstg, flags);
+}
+
+static HRESULT WINAPI stream_wrapper_Clone(IStream *iface, IStream **ppstm)
+{
+    struct stream_wrapper *stream = impl_from_IStream(iface);
+    return IStream_Clone(stream->stream, ppstm);
+}
+
+static const IStreamVtbl stream_wrapper_vtbl =
+{
+    stream_wrapper_QueryInterface,
+    stream_wrapper_AddRef,
+    stream_wrapper_Release,
+    stream_wrapper_Read,
+    stream_wrapper_Write,
+    stream_wrapper_Seek,
+    stream_wrapper_SetSize,
+    stream_wrapper_CopyTo,
+    stream_wrapper_Commit,
+    stream_wrapper_Revert,
+    stream_wrapper_LockRegion,
+    stream_wrapper_UnlockRegion,
+    stream_wrapper_Stat,
+    stream_wrapper_Clone,
+};
+
 static IStream *create_stream_on_data(const void *data, unsigned int size)
 {
-    IStream *stream = NULL;
+    struct stream_wrapper *obj;
     HGLOBAL hglobal;
     void *ptr;
     HRESULT hr;
+
+    obj = calloc(1, sizeof(*obj));
+    obj->IStream_iface.lpVtbl = &stream_wrapper_vtbl;
+    obj->refcount = 1;
 
     hglobal = GlobalAlloc(GHND, size);
     ptr = GlobalLock(hglobal);
 
     memcpy(ptr, data, size);
 
-    hr = CreateStreamOnHGlobal(hglobal, TRUE, &stream);
+    hr = CreateStreamOnHGlobal(hglobal, TRUE, &obj->stream);
     ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
-    ok(stream != NULL, "Expected non-NULL stream\n");
+    ok(!!obj->stream, "Expected non-NULL stream\n");
 
     GlobalUnlock(hglobal);
 
-    return stream;
+    return &obj->IStream_iface;
 }
 
 static void test_reader_pos(IXmlReader *reader, UINT line, UINT pos, UINT line_broken,
