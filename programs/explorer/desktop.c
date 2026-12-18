@@ -630,7 +630,7 @@ static void wait_named_mutex( const WCHAR *name )
 /**************************************************************************
  *		wait_clipboard_mutex
  *
- * Make sure that there's only one clipboard thread per window station.
+ * Make sure that there's only one clipboard thread per desktop.
  */
 static BOOL wait_clipboard_mutex(void)
 {
@@ -638,11 +638,11 @@ static BOOL wait_clipboard_mutex(void)
     WCHAR buffer[MAX_PATH + ARRAY_SIZE( prefix )];
 
     memcpy( buffer, prefix, sizeof(prefix) );
-    if (!GetUserObjectInformationW( GetProcessWindowStation(), UOI_NAME,
+    if (!GetUserObjectInformationW( GetThreadDesktop( GetCurrentThreadId() ), UOI_NAME,
                                     buffer + ARRAY_SIZE( prefix ) - 1,
                                     sizeof(buffer) - sizeof(prefix), NULL ))
     {
-        ERR( "failed to get winstation name\n" );
+        ERR( "failed to get desktop name\n" );
         return FALSE;
     }
     wait_named_mutex( buffer );
