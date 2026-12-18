@@ -2475,6 +2475,57 @@ static int server_receive_request(int c, char *buffer, size_t buffer_size)
     return r;
 }
 
+static void server_test_websocket_ping(int c)
+{
+    static const unsigned char frames[] =
+    {
+        0x89, 0x04, 'p', 'i', 'n', 'g',
+        0x81, 0x02, 'o', 'k'
+    };
+    unsigned char pong[131];
+    DWORD timeout = 3000;
+    int ret, count, len, i;
+
+    setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, (char *)&timeout, sizeof(timeout));
+
+    ret = send(c, (const char *)frames, sizeof(frames), 0);
+    ok(ret == sizeof(frames), "got %d\n", ret);
+
+    count = 0;
+    while (count < 2)
+    {
+        ret = recv(c, (char *)pong + count, 2 - count, 0);
+        if (ret <= 0) break;
+        count += ret;
+    }
+    ok(count == 2, "got %d header bytes\n", count);
+    if (count != 2) goto done;
+
+    ok(pong[0] == 0x8a, "got opcode %#x\n", pong[0]);
+    ok(pong[1] & 0x80, "pong is not masked\n");
+
+    len = pong[1] & 0x7f;
+    ok(len == 4, "got pong payload length %d\n", len);
+    if (len != 4 || !(pong[1] & 0x80)) goto done;
+
+    while (count < 10)
+    {
+        ret = recv(c, (char *)pong + count, 10 - count, 0);
+        if (ret <= 0) break;
+        count += ret;
+    }
+    ok(count == 10, "got %d pong bytes\n", count);
+    if (count != 10) goto done;
+
+    for (i = 0; i < len; ++i)
+        pong[6 + i] ^= pong[2 + i];
+
+    ok(!memcmp(pong + 6, "ping", 4), "unexpected pong payload\n");
+
+done:
+    shutdown(c, SD_SEND);
+}
+
 static DWORD CALLBACK server_thread(LPVOID param)
 {
     struct server_info *si = param;
@@ -2654,7 +2705,9 @@ static DWORD CALLBACK server_thread(LPVOID param)
                 strcat(headers, "\r\n\r\n");
 
                 send(c, headers, strlen(headers), 0);
-                send(c, "data", 4, 0);
+                if (strstr(buffer, "GET /websocket-ping "))
+                    server_test_websocket_ping(c);
+                else send(c, "data", 4, 0);
                 continue;
             }
             else send(c, notokmsg, sizeof(notokmsg) - 1, 0);
@@ -3515,6 +3568,183 @@ cleanup:
     WinHttpCloseHandle(req);
     WinHttpCloseHandle(con);
     WinHttpCloseHandle(ses);
+}
+
+struct websocket_ping_context
+{
+    HANDLE event, closed;
+    DWORD status;
+    WINHTTP_WEB_SOCKET_STATUS result;
+    char buf[16];
+};
+
+static void CALLBACK websocket_ping_callback(HINTERNET handle, DWORD_PTR context,
+                                             DWORD status, void *info, DWORD size)
+{
+    struct websocket_ping_context *ctx = (void *)context;
+
+    if (!ctx) return;
+
+    switch (status)
+    {
+    case WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING:
+        SetEvent(ctx->closed);
+        break;
+
+    case WINHTTP_CALLBACK_STATUS_READ_COMPLETE:
+        ok(size == sizeof(ctx->result), "got size %lu\n", size);
+        if (size == sizeof(ctx->result))
+            memcpy(&ctx->result, info, size);
+        /* fall through */
+    case WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE:
+    case WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE:
+    case WINHTTP_CALLBACK_STATUS_REQUEST_ERROR:
+        ctx->status = status;
+        SetEvent(ctx->event);
+        break;
+    }
+}
+
+static BOOL wait_websocket_ping(struct websocket_ping_context *ctx, DWORD expected)
+{
+    DWORD ret = WaitForSingleObject(ctx->event, 10000);
+
+    ok(ret == WAIT_OBJECT_0, "got wait result %#lx\n", ret);
+    if (ret != WAIT_OBJECT_0) return FALSE;
+
+    ok(ctx->status == expected, "got status %#lx, expected %#lx\n",
+       ctx->status, expected);
+    return ctx->status == expected;
+}
+
+static void test_websocket_ping(int port, BOOL async)
+{
+    HINTERNET session, connection = NULL, request = NULL, socket = NULL;
+    BOOL ret, request_context = FALSE, cleanup = TRUE;
+    WINHTTP_WEB_SOCKET_BUFFER_TYPE type;
+    struct websocket_ping_context *ctx;
+    DWORD error, count, wait;
+    DWORD_PTR context;
+
+    if (!pWinHttpWebSocketCompleteUpgrade)
+    {
+        win_skip("WebSocket API not supported\n");
+        return;
+    }
+
+    ctx = calloc(1, sizeof(*ctx));
+    if (!ctx) return;
+
+    ctx->event = CreateEventW(NULL, FALSE, FALSE, NULL);
+    ctx->closed = CreateEventW(NULL, FALSE, FALSE, NULL);
+    context = (DWORD_PTR)ctx;
+
+    session = WinHttpOpen(L"winetest", WINHTTP_ACCESS_TYPE_NO_PROXY,
+                          NULL, NULL, async ? WINHTTP_FLAG_ASYNC : 0);
+    ok(session != NULL, "got %lu\n", GetLastError());
+    if (!session) goto done;
+
+    connection = WinHttpConnect(session, L"127.0.0.1", port, 0);
+    ok(connection != NULL, "got %lu\n", GetLastError());
+    if (!connection) goto done;
+
+    request = WinHttpOpenRequest(connection, L"GET", L"/websocket-ping", NULL, NULL, NULL, 0);
+    ok(request != NULL, "got %lu\n", GetLastError());
+    if (!request) goto done;
+
+    if (async)
+    {
+        if (WinHttpSetStatusCallback(request, websocket_ping_callback,
+                WINHTTP_CALLBACK_FLAG_ALL_COMPLETIONS | WINHTTP_CALLBACK_FLAG_HANDLES,
+                0) == WINHTTP_INVALID_STATUS_CALLBACK)
+        {
+            ok(0, "failed to set callback %lu\n", GetLastError());
+            goto done;
+        }
+
+        ret = WinHttpSetOption(request, WINHTTP_OPTION_CONTEXT_VALUE, &context, sizeof(context));
+        ok(ret, "got %lu\n", GetLastError());
+        if (!ret) goto done;
+        request_context = TRUE;
+    }
+
+    ret = WinHttpSetOption(request, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, NULL, 0);
+    ok(ret, "got %lu\n", GetLastError());
+    if (!ret) goto done;
+
+    ret = WinHttpSendRequest(request, NULL, 0, NULL, 0, 0, async ? context : 0);
+    ok(ret, "got %lu\n", GetLastError());
+    if (!ret) goto done;
+
+    if (async && !wait_websocket_ping(ctx, WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE))
+        goto done;
+
+    ret = WinHttpReceiveResponse(request, NULL);
+    ok(ret, "got %lu\n", GetLastError());
+    if (!ret) goto done;
+
+    if (async && !wait_websocket_ping(ctx, WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE))
+        goto done;
+
+    socket = pWinHttpWebSocketCompleteUpgrade(request, async ? context : 0);
+    ok(socket != NULL, "got %lu\n", GetLastError());
+    if (!socket) goto done;
+
+    count = 0xdeadbeef;
+    type = 0xdeadbeef;
+    error = pWinHttpWebSocketReceive(socket, ctx->buf, sizeof(ctx->buf), &count, &type);
+    ok(!error, "got %lu\n", error);
+    if (error) goto done;
+
+    if (async)
+    {
+        if (!wait_websocket_ping(ctx, WINHTTP_CALLBACK_STATUS_READ_COMPLETE))
+            goto done;
+
+        ok(count == 0xdeadbeef, "got %lu\n", count);
+        ok(type == 0xdeadbeef, "got %u\n", type);
+
+        count = ctx->result.dwBytesTransferred;
+        type = ctx->result.eBufferType;
+    }
+
+    ok(count == 2, "got %lu bytes\n", count);
+    ok(type == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE, "got type %u\n", type);
+    if (count == 2)
+        ok(!memcmp(ctx->buf, "ok", 2), "unexpected message payload\n");
+
+done:
+    if (socket)
+    {
+        WinHttpCloseHandle(socket);
+        if (async)
+        {
+            wait = WaitForSingleObject(ctx->closed, 10000);
+            ok(wait == WAIT_OBJECT_0, "got wait result %#lx\n", wait);
+            if (wait != WAIT_OBJECT_0) cleanup = FALSE;
+        }
+    }
+
+    if (request)
+    {
+        WinHttpCloseHandle(request);
+        if (request_context)
+        {
+            wait = WaitForSingleObject(ctx->closed, 10000);
+            ok(wait == WAIT_OBJECT_0, "got wait result %#lx\n", wait);
+            if (wait != WAIT_OBJECT_0) cleanup = FALSE;
+        }
+    }
+
+    if (connection) WinHttpCloseHandle(connection);
+    if (session) WinHttpCloseHandle(session);
+
+    if (cleanup)
+    {
+        CloseHandle(ctx->event);
+        CloseHandle(ctx->closed);
+        free(ctx);
+    }
 }
 
 static void test_websocket(int port)
@@ -6678,6 +6908,12 @@ START_TEST (winhttp)
     test_cookies(si.port);
     test_request_path_escapes(si.port);
     test_passport_auth(si.port);
+    winetest_push_context("sync");
+    test_websocket_ping(si.port, FALSE);
+    winetest_pop_context();
+    winetest_push_context("async");
+    test_websocket_ping(si.port, TRUE);
+    winetest_pop_context();
     test_websocket(si.port);
     test_redirect(si.port, L"/redirect-temp", L"temporary");
     test_redirect(si.port, L"/redirect-perm", L"permanent");

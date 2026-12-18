@@ -647,29 +647,33 @@ static void task_socket_send_pong( void *ctx, BOOL abort )
 
     TRACE("running %p\n", ctx);
 
-    if (s->complete_async) complete_send_frame( socket, &s->ovr, NULL );
-    else send_frame( socket, SOCKET_OPCODE_PONG, 0, NULL, 0, TRUE, NULL );
+    if (s->complete_async) complete_send_frame( socket, &s->ovr, s->buf );
+    else send_frame( socket, SOCKET_OPCODE_PONG, 0, s->buf, s->len, TRUE, NULL );
 
     send_io_complete( socket );
 }
 
-static DWORD socket_send_pong( struct socket *socket )
+static DWORD socket_send_pong( struct socket *socket, const char *payload, DWORD len )
 {
     BOOL async_send, complete_async = FALSE;
     struct socket_send *s;
     DWORD ret = 0;
 
     if (!(socket->hdr.flags & WINHTTP_FLAG_ASYNC))
-        return send_frame( socket, SOCKET_OPCODE_PONG, 0, NULL, 0, TRUE, NULL );
+        return send_frame( socket, SOCKET_OPCODE_PONG, 0, payload, len, TRUE, NULL );
 
-    if (!(s = malloc( sizeof(*s) ))) return ERROR_OUTOFMEMORY;
+    if (!(s = malloc( sizeof(*s) + len ))) return ERROR_OUTOFMEMORY;
+
+    s->buf = (char *)(s + 1);
+    s->len = len;
+    if (len) memcpy( s + 1, payload, len );
 
     AcquireSRWLockExclusive( &socket->send_lock );
     async_send = InterlockedIncrement( &socket->pending_sends ) > 1;
     if (!async_send)
     {
         memset( &s->ovr, 0, sizeof(s->ovr) );
-        if ((ret = send_frame( socket, SOCKET_OPCODE_PONG, 0, NULL, 0, TRUE, &s->ovr )) == WSA_IO_PENDING)
+        if ((ret = send_frame( socket, SOCKET_OPCODE_PONG, 0, s->buf, s->len, TRUE, &s->ovr )) == WSA_IO_PENDING)
         {
             async_send = TRUE;
             complete_async = TRUE;
@@ -735,7 +739,20 @@ static DWORD handle_control_frame( struct socket *socket )
     switch (socket->opcode)
     {
     case SOCKET_OPCODE_PING:
-        return socket_send_pong( socket );
+    {
+        char payload[125];
+        DWORD count, len = socket->read_size;
+
+        if (len > sizeof(payload))
+            return ERROR_WINHTTP_INVALID_SERVER_RESPONSE;
+
+        ret = receive_bytes( socket, payload, len, &count, TRUE );
+        if (ret) return ret;
+
+        socket->read_size = 0;
+
+        return socket_send_pong( socket, payload, len );
+    }
 
     case SOCKET_OPCODE_PONG:
         return socket_drain( socket );
@@ -828,7 +845,7 @@ static DWORD socket_receive( struct socket *socket, void *buf, DWORD len, DWORD 
                 if (!(socket->opcode & CONTROL_BIT) || (ret = handle_control_frame( socket ))
                     || socket->opcode == SOCKET_OPCODE_CLOSE) break;
             }
-            else if (ret == WSAETIMEDOUT) ret = socket_send_pong( socket );
+            else if (ret == WSAETIMEDOUT) ret = socket_send_pong( socket, NULL, 0 );
             if (ret) break;
         }
     }
