@@ -421,7 +421,7 @@ HRESULT WINAPI GetRequestedRuntimeInfo(LPCWSTR pExe, LPCWSTR pwszVersion, LPCWST
 
         if (SUCCEEDED(ret))
         {
-            if(pwszVersion)
+            if(pwszVersion && pVersion)
                 pVersion[0] = pwszVersion[0];
 
             *dwDirectoryLength = dwDirectory;
