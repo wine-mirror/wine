@@ -2227,7 +2227,8 @@ void init_keyboard_layouts( Display *display )
         TRACE( "Found group %u with name %s -> layout %s:%s, lang %04x, klid %08x\n", i, debugstr_a(names[i]),
                debugstr_a(layout), debugstr_a(variant), lang, klid );
 
-        snprintf( buffer, ARRAY_SIZE(buffer), "%s:%s", layout, variant );
+        if (!variant) snprintf( buffer, ARRAY_SIZE(buffer), "%s", layout );
+        else snprintf( buffer, ARRAY_SIZE(buffer), "%s:%s", layout, variant );
         create_layout_from_xkb( i, buffer, lang, klid );
 
         if (names[i]) XFree( names[i] );
