@@ -913,6 +913,57 @@ static void test_readerinput(void)
     IUnknown_Release(reader_input);
 
     IUnknown_Release(input);
+
+    /* Use reader input, from encoding name. */
+    stream = create_stream_on_data("<a></a>", 7);
+    hr = CreateXmlReaderInputWithEncodingName((IUnknown *)stream, NULL, L"UTF-8", FALSE, NULL, &reader_input);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+
+    hr = CreateXmlReader(&IID_IXmlReader, (void **)&reader, NULL);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+
+    hr = IXmlReader_SetInput(reader, reader_input);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    hr = IXmlReader_Read(reader, &nodetype);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    ok(nodetype == XmlNodeType_Element, "Unexpected node type %d.\n", nodetype);
+
+    IXmlReader_Release(reader);
+    IUnknown_Release(reader_input);
+    IStream_Release(stream);
+
+    /* Use reader input, from encoding codepage.  */
+    stream = create_stream_on_data("<a></a>", 7);
+    hr = CreateXmlReaderInputWithEncodingCodePage((IUnknown *)stream, NULL, 65001, FALSE, NULL, &reader_input);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+
+    hr = CreateXmlReader(&IID_IXmlReader, (void **)&reader, NULL);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+
+    hr = IXmlReader_SetInput(reader, reader_input);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    hr = IXmlReader_Read(reader, &nodetype);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    ok(nodetype == XmlNodeType_Element, "Unexpected node type %d.\n", nodetype);
+
+    IXmlReader_Release(reader);
+    IUnknown_Release(reader_input);
+    IStream_Release(stream);
+
+    /* Use stream directly. */
+    stream = create_stream_on_data("<a></a>", 7);
+
+    hr = CreateXmlReader(&IID_IXmlReader, (void **)&reader, NULL);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+
+    hr = IXmlReader_SetInput(reader, (IUnknown *)stream);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    hr = IXmlReader_Read(reader, &nodetype);
+    ok(hr == S_OK, "Unexpected hr %#lx.\n", hr);
+    ok(nodetype == XmlNodeType_Element, "Unexpected node type %d.\n", nodetype);
+
+    IXmlReader_Release(reader);
+    IStream_Release(stream);
 }
 
 static void test_reader_state(void)
