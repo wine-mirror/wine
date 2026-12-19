@@ -509,6 +509,21 @@ static bool domnode_is_valid_child_type(const struct domnode *node, struct domno
     }
 }
 
+static bool domnode_is_child_or_self(const struct domnode *node, const struct domnode *child)
+{
+    if (node == child)
+        return true;
+
+    while (child)
+    {
+        if (child->parent == node)
+            return true;
+        child = child->parent;
+    }
+
+    return false;
+}
+
 /* Link to a new owner, transferring outstanding references. */
 static void domnode_set_owner(struct domnode *node, struct domnode *owner)
 {
@@ -608,7 +623,7 @@ static void domnode_insert_domnode(struct domnode *node, struct domnode *child, 
 HRESULT node_insert_before(struct domnode *node, IXMLDOMNode *new_child, const VARIANT *ref_child,
         IXMLDOMNode **ret)
 {
-    struct domnode *child_node, *ref_node = NULL;
+    struct domnode *child_node, *ref_node = NULL, *n;
 
     if (!new_child)
         return E_INVALIDARG;
@@ -650,6 +665,26 @@ HRESULT node_insert_before(struct domnode *node, IXMLDOMNode *new_child, const V
         return E_FAIL;
     }
 
+    /* Check for an attempt to create a cycle in a tree by checking that child node
+       is not at any level a parent of this node. */
+    if (domnode_is_child_or_self(child_node, node))
+    {
+        WARN("Attempt to create a cycle.\n");
+        return E_FAIL;
+    }
+
+    if (child_node->type == NODE_DOCUMENT_FRAGMENT)
+    {
+        LIST_FOR_EACH_ENTRY(n, &child_node->children, struct domnode, entry)
+        {
+            if (domnode_is_child_or_self(n, node))
+            {
+                WARN("Attempt to create a cycle with fragment node.\n");
+                return E_FAIL;
+            }
+        }
+    }
+
     domnode_insert_domnode(node, child_node, ref_node);
 
     if (ret)
@@ -664,7 +699,7 @@ HRESULT node_insert_before(struct domnode *node, IXMLDOMNode *new_child, const V
 HRESULT node_replace_child(struct domnode *node, IXMLDOMNode *newChild, IXMLDOMNode *oldChild,
         IXMLDOMNode **ret)
 {
-    struct domnode *old_child, *new_child, *curr;
+    struct domnode *old_child, *new_child;
     VARIANT ref;
     HRESULT hr;
 
@@ -684,17 +719,6 @@ HRESULT node_replace_child(struct domnode *node, IXMLDOMNode *newChild, IXMLDOMN
     {
         WARN("Node %p is not a child of %p.\n", old_child, node);
         return E_INVALIDARG;
-    }
-
-    curr = node;
-    while (curr)
-    {
-        if (curr == new_child)
-        {
-            WARN("Attempt to create a cycle.\n");
-            return E_FAIL;
-        }
-        curr = curr->parent;
     }
 
     V_VT(&ref) = VT_DISPATCH;
