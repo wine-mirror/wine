@@ -51,8 +51,7 @@ static struct stream_wrapper *impl_from_IStream(IStream *iface)
 
 static HRESULT WINAPI stream_wrapper_QueryInterface(IStream *iface, REFIID riid, void **obj)
 {
-    if (IsEqualIID(&IID_IUnknown, riid) ||
-        IsEqualIID(&IID_ISequentialStream, riid) ||
+    if (IsEqualIID(&IID_ISequentialStream, riid) ||
         IsEqualIID(&IID_IStream, riid))
     {
         *obj = iface;

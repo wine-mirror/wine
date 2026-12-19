@@ -3697,7 +3697,8 @@ static HRESULT create_reader_input(IUnknown *stream, IMalloc *imalloc, xml_encod
         if (imalloc) IMalloc_Release(imalloc);
         return hr;
     }
-    IUnknown_QueryInterface(stream, &IID_IUnknown, (void**)&readerinput->input);
+    readerinput->input = stream;
+    IUnknown_AddRef(readerinput->input);
 
     *ppInput = &readerinput->IXmlReaderInput_iface;
 
