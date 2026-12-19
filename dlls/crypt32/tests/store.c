@@ -3517,6 +3517,8 @@ static void test_PFXImportCertStore(void)
     size = sizeof(buf);
     ret = CertGetCertificateContextProperty( cert, CERT_KEY_PROV_INFO_PROP_ID, buf, &size );
     ok(ret, "got %lu\n", GetLastError());
+    if (ret)
+        ok( keyprov->dwKeySpec == AT_KEYEXCHANGE, "got key spec %lu\n", keyprov->dwKeySpec );
     CertFreeCertificateContext( cert );
     CertCloseStore( store, 0 );
 
