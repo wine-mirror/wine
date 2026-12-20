@@ -3953,7 +3953,7 @@ static void test_custom_lockbytes(void)
     hr = StgOpenStorageOnILockBytes(&lockbytes->ILockBytes_iface, NULL, STGM_READ | STGM_SHARE_EXCLUSIVE, NULL, 0, &stg);
     ok(FAILED(hr), "Unexpected hr %#lx.\n", hr);
     ok(!stg, "Unexpected storage %p.\n", stg);
-    todo_wine ok(!lockbytes->flush_called, "Unexpected Flush call count %lu.\n", lockbytes->flush_called);
+    ok(!lockbytes->flush_called, "Unexpected Flush call count %lu.\n", lockbytes->flush_called);
     if (stg)
         IStorage_Release(stg);
     DeleteTestLockBytes(lockbytes);

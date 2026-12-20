@@ -371,6 +371,7 @@ void StorageBaseImpl_RemoveStream(StorageBaseImpl * stg, StgStreamImpl * strm);
 struct StorageImpl
 {
   struct StorageBaseImpl base;
+  BOOL initialized;
 
   /*
    * File header

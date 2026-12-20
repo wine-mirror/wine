@@ -5215,7 +5215,8 @@ static void StorageImpl_Destroy(StorageBaseImpl* iface)
   int i;
   TRACE("(%p)\n", This);
 
-  StorageImpl_Flush(iface);
+  if (This->initialized)
+    StorageImpl_Flush(iface);
 
   StorageImpl_Invalidate(iface);
 
@@ -5371,6 +5372,7 @@ static HRESULT StorageImpl_Construct(
   }
   else
   {
+    This->initialized = TRUE;
     StorageImpl_Flush(&This->base);
     *result = This;
   }
