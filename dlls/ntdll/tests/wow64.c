@@ -3564,7 +3564,6 @@ static void test_emulation_dispatch(void)
     CloseHandle( thread );
     VirtualFree( code, 0, MEM_RELEASE );
 
-    todo_wine
     ok( emulation_dispatch_result.sp == ctx.Rsp - sizeof(ARM64_NT_CONTEXT) - 16,
         "unexpected sp %I64x, expected %I64x\n", emulation_dispatch_result.sp,
         ctx.Rsp - sizeof(ARM64_NT_CONTEXT) - 16 );

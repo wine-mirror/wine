@@ -379,7 +379,7 @@ static void restore_context( struct thread_data *data, const CONTEXT *context, u
 
     if (is_emulated_code( context->Pc ))
     {
-        CONTEXT *user_context = (CONTEXT *)((context->Sp - sizeof(CONTEXT)) & ~15);
+        CONTEXT *user_context = (CONTEXT *)((context->Sp - sizeof(CONTEXT) - 16) & ~15);
 
         data->teb->ChpeV2CpuAreaInfo->InSimulation = 1;
         *user_context = *context;
@@ -1620,7 +1620,7 @@ static void usr2_handler( int signal, siginfo_t *siginfo, void *_sigcontext )
 
     if (is_emulated_code( frame->pc ))
     {
-        CONTEXT *user_context = (CONTEXT *)((frame->sp - sizeof(CONTEXT)) & ~15);
+        CONTEXT *user_context = (CONTEXT *)((frame->sp - sizeof(CONTEXT) - 16) & ~15);
 
         data->teb->ChpeV2CpuAreaInfo->InSimulation = 1;
         user_context->ContextFlags = CONTEXT_FULL;
