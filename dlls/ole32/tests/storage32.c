@@ -63,6 +63,7 @@ typedef struct TestLockBytes {
     HRESULT lock_hr;
     ULONG locks_supported;
     ULONG lock_called;
+    ULONG flush_called;
 } TestLockBytes;
 
 static inline TestLockBytes *impl_from_ILockBytes(ILockBytes *iface)
@@ -152,6 +153,8 @@ static HRESULT WINAPI TestLockBytes_WriteAt(ILockBytes *iface,
 
 static HRESULT WINAPI TestLockBytes_Flush(ILockBytes *iface)
 {
+    TestLockBytes *This = impl_from_ILockBytes(iface);
+    This->flush_called++;
     return S_OK;
 }
 
@@ -3837,6 +3840,7 @@ static void test_custom_lockbytes(void)
     IStorage* stg;
     IStream* stm;
     BYTE invalid_data[] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A };
+    BYTE invalid_header[512] = {0x50, 0x4b, 0x03, 0x04};
     ULARGE_INTEGER offset = {0};
 
     CreateTestLockBytes(&lockbytes);
@@ -3937,6 +3941,19 @@ static void test_custom_lockbytes(void)
     hr = StgOpenStorageOnILockBytes(&lockbytes->ILockBytes_iface, NULL, STGM_READWRITE | STGM_SHARE_DENY_WRITE | STGM_TRANSACTED, NULL, 0, &stg);
     ok(hr == STG_E_FILEALREADYEXISTS, "StgOpenStorageOnILockBytes on invalid lockbytes with different mode failed: %lx\n", hr);
 
+    if (stg)
+        IStorage_Release(stg);
+    DeleteTestLockBytes(lockbytes);
+
+    CreateTestLockBytes(&lockbytes);
+    hr = ILockBytes_WriteAt(&lockbytes->ILockBytes_iface, offset, invalid_header, sizeof(invalid_header), NULL);
+    ok(hr == S_OK, "ILockBytes_WriteAt failed: %lx\n", hr);
+
+    stg = NULL;
+    hr = StgOpenStorageOnILockBytes(&lockbytes->ILockBytes_iface, NULL, STGM_READ | STGM_SHARE_EXCLUSIVE, NULL, 0, &stg);
+    ok(FAILED(hr), "Unexpected hr %#lx.\n", hr);
+    ok(!stg, "Unexpected storage %p.\n", stg);
+    todo_wine ok(!lockbytes->flush_called, "Unexpected Flush call count %lu.\n", lockbytes->flush_called);
     if (stg)
         IStorage_Release(stg);
     DeleteTestLockBytes(lockbytes);
