@@ -3501,6 +3501,78 @@ static void test_suspend_doorbell(void)
     CloseHandle( thread );
 }
 
+static struct
+{
+    ULONG64 sp;
+    ULONG   flags;
+} emulation_dispatch_result;
+
+static void WINAPI emulation_dispatch_hook( ARM64_NT_CONTEXT *context )
+{
+    emulation_dispatch_result.sp = (ULONG_PTR)context;
+    emulation_dispatch_result.flags = context->ContextFlags;
+    NtTerminateThread( GetCurrentThread(), 0 );
+}
+
+static DWORD CALLBACK emulation_dispatch_thread( void *arg )
+{
+    return 0;
+}
+
+static void test_emulation_dispatch(void)
+{
+    static const DWORD stub_code[] =
+    {
+        0x910003e0,  /* mov x0, sp */
+        0x58000068,  /* ldr x8, 1f */
+        0xd61f0100,  /* br x8 */
+        0xd4200020,  /* brk #1 */
+        0, 0         /* 1: .quad emulation_dispatch_hook */
+    };
+    DWORD old_prot, ret;
+    HANDLE thread;
+    CONTEXT ctx;
+    NTSTATUS status;
+    char *code;
+    void *ptr;
+
+    code = VirtualAlloc( NULL, 0x1000, MEM_COMMIT, PAGE_READWRITE );
+    memcpy( code, stub_code, sizeof(stub_code) );
+    *(void **)(code + sizeof(stub_code) - sizeof(void *)) = emulation_dispatch_hook;
+    VirtualProtect( code, 0x1000, PAGE_EXECUTE_READ, &old_prot );
+    *(void **)&hook_code[2] = code;
+
+    thread = CreateThread( NULL, 0, emulation_dispatch_thread, NULL, CREATE_SUSPENDED, NULL );
+    ok( thread != NULL, "CreateThread failed: %lu\n", GetLastError() );
+
+    ctx.ContextFlags = CONTEXT_CONTROL;
+    status = NtGetContextThread( thread, &ctx );
+    ok( !status, "NtGetContextThread failed: %#lx\n", status );
+
+    ctx.Rip = (ULONG_PTR)code + 0x100; /* x64 code pointer */
+    status = NtSetContextThread( thread, &ctx );
+    ok( !status, "NtSetContextThread failed: %#lx\n", status );
+
+    ptr = hook_notification_function( GetModuleHandleW( L"ntdll.dll" ), NULL, "KiUserEmulationDispatcher" );
+
+    status = NtResumeThread( thread, NULL );
+    ok( !status, "NtResumeThread failed: %#lx\n", status );
+    ret = WaitForSingleObject( thread, 10000 );
+    ok( !ret, "wait failed %lx\n", ret );
+
+    WriteProcessMemory( GetCurrentProcess(), ptr, old_code, sizeof(old_code), NULL );
+    CloseHandle( thread );
+    VirtualFree( code, 0, MEM_RELEASE );
+
+    todo_wine
+    ok( emulation_dispatch_result.sp == ctx.Rsp - sizeof(ARM64_NT_CONTEXT) - 16,
+        "unexpected sp %I64x, expected %I64x\n", emulation_dispatch_result.sp,
+        ctx.Rsp - sizeof(ARM64_NT_CONTEXT) - 16 );
+    todo_wine
+    ok( emulation_dispatch_result.flags == (CONTEXT_ARM64_FULL | CONTEXT_ARM64_DEBUG_REGISTERS),
+        "flags = %#lx\n", emulation_dispatch_result.flags );
+}
+
 #endif /* __arm64ec__ */
 
 static void test_arm64ec(void)
@@ -3553,6 +3625,7 @@ START_TEST(wow64)
 #endif
 #ifdef __arm64ec__
     test_suspend_doorbell();
+    test_emulation_dispatch();
 #endif
     test_memory_notifications();
     test_cpu_area();
