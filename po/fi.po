@@ -3737,7 +3737,7 @@ msgstr "Käytä Web Proxy Auto-Discovery (WPAD) -protokollaa"
 
 #: dlls/inetcpl.cpl/inetcpl.rc:127
 msgid "Use Proxy Auto-Config (PAC) script"
-msgstr "Käytä Proxy Auto-Config (PAC) -skriptiä"
+msgstr "Käytä Proxy Auto-Config (PAC) -komentosarjaa"
 
 #: dlls/inetcpl.cpl/inetcpl.rc:128 dlls/inetcpl.cpl/inetcpl.rc:132
 msgid "Address:"
@@ -3801,11 +3801,11 @@ msgstr "Indeo Video Interactive versio 5 -videokoodekki"
 
 #: dlls/iyuv_32/iyuv_32.rc:28
 msgid "IYUV codec"
-msgstr ""
+msgstr "IYUV-koodekki"
 
 #: dlls/iyuv_32/iyuv_32.rc:29
 msgid "Intel Indeo IYUV codec"
-msgstr ""
+msgstr "Intel Indeo IYUV -koodekki"
 
 #: dlls/joy.cpl/joy.rc:37
 msgid "Joysticks"
@@ -5016,125 +5016,106 @@ msgid "Invalid oplock message received.\n"
 msgstr "Vastaanotettiin virheellinen opportunistista lukkoa koskeva viesti.\n"
 
 #: dlls/kernelbase/winerror.mc:970
-#, fuzzy
-#| msgid "Disk is corrupt.\n"
 msgid "Disk is too fragmented.\n"
-msgstr "Levy vioittunut.\n"
+msgstr "Levy on liian pirstaloitunut.\n"
 
 #: dlls/kernelbase/winerror.mc:975
 msgid "File cannot be opened because it is in the process of being deleted.\n"
-msgstr ""
+msgstr "Tiedostoa ei voida avata, koska se ollaan poistamassa.\n"
 
 #: dlls/kernelbase/winerror.mc:980
 msgid "Short name settings incompatible with global registry setting.\n"
-msgstr ""
+msgstr "Lyhyiden nimien asetukset ristiriidassa rekisteriasetusten kanssa.\n"
 
 #: dlls/kernelbase/winerror.mc:985
 msgid "Short names are not enabled on this volume.\n"
-msgstr ""
+msgstr "Lyhyet nimet eivät ole käytössä osiolla.\n"
 
 #: dlls/kernelbase/winerror.mc:990
-#, fuzzy
-#| msgid "Floppy registers inconsistent.\n"
 msgid "Security stream is inconsistent.\n"
-msgstr "Levykeaseman rekisterit epäyhtenäiset.\n"
+msgstr "Levyosion tietoturvavirta on viallinen.\n"
 
 #: dlls/kernelbase/winerror.mc:995
 msgid "File lock operation cannot be processed due to invalid byte range.\n"
-msgstr ""
+msgstr "Tiedoston lukitus ei onnistu, annettu alue on virheellinen.\n"
 
 #: dlls/kernelbase/winerror.mc:1000
 msgid "Subsystem for supporting image type is not present.\n"
-msgstr ""
+msgstr "Kuvan tyypille ei ole tukea.\n"
 
 #: dlls/kernelbase/winerror.mc:1005
 msgid "Notification GUID is already defined.\n"
-msgstr ""
+msgstr "Ilmoituksen GUID on jo käytössä.\n"
 
 #: dlls/kernelbase/winerror.mc:1010
-#, fuzzy
-#| msgid "Invalid icon handle.\n"
 msgid "Invalid exception handler.\n"
-msgstr "Kuvakkeen kahva ei kelpaa.\n"
+msgstr "Viallinen poikkeuksen käsitteljä.\n"
 
 #: dlls/kernelbase/winerror.mc:1015
-#, fuzzy
-#| msgid "Duplicate service name.\n"
 msgid "Duplicate privileges for the token.\n"
-msgstr "Palvelun nimi on jo käytössä.\n"
+msgstr "Tunnuksen oikeuksissa on päällekkäisyys.\n"
 
 #: dlls/kernelbase/winerror.mc:1020
-#, fuzzy
-#| msgid "Not all objects could be exported.\n"
 msgid "No ranges could be processed.\n"
-msgstr "Kaikkia objekteja ei voitu viedä.\n"
+msgstr "Mitään välejä ei voitu käsitellä.\n"
 
 #: dlls/kernelbase/winerror.mc:1025
-#, fuzzy
-#| msgid "Operation canceled by user.\n"
 msgid "Operation not allowed on system file.\n"
-msgstr "Käyttäjän keskeyttämä.\n"
+msgstr "Kielletty operaatio tiedostojärjestelmälle.\n"
 
 #: dlls/kernelbase/winerror.mc:1030
 msgid "Disk resources have been exhausted.\n"
-msgstr ""
+msgstr "Levyresurssit ovat lopussa.\n"
 
 #: dlls/kernelbase/winerror.mc:1035
-#, fuzzy
-#| msgid "Invalid key.\n"
 msgid "Invalid token.\n"
-msgstr "Avain ei kelpaa.\n"
+msgstr "Tunnus ei kelpaa.\n"
 
 #: dlls/kernelbase/winerror.mc:1040
 msgid "Command feature not supported on the device.\n"
-msgstr ""
+msgstr "Laite ei tue komentoa tai ominaisuutta.\n"
 
 #: dlls/kernelbase/winerror.mc:1045
 msgid "Message 0x%1 not found in file %2.\n"
 msgstr "Viestiä 0x%1 ei löytynyt tiedostosta %2.\n"
 
 #: dlls/kernelbase/winerror.mc:1050
-#, fuzzy
-#| msgid "Sector not found.\n"
 msgid "Scope not found.\n"
-msgstr "Sektoria ei löydy.\n"
+msgstr "Toiminta-aluetta ei löydy.\n"
 
 #: dlls/kernelbase/winerror.mc:1055
-#, fuzzy
-#| msgid "The specified device handle is invalid."
 msgid "The specified Central Access Policy is undefined.\n"
-msgstr "Määritelty laitteen kahva ei kelpaa."
+msgstr "Annettu käyttöoikeuskäytäntö (CAP) on määrittelemätön.\n"
 
 #: dlls/kernelbase/winerror.mc:1060
 msgid "Central Access Policy from Active Directory is invalid.\n"
-msgstr ""
+msgstr "Active Directory -palvelun käyttöoikeuskäytäntö (CAP) ei kelpaa.\n"
 
 #: dlls/kernelbase/winerror.mc:1065
-#, fuzzy
-#| msgid "Host unreachable.\n"
 msgid "Device is unreachable.\n"
-msgstr "Palvelin saavuttamattomissa.\n"
+msgstr "Laitetta ei tavoitettavissa.\n"
 
 #: dlls/kernelbase/winerror.mc:1070
 msgid "Target device has insufficient resources to complete the operation.\n"
-msgstr ""
+msgstr "Kohdelaitteen resurssit eivät riitä operaatioon.\n"
 
 #: dlls/kernelbase/winerror.mc:1075
 msgid ""
 "A data integrity checksum error occurred. Data in the file stream is "
 "corrupt.\n"
 msgstr ""
+"Datan integriteetin tarkistussumma ei täsmää. Tiedoston data on vioittunut.\n"
 
 #: dlls/kernelbase/winerror.mc:1080
 msgid ""
 "Cannot modify both KERNEL and normal Extended Attributes in one operation.\n"
 msgstr ""
+"Ei voi muokata samalla kertaa sekä ytimen että muita laajennettuja "
+"määritteitä (EA).\n"
 
 #: dlls/kernelbase/winerror.mc:1085
-#, fuzzy
-#| msgid "Device does not exist.\n"
 msgid "Device does not support file-level TRIM.\n"
-msgstr "Laitetta ei ole.\n"
+msgstr "Laite ei tue tiedostotason TRIM-komentoa.\n"
 
 #: dlls/kernelbase/winerror.mc:1090
 msgid "Invalid address.\n"
@@ -7345,10 +7326,8 @@ msgid "This network connection does not exist.\n"
 msgstr "Tätä verkkoyhteyttä ei ole.\n"
 
 #: dlls/kernelbase/winerror.mc:3865
-#, fuzzy
-#| msgid "File or directory corrupt.\n"
 msgid "File or directory is not a reparse point.\n"
-msgstr "Tiedosto tai hakemisto vioittunut.\n"
+msgstr "Tiedosto tai hakemisto ei ole liitoskohta.\n"
 
 #: dlls/kernelbase/winerror.mc:3870
 msgid "Call interrupted.\n"
@@ -7367,10 +7346,8 @@ msgid "Invalid argument.\n"
 msgstr "Argumentti ei kelpaa.\n"
 
 #: dlls/kernelbase/winerror.mc:3900
-#, fuzzy
-#| msgid "Operation was canceled.\n"
 msgid "Operation would block.\n"
-msgstr "Toimenpide keskeytettiin.\n"
+msgstr "Toimenpide joutuisi odottamaan.\n"
 
 #: dlls/kernelbase/winerror.mc:3905
 msgid "Cannot assign requested address.\n"
@@ -7405,10 +7382,8 @@ msgid "Call failed.\n"
 msgstr "Kutsu epäonnistui.\n"
 
 #: dlls/kernelbase/winerror.mc:3942
-#, fuzzy
-#| msgid "Unable to unload media.\n"
 msgid "Unable to find matching object.\n"
-msgstr "Mediaa ei voida syöttää ulos.\n"
+msgstr "Vastaavaa objektia ei löydy.\n"
 
 #: dlls/kernelbase/winerror.mc:3949
 msgid "No Signature found in file.\n"
@@ -8986,226 +8961,172 @@ msgid "Wine Video 1 video codec"
 msgstr "Winen Video 1 -videokoodekki"
 
 #: dlls/msxml3/msxml.mc:31
-#, fuzzy
-#| msgid "Undefined external error."
 msgid "Undefined reference\n"
-msgstr "Määrittelemätön ulkoinen virhe."
+msgstr "Määrittämätön viittaus\n"
 
 #: dlls/msxml3/msxml.mc:38
 msgid "Found self-referential entity\n"
-msgstr ""
+msgstr "Löytyi kehäviittaus\n"
 
 #: dlls/msxml3/msxml.mc:45
 msgid "Unparsed entity reference\n"
-msgstr ""
+msgstr "Jäsentämätön entiteettiviittaus\n"
 
 #: dlls/msxml3/msxml.mc:52
 msgid "Name text contains colon ':'\n"
-msgstr ""
+msgstr "Nimi sisältää kaksoispisteen ':'\n"
 
 #: dlls/msxml3/msxml.mc:59
 msgid "Namespace prefix hasn't been declared\n"
-msgstr ""
+msgstr "Nimiavaruuden prefiksiä ei ole määritetty\n"
 
 #: dlls/msxml3/msxml.mc:66
-#, fuzzy
-#| msgid "Expected '='"
 msgid "Expected '=' character\n"
-msgstr "Odotettiin merkkiä '='"
+msgstr "Odotettiin merkkiä '='\n"
 
 #: dlls/msxml3/msxml.mc:73
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected a quote character\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin lainausmerkkiä\n"
 
 #: dlls/msxml3/msxml.mc:80
 msgid "Malformed comment\n"
-msgstr ""
+msgstr "Virhe kommentin muodossa\n"
 
 #: dlls/msxml3/msxml.mc:87
-#, fuzzy
-#| msgid "Invalid character"
 msgid "Invalid name start character\n"
-msgstr "Virheellinen merkki"
+msgstr "Merkki ei kelpaa nimen alussa\n"
 
 #: dlls/msxml3/msxml.mc:94
-#, fuzzy
-#| msgid "Invalid character"
 msgid "Invalid name character\n"
-msgstr "Virheellinen merkki"
+msgstr "Merkki ei kelpaa nimessä\n"
 
 #: dlls/msxml3/msxml.mc:101
 msgid "The '<' character found in attribute value\n"
-msgstr ""
+msgstr "Merkki '<' attribuutin arvossa\n"
 
 #: dlls/msxml3/msxml.mc:108
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected whitespace character\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin tyhjämerkkiä (whitesapce)\n"
 
 #: dlls/msxml3/msxml.mc:115
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected end tag character '>'\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin tagin loppumerkkiä '>'\n"
 
 #: dlls/msxml3/msxml.mc:122
-#, fuzzy
-#| msgid "Invalid character(s) in path"
 msgid "Invalid character in DTD content\n"
-msgstr "Polun sisältämät merkit eivät kelpaa"
+msgstr "Merkki ei kelpaa DTD-sisällössä\n"
 
 #: dlls/msxml3/msxml.mc:129
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected ';' character\n"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin merkkiä ';'\n"
 
 #: dlls/msxml3/msxml.mc:136
-#, fuzzy
-#| msgid "Invalid character(s) in path"
 msgid "Invalid character in entity reference\n"
-msgstr "Polun sisältämät merkit eivät kelpaa"
+msgstr "Merkki ei kelpaa entiteettiviittauksessa\n"
 
 #: dlls/msxml3/msxml.mc:143
-#, fuzzy
-#| msgid "Invalid character(s) in path"
 msgid "Invalid character in mixed DTD content\n"
-msgstr "Polun sisältämät merkit eivät kelpaa"
+msgstr "Merkki ei kelpaa sekoitetussa DTD-sisällössä\n"
 
 #: dlls/msxml3/msxml.mc:150
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected '*' character\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin merkkiä '*'\n"
 
 #: dlls/msxml3/msxml.mc:157
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected parenthesis character\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin sulkumerkkiä\n"
 
 #: dlls/msxml3/msxml.mc:164
-#, fuzzy
-#| msgid "Invalid character(s) in path"
 msgid "Invalid character in DTD enumeration\n"
-msgstr "Polun sisältämät merkit eivät kelpaa"
+msgstr "Merkki ei kelpaa DTD-enumeraatiossa\n"
 
 #: dlls/msxml3/msxml.mc:171
-#, fuzzy
-#| msgid "Invalid name syntax.\n"
 msgid "Invalid PI syntax\n"
-msgstr "Nimen muoto ei kelpaa.\n"
+msgstr "PI-syntaksi ei kelpaa\n"
 
 #: dlls/msxml3/msxml.mc:178
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected closing quote character\n"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin sulkevaa lainausmerkkiä\n"
 
 #: dlls/msxml3/msxml.mc:185
 msgid "Multiple colon character found\n"
-msgstr ""
+msgstr "Useampi puolipiste\n"
 
 #: dlls/msxml3/msxml.mc:192
-#, fuzzy
-#| msgid "Invalid character"
 msgid "Invalid Unicode character\n"
-msgstr "Virheellinen merkki"
+msgstr "Virheellinen Unicode-merkki\n"
 
 #: dlls/msxml3/msxml.mc:199
 msgid "Expected whitespace or '?' character\n"
-msgstr ""
+msgstr "Odotettiin väliä tai '?'-merkkiä\n"
 
 #: dlls/msxml3/msxml.mc:206
 msgid "Unexpected end tag '>' character\n"
-msgstr ""
+msgstr "Odottamaton tagin loppumerkki '>'\n"
 
 #: dlls/msxml3/msxml.mc:213
-#, fuzzy
-#| msgid "Invalid group attributes.\n"
 msgid "Found duplicate attribute\n"
-msgstr "Ryhmäominaisuudet eivät kelpaa.\n"
+msgstr "Toistuva attribuutti\n"
 
 #: dlls/msxml3/msxml.mc:220
-#, fuzzy
-#| msgid "Key is invalid.\n"
 msgid "Document root is invalid\n"
-msgstr "Avain on viallinen.\n"
+msgstr "Dokumentin juuri on viallinen\n"
 
 #: dlls/msxml3/msxml.mc:227
-#, fuzzy
-#| msgid "Invalid handle operation.\n"
 msgid "Invalid xml declaration\n"
-msgstr "Kahvaoperaatio ei kelpaa.\n"
+msgstr "Virheellinen xml-määrittely\n"
 
 #: dlls/msxml3/msxml.mc:234
-#, fuzzy
-#| msgid "Source is missing.\n"
 msgid "Document root is missing\n"
-msgstr "Lähde puuttuu.\n"
+msgstr "Dokumentin juuri puuttuu\n"
 
 #: dlls/msxml3/msxml.mc:241
 msgid "Unexpected end of input data stream\n"
-msgstr ""
+msgstr "Odottamaton syötedatan loppu\n"
 
 #: dlls/msxml3/msxml.mc:248
 msgid "Found unexpected CDATA closing markup ']]>'\n"
-msgstr ""
+msgstr "Odottamaton CDATA:n loppu ']]>'\n"
 
 #: dlls/msxml3/msxml.mc:255
 msgid "Found unterminated PI declaration\n"
-msgstr ""
+msgstr "Päättymätön PI-määrittely\n"
 
 #: dlls/msxml3/msxml.mc:262
 msgid "Found unterminated end tag\n"
-msgstr ""
+msgstr "Päättymätön lopetustagi\n"
 
 #: dlls/msxml3/msxml.mc:269
 msgid "Found unterminated CDATA block\n"
-msgstr ""
+msgstr "Päättymätön CDATA-lohko\n"
 
 #: dlls/msxml3/msxml.mc:276
 msgid "Use namespace prefix is reserved\n"
-msgstr ""
+msgstr "Nimiavaruuden prefiksi on varattu\n"
 
 #: dlls/msxml3/msxml.mc:283
-#, fuzzy
-#| msgid "The passwords do not match."
 msgid "End tag does not match\n"
-msgstr "Salasanat eivät täsmää."
+msgstr "Lopetustagi ei täsmää\n"
 
 #: dlls/msxml3/msxml.mc:290
-#, fuzzy
-#| msgid "Invalid domain name.\n"
 msgid "Invalid encoding name\n"
-msgstr "Toimialueen nimi ei kelpaa.\n"
+msgstr "Virheellinen enkoodauksen nimi\n"
 
 #: dlls/msxml3/msxml.mc:297
-#, fuzzy
-#| msgid "Invalid media type.\n"
 msgid "Invalid model in DTD contentspec\n"
-msgstr "Mediatyyppi ei kelpaa.\n"
+msgstr "DTD contentspec sisältää virheellisen mallin\n"
 
 #: dlls/msxml3/msxml.mc:304
-#, fuzzy
-#| msgid "Invalid group attributes.\n"
 msgid "Invalid DTD attribute type\n"
-msgstr "Ryhmäominaisuudet eivät kelpaa.\n"
+msgstr "Virheellinen DTD-attribuutin tyyppi\n"
 
 #: dlls/msxml3/msxml.mc:311
-#, fuzzy
-#| msgid "Invalid handle operation.\n"
 msgid "Invalid standalone declaration\n"
-msgstr "Kahvaoperaatio ei kelpaa.\n"
+msgstr "Virheellinen standalone-määritys\n"
 
 #: dlls/msxml3/msxml.mc:318
-#, fuzzy
-#| msgid "Invalid version option.\n"
 msgid "Invalid xml version\n"
-msgstr "Versiovalinta ei kelpaa.\n"
+msgstr "Virheellinen xml-versio\n"
 
 #: dlls/oleacc/oleacc.rc:31
 msgid "unknown object"
@@ -11850,26 +11771,18 @@ msgid "(UTC+07:00) Tomsk"
 msgstr "(UTC+07:00) Tomsk"
 
 #: dlls/tzres/tzres.rc:72
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Cuba Standard Time"
 msgctxt "maximum 31 characters"
 msgid "British Columbia Standard Time"
-msgstr "Kuuban normaaliaika"
+msgstr "Britt. Kolumbian normaaliaika"
 
 #: dlls/tzres/tzres.rc:73
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Cuba Daylight Time"
 msgctxt "maximum 31 characters"
 msgid "British Columbia Daylight Time"
-msgstr "Kuuban kesäaika"
+msgstr "Britt. Kolumbian kesäaika"
 
 #: dlls/tzres/tzres.rc:74
-#, fuzzy
-#| msgid "(UTC-03:00) Brasilia"
 msgid "(UTC-07:00) British Columbia"
-msgstr "(UTC-03:00) Brasilia"
+msgstr "(UTC-03:00) Brittiläinen Kolumbia"
 
 #: dlls/tzres/tzres.rc:81
 msgctxt "maximum 31 characters"
@@ -11970,26 +11883,18 @@ msgid "(UTC-06:00) Guadalajara, Mexico City, Monterrey"
 msgstr "(UTC-06:00) Guadalajara, Mexico City, Monterrey"
 
 #: dlls/tzres/tzres.rc:210
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Namibia Standard Time"
 msgctxt "maximum 31 characters"
 msgid "Manitoba Standard Time"
-msgstr "Namibian normaaliaika"
+msgstr "Manitoban normaaliaika"
 
 #: dlls/tzres/tzres.rc:211
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Namibia Daylight Time"
 msgctxt "maximum 31 characters"
 msgid "Manitoba Daylight Time"
-msgstr "Namibian kesäaika"
+msgstr "Manitoban kesäaika"
 
 #: dlls/tzres/tzres.rc:212
-#, fuzzy
-#| msgid "(UTC-05:00) Haiti"
 msgid "(UTC-05:00) Manitoba"
-msgstr "(UTC-05:00) Haiti"
+msgstr "(UTC-05:00) Manitoba"
 
 #: dlls/tzres/tzres.rc:321
 msgctxt "maximum 31 characters"
@@ -12467,26 +12372,18 @@ msgid "(UTC+05:00) Ashgabat, Tashkent"
 msgstr "(UTC+05:00) Ašgabat, Taškent"
 
 #: dlls/tzres/tzres.rc:18
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Altai Standard Time"
 msgctxt "maximum 31 characters"
 msgid "Alberta Standard Time"
-msgstr "Altain normaaliaika"
+msgstr "Albertan normaaliaika"
 
 #: dlls/tzres/tzres.rc:19
-#, fuzzy
-#| msgctxt "maximum 31 characters"
-#| msgid "Altai Daylight Time"
 msgctxt "maximum 31 characters"
 msgid "Alberta Daylight Time"
-msgstr "Altain kesäaika"
+msgstr "Albertan kesäaika"
 
 #: dlls/tzres/tzres.rc:20
-#, fuzzy
-#| msgid "(UTC-07:00) Arizona"
 msgid "(UTC-07:00) Alberta"
-msgstr "(UTC-07:00) Arizona"
+msgstr "(UTC-07:00) Alberta"
 
 #: dlls/tzres/tzres.rc:15
 msgctxt "maximum 31 characters"
@@ -13130,10 +13027,8 @@ msgid "This array is fixed or temporarily locked"
 msgstr "Tämä taulukko on kiinteä tai väliaikaisesti lukittu"
 
 #: dlls/vbscript/vbscript.rc:34
-#, fuzzy
-#| msgid "Division by zero error.\n"
 msgid "Division by zero"
-msgstr "Virheellinen jako nollalla.\n"
+msgstr "Jako nollalla"
 
 #: dlls/vbscript/vbscript.rc:35
 msgid "Type mismatch"
@@ -13172,10 +13067,8 @@ msgid "Object variable not set"
 msgstr "Objektimuuttujaa ei ole asetettu"
 
 #: dlls/vbscript/vbscript.rc:46
-#, fuzzy
-#| msgid "Object is not initialized.\n"
 msgid "For loop not initialized"
-msgstr "Objektia ei ole alustettu.\n"
+msgstr "For-silmukkaa ei ole alustettu"
 
 #: dlls/vbscript/vbscript.rc:47
 msgid "Invalid use of Null"
@@ -13219,7 +13112,7 @@ msgstr "Määriteltyä DLL-funktiota ei löydy"
 
 #: dlls/vbscript/vbscript.rc:61
 msgid "This key is already associated with an element of this collection"
-msgstr ""
+msgstr "Avain on jo sidoksissa elementtiin tässä kokoelmassa"
 
 #: dlls/vbscript/vbscript.rc:63
 msgid "Variable uses an Automation type not supported in VBScript"
@@ -13230,228 +13123,172 @@ msgid "The remote server machine does not exist or is unavailable"
 msgstr "Etäpalvelinta ei ole tai se ei ole tavoitettavissa"
 
 #: dlls/vbscript/vbscript.rc:65
-#, fuzzy
-#| msgid "'|' is undefined"
 msgid "Variable is undefined"
-msgstr "'|' on määrittelemätön"
+msgstr "Määrittelemätön muuttuja"
 
 #: dlls/vbscript/vbscript.rc:67
 msgid "Invalid or unqualified reference"
 msgstr "Viallinen tai määrittämätön viittaus"
 
 #: dlls/vbscript/vbscript.rc:68
-#, fuzzy
-#| msgid "Class does not exist.\n"
 msgid "Class not defined"
-msgstr "Luokkaa ei ole.\n"
+msgstr "Luokkaa ei ole"
 
 #: dlls/vbscript/vbscript.rc:71
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected ']'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin merkkiä ']'"
 
 #: dlls/vbscript/vbscript.rc:75
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'If'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'If'"
 
 #: dlls/vbscript/vbscript.rc:76
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'To'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'To'"
 
 #: dlls/vbscript/vbscript.rc:77
-#, fuzzy
-#| msgid "Expected '@end'"
 msgid "Expected 'End'"
-msgstr "Odotettiin sanaa '@end'"
+msgstr "Odotettiin sanaa 'End'"
 
 #: dlls/vbscript/vbscript.rc:78
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Function'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Function'"
 
 #: dlls/vbscript/vbscript.rc:79
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Sub'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Sub'"
 
 #: dlls/vbscript/vbscript.rc:80
-#, fuzzy
-#| msgid "Expected '@end'"
 msgid "Expected 'Then'"
-msgstr "Odotettiin sanaa '@end'"
+msgstr "Odotettiin sanaa 'Then'"
 
 #: dlls/vbscript/vbscript.rc:81
-#, fuzzy
-#| msgid "Expected '@end'"
 msgid "Expected 'Wend'"
-msgstr "Odotettiin sanaa '@end'"
+msgstr "Odotettiin sanaa 'Wend'"
 
 #: dlls/vbscript/vbscript.rc:82
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Loop'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Loop'"
 
 #: dlls/vbscript/vbscript.rc:83
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Next'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Next'"
 
 #: dlls/vbscript/vbscript.rc:84
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Case'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Case'"
 
 #: dlls/vbscript/vbscript.rc:85
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Select'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Select'"
 
 #: dlls/vbscript/vbscript.rc:86
-#, fuzzy
-#| msgid "Expected '@end'"
 msgid "Expected statement"
-msgstr "Odotettiin sanaa '@end'"
+msgstr "Odotettiin lausetta"
 
 #: dlls/vbscript/vbscript.rc:87
-#, fuzzy
-#| msgid "Expected an operand.\n"
 msgid "Expected end of statement"
-msgstr "Odotettiin operandia.\n"
+msgstr "Odotettiin lauseen loppua"
 
 #: dlls/vbscript/vbscript.rc:88
-#, fuzzy
-#| msgid "Unterminated string constant"
 msgid "Expected integer constant"
-msgstr "Päättymätön merkkijonovakio"
+msgstr "Odotettiin kokonaislukuvakiota"
 
 #: dlls/vbscript/vbscript.rc:89
 msgid "Expected 'While', 'Until' or end of statement"
-msgstr ""
+msgstr "Odotettiin sanaa 'While' tai 'Until' tai lauseen loppua"
 
 #: dlls/vbscript/vbscript.rc:91
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'With'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'With'"
 
 #: dlls/vbscript/vbscript.rc:90
-#, fuzzy
-#| msgid "Secret too long.\n"
 msgid "Identifier too long"
-msgstr "Liian pitkä salaisuus.\n"
+msgstr "Liian pitkä nimi"
 
 #: dlls/vbscript/vbscript.rc:92
-#, fuzzy
-#| msgid "Invalid flag number.\n"
 msgid "Invalid number"
-msgstr "Valitsimen numero ei kelpaa.\n"
+msgstr "Viallinen luku"
 
 #: dlls/vbscript/vbscript.rc:95
-#, fuzzy
-#| msgid "Invalid use of Null"
 msgid "Invalid use of 'Me' keyword"
-msgstr "Null-arvon käyttö ei kelpaa"
+msgstr "Me-sanan käyttö ei kelpaa"
 
 #: dlls/vbscript/vbscript.rc:96
 msgid "'loop' without 'do'"
-msgstr ""
+msgstr "'Loop' ilman 'Do':ta"
 
 #: dlls/vbscript/vbscript.rc:97
-#, fuzzy
-#| msgid "Invalid printer state.\n"
 msgid "Invalid 'exit' statement"
-msgstr "Tulostimen tila ei kelpaa.\n"
+msgstr "Virheellinen 'Exit'-lause"
 
 #: dlls/vbscript/vbscript.rc:98
 msgid "Invalid 'for' loop control variable"
-msgstr ""
+msgstr "Virheellinen 'For'-silmukan muuttuja"
 
 #: dlls/vbscript/vbscript.rc:99
-#, fuzzy
-#| msgid "Label redefined"
 msgid "Name redefined"
-msgstr "Nimiö määritelty toistamiseen"
+msgstr "Nimi määritelty toistamiseen"
 
 #: dlls/vbscript/vbscript.rc:100
 msgid "Must be first statement on the line"
-msgstr ""
+msgstr "Pitää olla rivin ensimmäinen lause"
 
 #: dlls/vbscript/vbscript.rc:101
 msgid "Cannot use parentheses when calling a Sub"
-msgstr ""
+msgstr "Ei voi käyttää sulkuja Sub-kutsussa"
 
 #: dlls/vbscript/vbscript.rc:102
-#, fuzzy
-#| msgid "Expected an operator.\n"
 msgid "Expected literal constant"
-msgstr "Odotettiin operaattoria.\n"
+msgstr "Odotettiin suoraa vakiota"
 
 #: dlls/vbscript/vbscript.rc:103
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'In'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'In'"
 
 #: dlls/vbscript/vbscript.rc:104
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Class'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Class'"
 
 #: dlls/vbscript/vbscript.rc:105
 msgid "Must be defined inside a Class"
-msgstr ""
+msgstr "Pitää määritellä luokan sisällä"
 
 #: dlls/vbscript/vbscript.rc:106
 msgid "Expected Let or Set or Get in property declaration"
-msgstr ""
+msgstr "Odotettiin ominaisuudessa sanaa 'Let', 'Set' tai 'Get'"
 
 #: dlls/vbscript/vbscript.rc:107
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Expected 'Property'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odotettiin sanaa 'Property'"
 
 #: dlls/vbscript/vbscript.rc:108
 msgid "Number of arguments must be consistent across properties specification"
-msgstr ""
+msgstr "Argumenttien määrän tulee olla sama vastaavissa määrittelyissä"
 
 #: dlls/vbscript/vbscript.rc:109
 msgid "Cannot have multiple default property/method in a Class"
-msgstr ""
+msgstr "Luokalla ei voi olla useaa oletusominaisuutta tai -metodia"
 
 #: dlls/vbscript/vbscript.rc:110
 msgid "Class initialize or terminate do not have arguments"
-msgstr ""
+msgstr "Luokan 'Initialize' ja 'Terminate' eivät ota argumentteja"
 
 #: dlls/vbscript/vbscript.rc:111
 msgid "Property set or let must have at least one argument"
-msgstr ""
+msgstr "Set- tai Let-ominaisuudella tulee olla argumentti"
 
 #: dlls/vbscript/vbscript.rc:112
-#, fuzzy
-#| msgid "Expected ';'"
 msgid "Unexpected 'Next'"
-msgstr "Odotettiin merkkiä ';'"
+msgstr "Odottamaton 'Next'"
 
 #: dlls/vbscript/vbscript.rc:113
 msgid "'Default' specification must also specify 'Public'"
-msgstr ""
+msgstr "Määrittelyn 'Default' tulee olla myös 'Public'"
 
 #: dlls/vbscript/vbscript.rc:114
 msgid "'Default' specification can only be on Property Get"
-msgstr ""
+msgstr "Vain 'Property Get' voi olla 'Default'"
 
 #: dlls/vbscript/vbscript.rc:116
 msgid "Microsoft VBScript compilation error"
@@ -14538,10 +14375,8 @@ msgstr ""
 "  /D  Käsittelee myös kansiot.\n"
 
 #: programs/attrib/attrib.rc:32
-#, fuzzy
-#| msgid "Parameter error\n"
 msgid "Parameter format not correct\n"
-msgstr "Parametrivirhe\n"
+msgstr "Parametrin muoto ei kelpaa\n"
 
 #: programs/chcp.com/chcp.rc:28
 msgid "Active code page: %1!u!\n"
@@ -15443,22 +15278,16 @@ msgid "File cannot be copied onto itself.\n"
 msgstr "Tiedostoa ei voi kopioida itsensä päälle.\n"
 
 #: programs/cmd/cmd.rc:412
-#, fuzzy
-#| msgid "Path is invalid.\n"
 msgid "Path %1 isn't a valid directory.\n"
-msgstr "Polku on viallinen.\n"
+msgstr "Polku %1 ei ole kelvollinen hakemisto.\n"
 
 #: programs/cmd/cmd.rc:413
-#, fuzzy
-#| msgid "Can't delete current directory.\n"
 msgid "Can't resolve current directory.\n"
-msgstr "Ei voida poistaa nykyistä hakemistoa.\n"
+msgstr "Ei voida määrittää nykyistä hakemistoa.\n"
 
 #: programs/cmd/cmd.rc:414
-#, fuzzy
-#| msgid "The site does not exist.\n"
 msgid "The specified drive doesn't exist.\n"
-msgstr "Sivustoa ei ole.\n"
+msgstr "Annettua levyasemaa ei ole.\n"
 
 #: programs/conhost/conhost.rc:54
 msgid "Cursor size"
@@ -15632,26 +15461,42 @@ msgid ""
 "//X         Execute script in debugger\n"
 "//U         Use Unicode for redirected I/O from the console\n"
 msgstr ""
+"Käyttö: CScript komentosarjan_nimi.pääte [valitsin...] [argumentit...]\n"
+"\n"
+"Valitsimet:\n"
+"//B         Eräajotila: Ei äytä virheitä ja kehotteita\n"
+"//D         Ota käyttöön aktiivinen virheenkorjaus (debuggaus)\n"
+"//E:engine  Suorita komentosarja määrätyllä moduulilla (engine)\n"
+"//H:CScript Vaihtaa oletusisännäksi CScript.exe-ohjelman\n"
+"//H:WScript Vaihtaa oletusisännäksi WScript.exe-ohjelman (oletus)\n"
+"//I         Vuorovaikutteinen tila (oletus, valitsimen //B vastakohta)\n"
+"//Job:xxxx  Suorita WSF-työ\n"
+"//Logo      Näytä logo (oletus)\n"
+"//Nologo    Estä logon eli alkutekstien näyttäminen suorituksessa\n"
+"//S         Tallenna nykyiset komentorivivalitsimet tälle käyttäjälle\n"
+"//T:nn      Aikakatkaisu sekunteina: Komentosarjan enimmäissuoritusaika\n"
+"//X         Suorita komentosarja virheenkorjaimessa\n"
+"//U         Käytä Unicodea uudelleenohjatulle syötteelle ja tulosteelle\n"
 
 #: programs/wscript/wscript.rc:47
 msgid "Input Error: There is no script file specified.\n"
-msgstr ""
+msgstr "Syötevirhe: Komentosarjatiedostoa ei annettu.\n"
 
 #: programs/wscript/wscript.rc:48
-#, fuzzy
-#| msgid "Error: Could not find process \"%1\".\n"
 msgid "Input Error: Can not find script file \"%1\".\n"
-msgstr "Virhe: Prosessia \"%1\" ei löytynyt.\n"
+msgstr "Syötevirhe: Komentosarjatiedostoa \"%1\" ei löytynyt.\n"
 
 #: programs/wscript/wscript.rc:49
 msgid "CScript Error: Loading script \"%1\" failed (%2).\n"
-msgstr ""
+msgstr "CScript-virhe: Komentosarjan \"%1\" lataus epäonnistui (%2).\n"
 
 #: programs/wscript/wscript.rc:52
 msgid ""
 "Script execution time was exceeded on script \"%1\".\n"
 "Script execution was terminated.\n"
 msgstr ""
+"Suoritusaika ylittyi komentosarjalla \"%1\".\n"
+"Suoritus keskeytettiin.\n"
 
 #: programs/dxdiag/dxdiag.rc:30
 msgid "DirectX Diagnostic Tool"
@@ -19602,10 +19447,8 @@ msgid "(System default)"
 msgstr "(Järjestelmän oletus)"
 
 #: programs/winecfg/winecfg.rc:90
-#, fuzzy
-#| msgid "5.1 Surround"
 msgid "7.1 Surround"
-msgstr "5.1 Surround"
+msgstr "7.1 Surround"
 
 #: programs/winecfg/winecfg.rc:91
 msgid "5.1 Surround"
