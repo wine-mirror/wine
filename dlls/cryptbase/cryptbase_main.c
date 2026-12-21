@@ -45,7 +45,7 @@ static BOOL fill_random_buffer(void)
     ULONG len = sizeof(SYSTEM_INTERRUPT_INFORMATION) * NtCurrentTeb()->Peb->NumberOfProcessors;
     NTSTATUS status;
 
-    if (!random_buf && !(random_buf = malloc( len )))
+    if (!random_buf && !(random_buf = RtlAllocateHeap( GetProcessHeap(), 0, len )))
     {
         ERR( "failed to allocate %lu bytes for random buffer\n", len );
         return FALSE;
@@ -67,7 +67,7 @@ static void free_random_buffer(void)
         return;
 
     SecureZeroMemory( random_buf, random_len );
-    free( random_buf );
+    RtlFreeHeap( GetProcessHeap(), 0, random_buf );
 }
 
 /******************************************************************************
