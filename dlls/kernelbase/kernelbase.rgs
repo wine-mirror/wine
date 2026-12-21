@@ -3911,6 +3911,7 @@ HKLM
                         val '20127' = s 'c_20127.nls'
                         val '20866' = s 'c_20866.nls'
                         val '20932' = s 'c_20932.nls'
+                        val '20936' = s 'c_20936.nls'
                         val '20949' = s 'c_20949.nls'
                         val '21866' = s 'c_21866.nls'
                         val '28591' = s 'c_28591.nls'

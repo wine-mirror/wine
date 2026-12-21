@@ -55,6 +55,8 @@ my %data_files =
                 sha  => "1c571870457f19c97720631fa83ee491549a96ba1436da1296786a67d8632e87" },
  jis0212   => { url  => "https://www.unicode.org/Public/MAPPINGS/OBSOLETE/EASTASIA/JIS/JIS0212.TXT",
                 sha  => "477820bb3055bbcc90880d788cd95607d221dc94457bae249231adecf13c12e6" },
+ gb2312    => { url  => "https://sourceware.org/git?p=glibc.git;a=blob_plain;hb=refs/tags/glibc-2.44;f=localedata/charmaps/GB2312",
+                sha  => "04d213d1702af79f7dd367e4842aed55f52fffa840dedfc7cd5b2e6c7cce1e10" },
  tzdata    => { url  => "https://data.iana.org/time-zones/releases/tzdata$TZVERSION.tar.gz",
                 sha  => "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d" },
  glyphs    => { url  => "https://github.com/adobe-type-tools/agl-aglfn/raw/4036a9ca80a62f64f9de4f7321a9a045ad0ecfd6/glyphlist.txt",
@@ -2245,7 +2247,7 @@ sub open_data_file($@)
     {
         open FILE, "-|", "unzip", "-p", $filename, $name or die "cannot extract $name from $filename";
     }
-    elsif ($filename =~ /\.tar\.gz$/)
+    elsif ($filename =~ /\.tar\.gz$/ || $filename =~ /\.tar\.bz2$/)
     {
         open FILE, "-|", "tar", "-x", "-f", $filename, "-O", $name or die "cannot extract $name from $filename";
     }
@@ -2774,6 +2776,42 @@ sub dump_eucjp_codepage()
     close $INPUT;
 
     output_codepage_file( 20932 );
+}
+
+################################################################
+# build GB2312 table for codepage 20936
+sub dump_gb2312_codepage()
+{
+    @cp2uni = ();
+    @glyph2uni = ();
+    @lead_bytes = ();
+    @uni2cp = ();
+    $default_char = $DEF_CHAR;
+    $default_wchar = $DEF_CHAR;
+
+    foreach my $i (0x00 .. 0x80) { add_mapping( $i, $i ); }
+    foreach my $i (0x81 .. 0xa0) { add_mapping( $i, 0xf857 + $i ); }
+    foreach my $i (0xf8 .. 0xff) { add_mapping( $i, 0xf800 + $i ); }
+
+    my $INPUT = open_data_file( "gb2312" );
+    while (<$INPUT>)
+    {
+        if (/^<U([0-9a-fA-F]+)>\s+\/x([0-9a-fA-F]+)\/x([0-9a-fA-F]+)/)
+        {
+            my $uni = hex $1;
+            my $cp = (hex($2) << 8) + hex $3;
+            add_mapping( $cp, $uni );
+        }
+        elsif (/^<U([0-9a-fA-F]+)>\s+\/x([0-9a-fA-F]+)/)
+        {
+            my $uni = hex $1;
+            my $cp = hex $2;
+            add_mapping( $cp, $uni );
+        }
+    }
+    close $INPUT;
+
+    output_codepage_file( 20936 );
 }
 
 ################################################################
@@ -6488,6 +6526,7 @@ my $chartypes = dump_sortkey_table( "nls/sortdefault.nls" );
 dump_locales( "nls/locale.nls", $chartypes );
 foreach my $file (@allfiles) { dump_msdata_codepage( $file ); }
 dump_eucjp_codepage();
+dump_gb2312_codepage();
 dump_timezones( "dlls/tzres/tzres.rc", @timezone_files );
 dump_registry_script( "dlls/kernelbase/kernelbase.rgs", %registry_keys );
 
