@@ -173,7 +173,7 @@ CFStringRef copy_system_cursor_name(ICONINFOEXW *info)
     }
 
     /* @@ Wine registry key: HKCU\Software\Wine\Mac Driver\Cursors */
-    if (!(key = open_hkcu_key("Software\\Wine\\Mac Driver\\Cursors")))
+    if ((key = open_hkcu_key("Software\\Wine\\Mac Driver\\Cursors")))
     {
         char buffer[2048];
         KEY_VALUE_PARTIAL_INFORMATION *info = (void *)buffer;
