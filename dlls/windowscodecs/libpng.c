@@ -309,6 +309,12 @@ static HRESULT CDECL png_decoder_initialize(struct decoder *iface, IStream *stre
         goto end;
     }
 
+    if (setjmp(png_jmpbuf(png_ptr)))
+    {
+        hr = WINCODEC_ERR_UNKNOWNIMAGEFORMAT;
+        goto end;
+    }
+
     for (i=0; i<This->decoder_frame.height; i++)
         row_pointers[i] = This->image_bits + i * This->stride;
 
@@ -734,16 +740,16 @@ static HRESULT CDECL png_encoder_write_lines(struct encoder* encoder, BYTE *data
         return S_OK;
     }
 
+    row_pointers = malloc(line_count * sizeof(png_byte*));
+    if (!row_pointers)
+        return E_OUTOFMEMORY;
+
     /* set up setjmp/longjmp error handling */
     if (setjmp(png_jmpbuf(This->png_ptr)))
     {
         free(row_pointers);
         return E_FAIL;
     }
-
-    row_pointers = malloc(line_count * sizeof(png_byte*));
-    if (!row_pointers)
-        return E_OUTOFMEMORY;
 
     for (i=0; i<line_count; i++)
         row_pointers[i] = data + stride * i;
@@ -764,7 +770,6 @@ static HRESULT CDECL png_encoder_commit_frame(struct encoder *encoder)
     /* set up setjmp/longjmp error handling */
     if (setjmp(png_jmpbuf(This->png_ptr)))
     {
-        free(row_pointers);
         return E_FAIL;
     }
 
@@ -775,6 +780,12 @@ static HRESULT CDECL png_encoder_commit_frame(struct encoder *encoder)
         row_pointers = malloc(This->encoder_frame.height * sizeof(png_byte*));
         if (!row_pointers)
             return E_OUTOFMEMORY;
+
+        if (setjmp(png_jmpbuf(This->png_ptr)))
+        {
+            free(row_pointers);
+            return E_FAIL;
+        }
 
         for (i=0; i<This->encoder_frame.height; i++)
             row_pointers[i] = This->data + This->stride * i;
