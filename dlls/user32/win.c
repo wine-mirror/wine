@@ -577,7 +577,7 @@ BOOL WINAPI IsWindowUnicode( HWND hwnd )
  */
 DPI_AWARENESS_CONTEXT WINAPI GetWindowDpiAwarenessContext( HWND hwnd )
 {
-    return LongToHandle( NtUserGetWindowDpiAwarenessContext( hwnd ) );
+    return ULongToHandle( NtUserGetWindowDpiAwarenessContext( hwnd ) );
 }
 
 /***********************************************************************
@@ -585,7 +585,7 @@ DPI_AWARENESS_CONTEXT WINAPI GetWindowDpiAwarenessContext( HWND hwnd )
  */
 DPI_AWARENESS_CONTEXT WINAPI GetDpiAwarenessContextForProcess(HANDLE process)
 {
-    return LongToHandle( NtUserGetProcessDpiAwarenessContext( process ) );
+    return ULongToHandle( NtUserGetProcessDpiAwarenessContext( process ) );
 }
 
 /***********************************************************************
