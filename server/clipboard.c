@@ -138,15 +138,19 @@ static void clipboard_destroy( struct object *obj )
     free_clipboard_formats( clipboard );
 }
 
-/* retrieve the clipboard info for the current process, allocating it if needed */
+/* retrieve the clipboard info for the current thread's desktop, allocating it if needed */
 static struct clipboard *get_process_clipboard(void)
 {
     struct clipboard *clipboard;
     struct winstation *winstation = get_process_winstation( current->process, WINSTA_ACCESSCLIPBOARD );
+    struct desktop *desktop;
 
     if (!winstation) return NULL;
+    release_object( winstation );
 
-    if (!(clipboard = winstation->clipboard))
+    if (!(desktop = get_thread_desktop( current, 0 ))) return NULL;
+
+    if (!(clipboard = desktop->clipboard))
     {
         if ((clipboard = alloc_object( &clipboard_ops )))
         {
@@ -161,10 +165,10 @@ static struct clipboard *get_process_clipboard(void)
             clipboard->listen_count = 0;
             clipboard->listeners = NULL;
             list_init( &clipboard->formats );
-            winstation->clipboard = clipboard;
+            desktop->clipboard = clipboard;
         }
     }
-    release_object( winstation );
+    release_object( desktop );
     return clipboard;
 }
 
@@ -305,7 +309,7 @@ static user_handle_t release_clipboard( struct clipboard *clipboard )
 /* cleanup clipboard information upon window destruction */
 void cleanup_clipboard_window( struct desktop *desktop, user_handle_t window )
 {
-    struct clipboard *clipboard = desktop->winstation->clipboard;
+    struct clipboard *clipboard = desktop->clipboard;
 
     if (!clipboard) return;
 
@@ -323,12 +327,12 @@ void cleanup_clipboard_window( struct desktop *desktop, user_handle_t window )
 void cleanup_clipboard_thread(struct thread *thread)
 {
     struct clipboard *clipboard;
-    struct winstation *winstation;
+    struct desktop *desktop;
 
-    if (!thread->process->winstation) return;
-    if (!(winstation = get_process_winstation( thread->process, WINSTA_ACCESSCLIPBOARD ))) return;
+    if (!thread->desktop) return;
+    if (!(desktop = get_thread_desktop( thread, 0 ))) return;
 
-    if ((clipboard = winstation->clipboard))
+    if ((clipboard = desktop->clipboard))
     {
         if (thread == clipboard->open_thread)
         {
@@ -336,7 +340,7 @@ void cleanup_clipboard_thread(struct thread *thread)
             if (viewer) send_notify_message( viewer, WM_DRAWCLIPBOARD, clipboard->owner, 0 );
         }
     }
-    release_object( winstation );
+    release_object( desktop );
 }
 
 /* open the clipboard */

@@ -123,8 +123,8 @@ static void winstation_dump( struct object *obj, int verbose )
 {
     struct winstation *winstation = (struct winstation *)obj;
 
-    fprintf( stderr, "Winstation flags=%x clipboard=%p atoms=%p\n",
-             winstation->flags, winstation->clipboard, winstation->atom_table );
+    fprintf( stderr, "Winstation flags=%x atoms=%p\n",
+             winstation->flags, winstation->atom_table );
 }
 
 static bool winstation_init( struct object *obj, const void *init_data )
@@ -136,7 +136,6 @@ static bool winstation_init( struct object *obj, const void *init_data )
 
     winstation->flags = data->flags;
     winstation->input_desktop = NULL;
-    winstation->clipboard = NULL;
     winstation->atom_table = NULL;
     winstation->monitors = NULL;
     winstation->monitor_count = 0;
@@ -178,7 +177,6 @@ static void winstation_destroy( struct object *obj )
     struct winstation *winstation = (struct winstation *)obj;
 
     list_remove( &winstation->entry );
-    if (winstation->clipboard) release_object( winstation->clipboard );
     if (winstation->atom_table) release_object( winstation->atom_table );
     free( winstation->desktop_names );
     free( winstation->monitors );
@@ -269,6 +267,7 @@ static bool desktop_init( struct object *obj, const void *init_data )
     if (!(desktop->shared = alloc_shared_object( sizeof(*desktop->shared) ))) return false;
 
     desktop->winstation = (struct winstation *)grab_object( winstation );
+    desktop->clipboard = NULL;
     desktop->top_window = NULL;
     desktop->msg_window = NULL;
     desktop->shell_window = NULL;
@@ -374,6 +373,7 @@ static void desktop_destroy( struct object *obj )
     if (desktop->global_hooks) release_object( desktop->global_hooks );
     if (desktop->close_timeout) remove_timeout_user( desktop->close_timeout );
     if (desktop->key_repeat.timeout) remove_timeout_user( desktop->key_repeat.timeout );
+    if (desktop->clipboard) release_object( desktop->clipboard );
     release_object( desktop->winstation );
     if (desktop->shared) free_shared_object( desktop->shared );
 }
